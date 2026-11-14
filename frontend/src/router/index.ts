@@ -46,11 +46,12 @@ const router = createRouter({
       },
     },
     {
-      path: '/profile/:id',
+      // :id необов'язковий — старі посилання /profile/<id> ведуть на профіль поточного користувача
+      path: '/profile/:id?',
       name: 'Profile',
       component: () => import('../views/Others/UserProfile.vue'),
       meta: {
-        title: 'Profile',
+        title: 'Профіль',
       },
       props: true,
     },

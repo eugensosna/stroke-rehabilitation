@@ -68,6 +68,14 @@ public class User {
     @Column(columnDefinition = "text")
     private String fullName;
 
+    /** Коротка інформація про себе */
+    @Column(length = 300)
+    private String bio;
+
+    /** Аватар: "preset:{id}" або data URL зменшеного зображення */
+    @Column(columnDefinition = "text")
+    private String avatar;
+
     @Column
     private String resetUuid;
 

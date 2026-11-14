@@ -8,6 +8,8 @@
 import { getAdapter, type AxiosAdapter, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { DEFAULT_EXERCISE_SETTINGS } from '@/exercises/definitions'
 import type { CalibrationRecord, SeriesRecord, SeriesReport } from '@/types/exercise'
+import type { ProfileUpdate, StatsPeriod, UserProfile } from '@/types/profile'
+import { aggregateStats, MOCK_PROFILE, mockRank, mockSessions } from '@/mocks/profile'
 
 const MOCK_KEY = 'mock-api'
 /** Сховище гостя (окремо від mock-бази, щоб не змішувати дані) */
@@ -74,6 +76,7 @@ export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
     const url = pathOf(config)
     const method = (config.method ?? 'get').toLowerCase()
     const KEY = useMocks ? MOCK_KEY : GUEST_KEY
+    if (useMocks && url.startsWith('/user/')) return profileMock(config, url, method)
     // поза mock-режимом локально обслуговуються лише ресурси вправ гостя
     if (!useMocks && (hasToken() || !LOCAL_PATHS.includes(url))) return fallback(config)
     const db = load(KEY)
@@ -100,6 +103,59 @@ export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
     if (useMocks && method === 'get' && url === '/auth/ping') return respond(config, 200, 'pong')
     return fallback(config)
   }
+}
+
+const PROFILE_KEY = 'mock-profile'
+
+/** Порожній стан для перевірки інтерфейсу новачка: ?empty=1 в адресі сторінки */
+const emptyRequested = () => {
+  try {
+    return new URLSearchParams(window.location.search).has('empty')
+  } catch {
+    return false
+  }
+}
+
+/** Профіль і статистика в mock-режимі (без обгортки ApiResponse — як у справжньому бекенді) */
+async function profileMock(config: InternalAxiosRequestConfig, url: string, method: string): Promise<AxiosResponse> {
+  await new Promise((r) => setTimeout(r, 600)) // щоб було видно skeleton і стан збереження
+  const plain = (status: number, data: unknown): AxiosResponse => ({ data, status, statusText: String(status), headers: {}, config })
+  const empty = emptyRequested()
+  const sessions = empty ? [] : mockSessions(new Date())
+  const playTime = sessions.reduce((a, s) => a + s.minutes, 0)
+  let profile: UserProfile = { ...MOCK_PROFILE, rank: mockRank(playTime) }
+  try {
+    const saved = localStorage.getItem(PROFILE_KEY)
+    if (saved) profile = { ...profile, ...(JSON.parse(saved) as Partial<UserProfile>) }
+  } catch {
+    // пошкоджені дані — типовий профіль
+  }
+
+  if (method === 'get' && url === '/user/profile') return plain(200, profile)
+  if (method === 'patch' && url === '/user/profile') {
+    const u = body<ProfileUpdate>(config)
+    if (u.name !== undefined && u.name.trim().toLowerCase() === 'admin') {
+      return Promise.reject(Object.assign(new Error('Conflict'), { isAxiosError: true, response: plain(409, { message: 'Цей нікнейм уже зайнятий' }) }))
+    }
+    const next: UserProfile = {
+      ...profile,
+      ...(u.name !== undefined && { name: u.name.trim() }),
+      ...(u.fullName !== undefined && { fullName: u.fullName.trim() }),
+      ...(u.bio !== undefined && { bio: u.bio.trim() || null }),
+      ...(u.avatar !== undefined && { avatar: u.avatar || null }),
+    }
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: next.name, fullName: next.fullName, bio: next.bio, avatar: next.avatar }))
+    } catch {
+      // сховище недоступне — зміни лише до перезавантаження
+    }
+    return plain(200, next)
+  }
+  if (method === 'get' && url === '/user/stats') {
+    const period = ((config.params as { period?: StatsPeriod } | undefined)?.period ?? '30d') as StatsPeriod
+    return plain(200, aggregateStats(sessions, period, new Date(), (config.params as { tz?: string } | undefined)?.tz))
+  }
+  return plain(404, { message: 'Not found' })
 }
 
 /** Mock-режим увімкнено змінною VITE_USE_MOCKS=true */
