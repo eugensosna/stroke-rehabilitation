@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 import lombok.AllArgsConstructor;
 import ua.edu.zsea.sosna.stroke.domain.AccessToken;
 import ua.edu.zsea.sosna.stroke.domain.User;
+import ua.edu.zsea.sosna.stroke.model.AuthProvider;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 import ua.edu.zsea.sosna.stroke.model.auth.AuthResponse;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequest;
@@ -81,16 +82,21 @@ public class UserService {
 		}
 		var newItem = UserNewInitial.builder().email(googleUser.email()).fullname(googleUser.fullName())
 				.password(UUID.randomUUID().toString() + UUID.randomUUID()).role(Roles.USER.name()).build();
-		return register(newItem);
+		return register(newItem, AuthProvider.GOOGLE);
 	}
 
 	public AuthResponse register(UserNewInitial user) {
+		return register(user, AuthProvider.LOCAL);
+	}
+
+	public AuthResponse register(UserNewInitial user, AuthProvider provider) {
 
 		var newItem = new User();
 		newItem.setEmail(user.email());
 		newItem.setFullName(user.fullname());
 		newItem.setPassword(passwordEncoder.encode(user.password()));
 		newItem.setRole(Roles.valueOf(user.role()));
+		newItem.setAuthProvider(provider);
 		var savedUser = userRepository.save(newItem);
 		return buildAuthResponse(savedUser, user.email(), user.role(), true);
 

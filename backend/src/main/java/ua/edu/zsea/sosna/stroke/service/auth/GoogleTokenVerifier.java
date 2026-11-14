@@ -48,6 +48,11 @@ public class GoogleTokenVerifier {
 		this.decoder = nimbus;
 	}
 
+	/** Client ID для фронтенду; порожній рядок — вхід через Google вимкнено */
+	public String getClientId() {
+		return clientId == null ? "" : clientId;
+	}
+
 	public record GoogleUser(String email, String fullName) {
 	}
 

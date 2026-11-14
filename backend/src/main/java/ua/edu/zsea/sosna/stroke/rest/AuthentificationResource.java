@@ -1,6 +1,7 @@
 package ua.edu.zsea.sosna.stroke.rest;
 
 import java.security.Principal;
+import java.util.Map;
 
 import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
@@ -24,6 +25,7 @@ import ua.edu.zsea.sosna.stroke.model.auth.RefreshTokenRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequestDto;
 import ua.edu.zsea.sosna.stroke.model.auth.UserLoginRequest;
+import ua.edu.zsea.sosna.stroke.service.auth.GoogleTokenVerifier;
 import ua.edu.zsea.sosna.stroke.service.auth.UserService;
 
 // @CrossOrigin(origins = "*")
@@ -34,6 +36,7 @@ import ua.edu.zsea.sosna.stroke.service.auth.UserService;
 public class AuthentificationResource {
 	private UserService userService;
 	private final HealthEndpoint healthEndpoint;
+	private final GoogleTokenVerifier googleTokenVerifier;
 
 	@GetMapping
 	public ResponseEntity<String> get() {
@@ -90,6 +93,15 @@ public class AuthentificationResource {
 		// .body(result);
 		return ResponseEntity.ok().body(result);
 
+	}
+
+	/**
+	 * Client ID читається фронтендом під час роботи, тому його не треба
+	 * "запікати" у зібрані JS-файли.
+	 */
+	@GetMapping("/google/config")
+	public ResponseEntity<Map<String, String>> googleConfig() {
+		return ResponseEntity.ok(Map.of("clientId", googleTokenVerifier.getClientId()));
 	}
 
 	@PostMapping("/google")

@@ -28,6 +28,7 @@ import ua.edu.zsea.sosna.stroke.model.auth.AuthResponse;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequestDto;
 import ua.edu.zsea.sosna.stroke.model.auth.UserLoginRequest;
+import ua.edu.zsea.sosna.stroke.service.auth.GoogleTokenVerifier;
 import ua.edu.zsea.sosna.stroke.service.auth.UserService;
 import ua.edu.zsea.sosna.stroke.service.auth.jwtService;
 
@@ -49,6 +50,31 @@ class AuthentificationResourceTest {
 
 	@MockitoBean
 	private UserService userService;
+
+	@MockitoBean
+	private GoogleTokenVerifier googleTokenVerifier;
+
+	@Test
+	void googleConfig_returnsClientId() throws Exception {
+		when(googleTokenVerifier.getClientId()).thenReturn("client-123.apps.googleusercontent.com");
+		mockMvc.perform(get("/api/auth/google/config")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.clientId").value("client-123.apps.googleusercontent.com"));
+	}
+
+	@Test
+	void googleLogin_returnsAuthResponse() throws Exception {
+		when(userService.loginWithGoogle("id-token"))
+				.thenReturn(AuthResponse.builder().accessToken("a").refreshToken("r").expiresIn(600L).build());
+		mockMvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"credential\":\"id-token\"}")).andExpect(status().isOk())
+				.andExpect(jsonPath("$.accessToken").value("a"));
+	}
+
+	@Test
+	void googleLogin_rejectsBlankCredential() throws Exception {
+		mockMvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON).content("{\"credential\":\"\"}"))
+				.andExpect(status().isBadRequest());
+	}
 
 	@Test
 	void get_returnsOk() throws Exception {

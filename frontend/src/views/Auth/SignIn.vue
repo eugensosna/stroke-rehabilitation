@@ -166,7 +166,7 @@ import axios from 'axios'
 import CommonGridShape from '@/components/common/CommonGridShape.vue'
 import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
 import { AuthStore } from '@/store/auth_store'
-import { googleClientId, renderGoogleButton } from '@/services/google_identity'
+import { renderGoogleButton } from '@/services/google_identity'
 
 const route = useRoute()
 const router = useRouter()
@@ -182,7 +182,7 @@ const togglePasswordVisibility = () => {
 }
 
 const googleButton = ref<HTMLElement | null>(null)
-const googleAvailable = ref(googleClientId() !== null)
+const googleAvailable = ref(true)
 
 const goAfterLogin = async () => {
   // повертаємо користувача туди, звідки його перенаправили на вхід
@@ -205,7 +205,7 @@ const handleGoogleCredential = async (credential: string) => {
 }
 
 onMounted(async () => {
-  if (!googleButton.value || !googleAvailable.value) return
+  if (!googleButton.value) return
   try {
     googleAvailable.value = await renderGoogleButton(googleButton.value, handleGoogleCredential)
   } catch (error) {

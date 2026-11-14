@@ -24,6 +24,7 @@ import lombok.Setter;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import ua.edu.zsea.sosna.stroke.model.AuthProvider;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 
 
@@ -76,6 +77,12 @@ public class User {
     @Column
     @Enumerated(EnumType.STRING)
     private Roles role;
+
+    @NotNull
+    @Column(nullable = false, length = 16)
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private AuthProvider authProvider = AuthProvider.LOCAL;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

@@ -53,7 +53,7 @@ export const DEFAULT_TRACKING_CONFIG: TrackingConfig = {
   minPresenceConfidence: 0.5,
   invertHandedness: true,
   fpsWindowS: 2,
-  minFps: 25,
+  minFps: 12,
   cameraWidth: 1280,
   cameraHeight: 720,
   remote: {

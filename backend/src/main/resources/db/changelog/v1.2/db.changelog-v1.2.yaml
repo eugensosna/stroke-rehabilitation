@@ -1,0 +1,15 @@
+# Версія 1.2 — провайдер входу користувача (LOCAL — email і пароль, GOOGLE — вхід через Google).
+databaseChangeLog:
+  - changeSet:
+      id: 1.2-01-users-auth-provider
+      author: yevhen.sosna
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: auth_provider
+                  type: varchar(16)
+                  defaultValue: LOCAL
+                  constraints:
+                    nullable: false

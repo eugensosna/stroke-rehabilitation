@@ -1,6 +1,9 @@
 // Google Identity Services (GIS): кнопка "Sign in with Google", що повертає ID token (credential).
-// Client ID задається змінною VITE_GOOGLE_CLIENT_ID; у Docker-збірці це плейсхолдер,
-// який docker-entrypoint.sh замінює під час старту контейнера.
+// Client ID береться з бекенда (GET /api/auth/google/config, змінна GOOGLE_CLIENT_ID),
+// тож зібраний фронтенд не залежить від середовища. VITE_GOOGLE_CLIENT_ID, якщо задано,
+// має пріоритет (зручно для локальної розробки).
+
+import { api } from './api'
 
 interface GoogleCredentialResponse {
   credential: string
@@ -23,11 +26,29 @@ declare global {
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client'
 
-export function googleClientId(): string | null {
+function buildTimeClientId(): string | null {
   const id = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
   // незамінений плейсхолдер __VITE_...__ вважаємо "не задано"
   if (!id || id.startsWith('__')) return null
   return id
+}
+
+let clientIdRequest: Promise<string | null> | null = null
+
+export function googleClientId(): Promise<string | null> {
+  const fromBuild = buildTimeClientId()
+  if (fromBuild) return Promise.resolve(fromBuild)
+  if (!clientIdRequest) {
+    clientIdRequest = api
+      .get<{ clientId?: string }>('/auth/google/config')
+      .then((response) => response.data.clientId?.trim() || null)
+      .catch((error) => {
+        clientIdRequest = null
+        console.error('Failed to load Google sign-in config', error)
+        return null
+      })
+  }
+  return clientIdRequest
 }
 
 let loading: Promise<void> | null = null
@@ -55,7 +76,7 @@ export async function renderGoogleButton(
   parent: HTMLElement,
   onCredential: (credential: string) => void,
 ): Promise<boolean> {
-  const clientId = googleClientId()
+  const clientId = await googleClientId()
   if (!clientId) return false
   await loadScript()
   const gis = window.google!.accounts.id
