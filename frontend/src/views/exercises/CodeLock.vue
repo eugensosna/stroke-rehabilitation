@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// «Кодовий замок» — вказування прямим пальцем і натискання наближенням кисті до камери.
+// «Кодовий замок» — вказування прямим пальцем; цифра натискається утриманням пальця на ній 2 с.
 import { ref, watch } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
 import { useGameScene } from '@/composables/useGameScene'
@@ -15,7 +15,10 @@ props.exercise.setPointerJudge(scene)
 
 watch(
   () => props.exercise.feedback.value.pointer,
-  (p) => scene.setPointer(p ? { finger: p.finger, x: p.x, y: p.y, locked: p.locked } : null),
+  (p) =>
+    scene.setPointer(
+      p ? { finger: p.finger, x: p.x, y: p.y, locked: p.locked, hover: p.hover, progress: p.progress } : null,
+    ),
 )
 watch(
   () => props.exercise.level.value,

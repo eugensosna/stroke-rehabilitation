@@ -14,8 +14,7 @@ import { amplitude, mean } from '@/model/temporal'
 import type { HandFrame, TrackingMode } from '@/types/landmarks'
 import type { CalibrationRanges, ControlMetric, ExerciseSettings } from '@/types/exercise'
 import { metricValue, type ExerciseDefinition } from './definitions'
-import { DepthTracker, pointingFinger } from './pointer'
-import { handScale } from '@/model/scale'
+import { pointingFinger } from './pointer'
 import { tipIndex } from '@/model/coords'
 
 /** Підказка пацієнтові */
@@ -47,6 +46,8 @@ export interface PointerFeedback {
   hover: string | null
   /** Клавіша, зафіксована на початку натискання */
   locked: string | null
+  /** Заповнення клавіші під пальцем (частка часу утримання на правильній цифрі), 0..1 */
+  progress: number
   /** Помилково натиснута клавіша (на кадрі невдачі) */
   wrong: string | null
 }
@@ -123,7 +124,9 @@ export class ExerciseEngine {
   private peak: { u: number; joints: Record<Finger, number[]> } | null = null
   private prevT: number | null = null
   // вказування прямим пальцем
-  private readonly depth: DepthTracker | null
+  private readonly pointerMode: boolean
+  /** Правильна клавіша під пальцем і час, відколи палець на ній */
+  private dwell: { key: string; since: number } | null = null
   private judge: PointerJudge | null = null
   private lockedKey: string | null = null
   private lockedFinger: OpposedFinger | null = null
@@ -161,7 +164,7 @@ export class ExerciseEngine {
       isolationMin: { ...s.isolationMin, ...options.config?.isolationMin },
       calibration: { ...options.config?.calibration, dxMin: { ...s.dxMin, ...options.config?.calibration?.dxMin } },
     })
-    this.depth = definition.control === 'pointer' ? new DepthTracker(this.config.pointer.baselineTau) : null
+    this.pointerMode = definition.control === 'pointer'
     this.filter = new HandFilter(this.config.filter, this.config.fsm.tLost)
     this.staircase = new Staircase(options.startLevel, this.config.levels)
     this.startLevel = this.staircase.level
@@ -264,10 +267,9 @@ export class ExerciseEngine {
 
     let x: number | undefined
     let u = 0
-    const pre: FsmEvent[] = []
     let isolationOk: boolean | undefined
-    if (this.depth) {
-      ;({ x, u, isolationOk } = this.pointerStep(t, P, m, frame, feedback, pre))
+    if (this.pointerMode) {
+      ;({ x, u, isolationOk } = this.pointerStep(t, P, m, frame, feedback))
     } else if (this.definition.control === 'position') {
       x = feedback.handPos?.x
       u = x !== undefined && range ? normalize(x, range) : 0
@@ -291,8 +293,8 @@ export class ExerciseEngine {
     this.lastT = t
     // керування положенням: автомат лише стежить за паузою (u = 0 — спроб він не починає)
     const fsmU = this.definition.control === 'position' ? 0 : u
-    let events = [...pre, ...this.fsm.step({ t, u: fsmU, handPresent, isolationOk, x, Phi: m?.Phi })]
-    if (this.depth) events = this.afterPointerEvents(events, feedback)
+    let events = [...this.fsm.step({ t, u: fsmU, handPresent, isolationOk, x, Phi: m?.Phi })]
+    if (this.pointerMode) events = this.afterPointerEvents(events, feedback)
 
     // кути суглобів у момент найбільшого u поточної спроби
     if (m && this.fsm.attempt && (!this.peak || u > this.peak.u)) {
@@ -307,7 +309,7 @@ export class ExerciseEngine {
         this.posSamples.paused = true
       }
       if (e.type === 'repetitionEnd') {
-        const target = this.depth ? this.lockedFinger : this._target
+        const target = this.pointerMode ? this.lockedFinger : this._target
         this.repetitions.push({ ...e.record, target, metric: this.metric, peakJoints: this.peak?.joints ?? null })
         this.peak = null
         this.restSuggested = this.checkFatigue()
@@ -326,8 +328,9 @@ export class ExerciseEngine {
   }
 
   /**
-   * Вказування: палець-вказівник, кінчик на екрані, Z і u натискання; рішення щодо поточної спроби
-   * (скасування, помилкова клавіша) до кроку автомата.
+   * Вказування: палець-вказівник і кінчик на екрані. Натискання — утримання пальця на наступній
+   * правильній цифрі dwellS секунд: u = t_утр / dwellS. Палець зійшов з клавіші — відлік з нуля,
+   * а розпочата спроба скасовується. Неправильні цифри не натискаються.
    */
   private pointerStep(
     t: number,
@@ -335,43 +338,33 @@ export class ExerciseEngine {
     m: FrameMetrics | null,
     frame: HandFrame,
     fb: EngineFeedback,
-    events: FsmEvent[],
   ): { x: number | undefined; u: number; isolationOk: boolean | undefined } {
-    const depth = this.depth as DepthTracker
     const finger = m ? pointingFinger(m.Phi, this.config.pointer.straightMax) : null
     this.noPointer = !!m && finger === null
+    const state = this.fsm.state
     if (!P || !m || finger === null) {
       fb.pointer = null
-      if (!m) depth.reset()
-      // палець зігнули — натискання скасовується
-      if (finger === null && this.fsm.attempt && this.fsm.state !== 'Returning') this.cancelPointerAttempt()
+      this.dwell = null
+      // палець зігнули або кисть зникла — натискання скасовується
+      if (finger === null && this.fsm.attempt && state !== 'Returning') this.cancelPointerAttempt()
       return { x: undefined, u: 0, isolationOk: undefined }
     }
     const tip = P[tipIndex(finger)]
     const sx = tip.x / frame.width
     const pos = { x: this.options.mirrored === false ? sx : 1 - sx, y: tip.y / frame.height }
     const hover = this.judge?.hitTest(pos.x, pos.y) ?? null
-    fb.pointer = { finger, ...pos, hover, locked: this.lockedKey, wrong: null }
 
-    const state = this.fsm.state
-    const z = depth.update(handScale(P), t, state !== 'Waiting')
-    const range = this.calibration.Z ?? { xr: 0, xg: 0.2 }
-    const u = normalize(z, range)
+    // після зарахування палець має зійти з клавіші (або відлік почнеться після кінця повторення)
+    const target = state !== 'Returning' && hover !== null && this.judge?.isCorrect(hover) ? hover : null
+    if (target === null) this.dwell = null
+    else if (this.dwell?.key !== target) this.dwell = { key: target, since: t }
+    const u = this.dwell ? Math.min(1, (t - this.dwell.since) / this.config.pointer.dwellS) : 0
+
+    fb.pointer = { finger, ...pos, hover, locked: this.lockedKey, progress: u, wrong: null }
+
     const { thetaR, hysteresis: h } = this.config.fsm
-
-    let isolationOk: boolean | undefined
-    if (state === 'Moving' || state === 'Holding') {
-      const correct = this.lockedKey !== null && !!this.judge?.isCorrect(this.lockedKey)
-      isolationOk = correct
-      if (state === 'Moving' && u < thetaR - h) {
-        // кисть відвели, не натиснувши, — спроба не зараховується
-        this.cancelPointerAttempt()
-      } else if (state === 'Moving' && u >= (this.fsm.attempt?.thresholds.thetaG ?? 1) && !correct) {
-        fb.pointer.wrong = this.lockedKey
-        events.push(...this.fsm.forceFail(t))
-      }
-    }
-    return { x: z, u, isolationOk }
+    if ((state === 'Moving' || state === 'Holding') && u < thetaR - h) this.cancelPointerAttempt()
+    return { x: undefined, u, isolationOk: undefined }
   }
 
   /** Початок натискання фіксує клавішу; натискання поза клавішами не вважається спробою */
@@ -391,6 +384,7 @@ export class ExerciseEngine {
 
   private cancelPointerAttempt() {
     this.fsm.cancelAttempt()
+    this.dwell = null
     this.lockedKey = null
     this.peak = null
   }

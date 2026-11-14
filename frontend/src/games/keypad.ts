@@ -1,11 +1,12 @@
 /**
  * «Кодовий замок» — вказування прямим пальцем. Угорі — випадковий чотиризначний код, нижче —
  * цифрова клавіатура. Кінчик прямого пальця (за координатами з камери) водить макет пальця над
- * клавіатурою; клавіша під пальцем трохи збільшується. Натискання — наближення кисті до камери
- * на 20 % відстані (рушій вправи); правильні цифри по черзі відкривають замок.
+ * клавіатурою; клавіша під пальцем трохи збільшується. Натискання — утримання пальця на наступній
+ * правильній цифрі 2 с (рушій вправи): клавіша заповнюється знизу вгору, а якщо палець зійде з неї —
+ * заповнення скидається. Правильні цифри по черзі відкривають замок.
  */
 import type { PointerJudge } from '@/exercises/engine'
-import { clamp, COLORS, label, roundRect, Smoothed, type GameScene, type SceneInput } from './common'
+import { clamp, COLORS, label, roundRect, Smoothed, type GameScene } from './common'
 
 /** Розкладка клавіатури (3 × 4), null — порожня комірка */
 export const KEYPAD_LAYOUT: (string | null)[][] = [
@@ -64,6 +65,10 @@ export interface KeypadPointer {
   x: number
   y: number
   locked: string | null
+  /** Клавіша під кінчиком пальця (за рушієм) */
+  hover: string | null
+  /** Заповнення клавіші hover, 0..1 */
+  progress: number
 }
 
 export class KeypadScene implements GameScene, PointerJudge {
@@ -95,7 +100,7 @@ export class KeypadScene implements GameScene, PointerJudge {
   }
 
   private prompt() {
-    return `Наведіть палець на цифру ${this.expected} і наблизьте кисть до камери`
+    return `Наведіть палець на цифру ${this.expected} і утримуйте 2 секунди`
   }
 
   setLevel(level: number) {
@@ -177,7 +182,7 @@ export class KeypadScene implements GameScene, PointerJudge {
     return this.pointer ? keyAt(this.cx.value, this.cy.value) : null
   }
 
-  draw(ctx: CanvasRenderingContext2D, w: number, h: number, input: SceneInput) {
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number) {
     ctx.fillStyle = '#eef2f7'
     ctx.fillRect(0, 0, w, h)
 
@@ -224,12 +229,15 @@ export class KeypadScene implements GameScene, PointerJudge {
     ctx.fill()
 
     const locked = this.pointer?.locked ?? null
+    // клавіша, що зараз заповнюється утриманням пальця
+    const filling = this.pointer && this.pointer.progress > 0 ? this.pointer.hover : null
+    const fillProgress = this.pointer?.progress ?? 0
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const key = KEYPAD_LAYOUT[r][c]
         if (!key) continue
         const grow = this.hoverGrow.get(key)?.value ?? 0
-        const pressing = key === locked ? clamp(input.u, 0, 1) : 0
+        const pressing = key === filling ? clamp(fillProgress, 0, 1) : 0
         // «об'єм» клавіші під пальцем: трохи більша і вища; під час натискання — вдавлюється
         const scale = 1 + 0.1 * grow - 0.05 * pressing
         const bw = cellW * KEY_FILL * scale
@@ -245,15 +253,20 @@ export class KeypadScene implements GameScene, PointerJudge {
         ctx.fillStyle = fl ? (fl.ok ? COLORS.success : COLORS.danger) : grow > 0.5 ? '#ffffff' : '#f8fafc'
         roundRect(ctx, bx, by - lift, bw, bh, 16)
         ctx.fill()
-        ctx.lineWidth = key === locked ? 5 : 2
-        ctx.strokeStyle = key === locked ? COLORS.accent : grow > 0.5 ? COLORS.highlight : '#94a3b8'
-        ctx.stroke()
-        // заповнення натискання
-        if (pressing > 0) {
-          ctx.fillStyle = 'rgba(29,78,216,0.18)'
-          roundRect(ctx, bx, by - lift + bh * (1 - pressing), bw, bh * pressing, 16)
-          ctx.fill()
+        // заповнення утримання: знизу вгору в межах клавіші
+        if (pressing > 0 && !fl) {
+          ctx.save()
+          roundRect(ctx, bx, by - lift, bw, bh, 16)
+          ctx.clip()
+          ctx.fillStyle = 'rgba(34,197,94,0.45)'
+          ctx.fillRect(bx, by - lift + bh * (1 - pressing), bw, bh * pressing)
+          ctx.restore()
         }
+        const active = key === locked || key === filling
+        ctx.lineWidth = active ? 5 : 2
+        ctx.strokeStyle = active ? COLORS.accent : grow > 0.5 ? COLORS.highlight : '#94a3b8'
+        roundRect(ctx, bx, by - lift, bw, bh, 16)
+        ctx.stroke()
         label(ctx, key, bx + bw / 2, by - lift + bh / 2, { size: Math.min(bw, bh) * 0.5, color: fl ? '#fff' : COLORS.text })
       }
     }
@@ -262,7 +275,7 @@ export class KeypadScene implements GameScene, PointerJudge {
     if (this.pointer) {
       const px = kx0 + clamp(this.cx.value, -0.08, 1.08) * kw
       const py = top + clamp(this.cy.value, -0.08, 1.08) * kh
-      this.drawFinger(ctx, px, py, Math.min(cellW, cellH), clamp(input.u, 0, 1), this.pointer.finger)
+      this.drawFinger(ctx, px, py, Math.min(cellW, cellH), clamp(fillProgress, 0, 1), this.pointer.finger)
     } else {
       label(ctx, 'Випряміть один палець і наведіть його на клавіатуру', w / 2, top + kh / 2, {
         size: Math.min(24, w * 0.024),

@@ -104,10 +104,10 @@ export interface PointerParams {
   /** Палець вважається прямим, якщо сумарне згинання Φ_k менше за поріг, рад */
   straightMax: number
   /**
-   * Стала часу ковзного середнього масштабу кисті s₀ (базова відстань до камери), с.
-   * Повільне наближення кисті підтягує s₀ і не вважається натисканням.
+   * Час утримання кінчика пальця на наступній правильній цифрі до натискання, с.
+   * Палець увесь цей час має лишатися в межах клавіші, інакше відлік починається спочатку.
    */
-  baselineTau: number
+  dwellS: number
 }
 
 export interface ModelConfig {
@@ -168,7 +168,7 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
     scaleMax: 0.38,
     placementHoldS: 0.5,
   },
-  pointer: { straightMax: 0.6, baselineTau: 1.0 },
+  pointer: { straightMax: 0.6, dwellS: 2 },
   eps: 1e-9,
 }
 
