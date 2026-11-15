@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { AuthStore } from './auth_store'
 import type { userInfo } from '@/types/user'
 import { UserDetailService } from '@/services/user_service'
+import { ProfileService } from '@/services/profile_service'
 
 export const userStore = defineStore('user', () => {
   const storageUserInfoKey: string = 'userInfo'
@@ -47,5 +48,28 @@ export const userStore = defineStore('user', () => {
 
     return result
   })
-  return { getUserInfo }
+  // Аватар для меню користувача: "preset:<id>", data URL або null (дані з /user/profile)
+  const avatar = ref<string | null>(null)
+  const avatarLoaded = ref(false)
+
+  function setAvatar(value: string | null) {
+    avatar.value = value
+    avatarLoaded.value = true
+  }
+
+  async function loadAvatar() {
+    if (avatarLoaded.value || !AuthStore().isAuthenticated) return
+    try {
+      setAvatar((await ProfileService.getProfile()).avatar ?? null)
+    } catch (e) {
+      console.error('error fetch current user avatar', e)
+    }
+  }
+
+  function resetAvatar() {
+    avatar.value = null
+    avatarLoaded.value = false
+  }
+
+  return { getUserInfo, avatar, setAvatar, loadAvatar, resetAvatar }
 })

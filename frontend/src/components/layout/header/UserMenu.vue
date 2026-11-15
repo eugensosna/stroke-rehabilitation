@@ -1,13 +1,11 @@
 <template>
   <div class="relative" ref="dropdownRef">
     <button class="flex items-center text-gray-700 dark:text-gray-400" @click.prevent="toggleDropdown">
-      <!-- FIXME: add if auth and user name -->
       <span class="mr-3 overflow-hidden rounded-full h-11 w-11">
         <img v-if="!isAuthenticated" src="/images/user/anonym.png" alt="User" />
+        <UserAvatar v-else-if="avatar" :avatar="avatar" :name="currentUser?.fullName ?? currentUser?.name ?? null" :size="44" class="!border-0 !shadow-none" />
         <img v-else src="/images/user/user_no_photo.svg" alt="User" />
       </span>
-
-
 
       <span class="block mr-1 font-medium text-theme-sm">{{ userName }}</span>
 
@@ -58,10 +56,13 @@ import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { AuthStore } from '@/store/auth_store'
 import { userStore } from '@/store/userInfo_store';
 import type { userInfo } from '@/types/user';
+import UserAvatar from '@/components/user-profile/UserAvatar.vue'
 
 
 
 const authStore = AuthStore();
+const users = userStore();
+const avatar = computed(() => users.avatar);
 
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
@@ -84,6 +85,7 @@ onMounted(async () => {
   try {
     const user = await userStore().getUserInfo;
     currentUser.value = user ?? null
+    await users.loadAvatar()
   } catch (e) {
     currentUser.value = null;
     console.error(" userMrnu mounted, get current user error ", e);
@@ -105,6 +107,7 @@ const signOut = () => {
   // Implement sign out logic here
   console.log('SignIng out...')
   AuthStore().logout();
+  users.resetAvatar();
   closeDropdown()
 }
 

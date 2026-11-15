@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { apiErrorMessage, ProfileService } from '@/services/profile_service'
 import { browserTimezone } from '@/utils/profileFormat'
 import { useToast } from './useToast'
+import { userStore } from '@/store/userInfo_store'
 import type { ProfileUpdate, StatsPeriod, UserProfile, UserStats } from '@/types/profile'
 
 const USER_INFO_KEY = 'userInfo'
@@ -27,6 +28,7 @@ export function useProfile() {
     profileError.value = null
     try {
       profile.value = await ProfileService.getProfile()
+      userStore().setAvatar(profile.value.avatar)
     } catch (e) {
       profileError.value = apiErrorMessage(e, 'Не вдалося завантажити профіль')
     } finally {
@@ -60,6 +62,7 @@ export function useProfile() {
     try {
       profile.value = await ProfileService.updateProfile(update)
       syncUserMenu(profile.value)
+      userStore().setAvatar(profile.value.avatar)
       toast.success('Профіль збережено')
       return true
     } catch (e) {
