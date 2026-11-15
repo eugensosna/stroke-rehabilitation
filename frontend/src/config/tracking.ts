@@ -4,7 +4,7 @@
  */
 
 /** Закріплена версія @mediapipe/tasks-vision — має збігатися з package.json */
-export const TASKS_VISION_VERSION = '0.10.35'
+export const TASKS_VISION_VERSION = '1.2.2'
 
 export interface TrackingConfig {
   /** Каталог WASM-файлів MediaPipe Tasks Vision (закріплена версія) */
