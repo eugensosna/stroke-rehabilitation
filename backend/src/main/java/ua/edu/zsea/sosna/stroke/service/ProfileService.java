@@ -38,6 +38,7 @@ import ua.edu.zsea.sosna.stroke.model.profile.StatsResponse;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSeriesRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /**
@@ -56,10 +57,11 @@ public class ProfileService {
 
 	private static final Pattern DATA_URL = Pattern.compile("^data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$");
 
-	/** Рівні статусу за загальним часом тренувань: поріг, хв → назва */
+	/**
+	 * Рівні статусу за загальним часом тренувань: поріг, хв. Назви — rank.title.1 … rank.title.6 у
+	 * messages*.properties (мовою запиту)
+	 */
 	private static final int[] RANK_MIN = { 0, 60, 300, 900, 1800, 3600 };
-	private static final String[] RANK_TITLE = { "Новачок", "Початківець", "Активний", "Наполегливий", "Досвідчений",
-			"Майстер" };
 
 	private final UserRepository userRepository;
 	private final ExerciseSeriesRepository seriesRepository;
@@ -90,7 +92,7 @@ public class ProfileService {
 					return p;
 				}
 			}
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "period must be one of 7d, 30d, all");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.profile.period"));
 		}
 	}
 
@@ -111,17 +113,17 @@ public class ProfileService {
 		if (request.name() != null) {
 			String name = request.name().trim();
 			if (name.length() < ProfileUpdateRequest.NAME_MIN) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Нікнейм має містити від 3 до 30 символів");
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.profile.nameLength", String.valueOf(ProfileUpdateRequest.NAME_MIN), String.valueOf(ProfileUpdateRequest.NAME_MAX)));
 			}
 			if (!name.equalsIgnoreCase(user.getName()) && userRepository.existsByNameIgnoreCase(name)) {
-				throw new ResponseStatusException(HttpStatus.CONFLICT, "Цей нікнейм уже зайнятий");
+				throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.get("error.profile.nameTaken"));
 			}
 			user.setName(name);
 		}
 		if (request.fullName() != null) {
 			String fullName = request.fullName().trim();
 			if (fullName.length() < 2) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ім'я має містити від 2 до 100 символів");
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.profile.fullNameLength", "2", "100"));
 			}
 			user.setFullName(fullName);
 		}
@@ -146,25 +148,25 @@ public class ProfileService {
 		}
 		if (avatar.startsWith("preset:")) {
 			if (!AVATAR_PRESETS.contains(avatar.substring("preset:".length()))) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Невідомий аватар");
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.avatar.unknown"));
 			}
 			return avatar;
 		}
 		if (avatar.length() > ProfileUpdateRequest.AVATAR_MAX) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Зображення аватара завелике");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.avatar.tooLarge"));
 		}
 		Matcher m = DATA_URL.matcher(avatar);
 		if (!m.matches()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Аватар має бути зображенням PNG, JPEG або WebP");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.avatar.type"));
 		}
 		byte[] bytes;
 		try {
 			bytes = Base64.getDecoder().decode(m.group(2));
 		} catch (IllegalArgumentException e) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Пошкоджене зображення аватара");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.avatar.corrupted"));
 		}
 		if (!hasImageSignature(m.group(1), bytes)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Вміст файлу не відповідає формату зображення");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.avatar.mismatch"));
 		}
 		return avatar;
 	}
@@ -193,7 +195,7 @@ public class ProfileService {
 		Integer next = i + 1 < RANK_MIN.length ? RANK_MIN[i + 1] : null;
 		int progress = next == null ? 100
 				: (int) Math.floor((playTimeMin - RANK_MIN[i]) * 100 / (next - RANK_MIN[i]));
-		return new ProfileResponse.Rank(i + 1, RANK_TITLE[i], round1(playTimeMin), next, Math.max(0, Math.min(100, progress)));
+		return new ProfileResponse.Rank(i + 1, Messages.get("rank.title." + (i + 1)), round1(playTimeMin), next, Math.max(0, Math.min(100, progress)));
 	}
 
 	// ───────────────────────── статистика ─────────────────────────
@@ -332,7 +334,7 @@ public class ProfileService {
 	}
 
 	private User user(String email) {
-		return userRepository.findByEmail(email).orElseThrow(() -> new NotFoundException("user not found"));
+		return userRepository.findByEmail(email).orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 	}
 
 	private static ZoneId zone(String timezone) {
@@ -342,7 +344,7 @@ public class ProfileService {
 		try {
 			return ZoneId.of(timezone);
 		} catch (DateTimeException e) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unknown timezone");
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.profile.timezone"));
 		}
 	}
 

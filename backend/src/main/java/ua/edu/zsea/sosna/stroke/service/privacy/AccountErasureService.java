@@ -17,6 +17,7 @@ import ua.edu.zsea.sosna.stroke.repos.GameRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.repos.accessTokenRepository;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /**
@@ -43,7 +44,7 @@ public class AccountErasureService {
 	/** Повністю видалити акаунт і всі пов'язані записи */
 	@Transactional
 	public void delete(Long userId) {
-		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("user not found"));
+		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 		accessTokenRepository.hardDeleteByUserId(userId);
 		gameRepository.deleteAll(gameRepository.findAllByUserId(userId));
 		gameRepository.detachStatisticsOfUser(userId);
@@ -62,7 +63,7 @@ public class AccountErasureService {
 	 */
 	@Transactional
 	public void anonymize(Long userId) {
-		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException("user not found"));
+		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 		accessTokenRepository.hardDeleteByUserId(userId);
 		user.setEmail("anonymized-" + UUID.randomUUID() + "@anonymized.invalid");
 		user.setName(null);

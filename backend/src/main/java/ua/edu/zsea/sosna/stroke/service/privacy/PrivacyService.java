@@ -15,6 +15,7 @@ import ua.edu.zsea.sosna.stroke.model.AuthProvider;
 import ua.edu.zsea.sosna.stroke.model.privacy.DeletionRequest;
 import ua.edu.zsea.sosna.stroke.model.privacy.PrivacyStatusResponse;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /** Права суб'єкта даних (DSAR) для поточного користувача: стан згоди, експорт, запит на видалення. */
@@ -61,7 +62,7 @@ public class PrivacyService {
 		User user = user(email);
 		if (user.getAuthProvider() != AuthProvider.GOOGLE
 				&& (request.password() == null || !passwordEncoder.matches(request.password(), user.getPassword()))) {
-			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Невірний пароль");
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, Messages.get("error.privacy.wrongPassword"));
 		}
 		if (properties.getDeletionGraceDays() <= 0) {
 			erasureService.delete(user.getId());
@@ -91,6 +92,6 @@ public class PrivacyService {
 	}
 
 	private User user(String email) {
-		return userRepository.findByEmail(email).orElseThrow(() -> new NotFoundException("user not found"));
+		return userRepository.findByEmail(email).orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 	}
 }

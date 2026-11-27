@@ -2,6 +2,7 @@ import { AuthStore } from '@/store/auth_store'
 import axios from 'axios'
 import { installMockAdapter } from './mock_adapter'
 import { redact } from '@/utils/redact'
+import { currentLocale } from '@/i18n'
 let baseURL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '' + '/api'
 if (!baseURL.endsWith('/api')) {
   baseURL += '/api'
@@ -19,6 +20,8 @@ installMockAdapter(api)
 
 // Attach JWT token to every request
 api.interceptors.request.use((config) => {
+  // мова інтерфейсу — бекенд повертає повідомлення про помилки цією мовою (uk, en, de)
+  config.headers['Accept-Language'] = currentLocale()
   const token = sessionStorage.getItem('token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`

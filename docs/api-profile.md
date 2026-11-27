@@ -62,7 +62,9 @@
 
 Відповідь `200` — оновлений профіль (як у `GET`).
 
-Помилки (тіло формує error-handling-spring-boot-starter; фронтенд показує `fieldErrors[0].message`, інакше `message`):
+Помилки (тіло формує error-handling-spring-boot-starter; фронтенд показує `fieldErrors[0].message`, інакше `message`).
+Тексти `message` — мовою із заголовка `Accept-Language` (`uk`, `en`, `de`; без заголовка або для іншої мови —
+українська; словники `backend/src/main/resources/messages*.properties`). Нижче — приклади українською:
 
 | Код | Коли | Тіло |
 |---|---|---|

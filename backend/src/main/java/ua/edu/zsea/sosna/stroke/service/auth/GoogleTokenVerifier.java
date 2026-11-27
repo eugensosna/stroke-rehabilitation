@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 import lombok.extern.slf4j.Slf4j;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /**
  * Перевіряє Google ID token: підпис (ключі Google JWKS), термін дії, issuer і
@@ -58,19 +59,19 @@ public class GoogleTokenVerifier {
 
 	public GoogleUser verify(String idToken) {
 		if (clientId == null || clientId.isBlank()) {
-			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Google sign-in is not configured");
+			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, Messages.get("error.google.notConfigured"));
 		}
 		Jwt jwt;
 		try {
 			jwt = decoder.decode(idToken);
 		} catch (JwtException ex) {
 			log.warn("google id token rejected: {}", ex.getMessage());
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "invalid Google token");
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, Messages.get("error.google.invalidToken"));
 		}
 		String email = jwt.getClaimAsString("email");
 		Object verified = jwt.getClaim("email_verified");
 		if (email == null || !(Boolean.TRUE.equals(verified) || "true".equals(String.valueOf(verified)))) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Google email is not verified");
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, Messages.get("error.google.emailNotVerified"));
 		}
 		String name = jwt.getClaimAsString("name");
 		return new GoogleUser(email, name == null || name.isBlank() ? email : name);

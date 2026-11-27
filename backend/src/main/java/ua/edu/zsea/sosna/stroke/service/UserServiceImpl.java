@@ -19,6 +19,7 @@ import ua.edu.zsea.sosna.stroke.model.UserDTO;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.service.privacy.AccountErasureService;
 import ua.edu.zsea.sosna.stroke.util.CustomCollectors;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 @Service
@@ -118,19 +119,19 @@ public class UserServiceImpl implements UserEntityService {
 	public User get(long userId) {
 		// TODO Auto-generated method stub
 		return userRepository.findById(userId)
-				.orElseThrow(() -> new NotFoundException(String.format("entity User not found for id:'%s'", userId)));
+				.orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 	}
 
 @Override
 public User findByEmail(String email) {
 	// TODO Auto-generated method stub
-	return userRepository.findByEmail(email).orElseThrow(()-> new NotFoundException("user not found"));
+	return userRepository.findByEmail(email).orElseThrow(()-> new NotFoundException(Messages.get("error.notFound.user")));
 }
 
 @Override
 public User findByName(String name) {
 	// TODO Auto-generated method stub
-	return userRepository.findByName(name).orElseThrow(()-> new NotFoundException("user not found"));
+	return userRepository.findByName(name).orElseThrow(()-> new NotFoundException(Messages.get("error.notFound.user")));
 }
 
 }

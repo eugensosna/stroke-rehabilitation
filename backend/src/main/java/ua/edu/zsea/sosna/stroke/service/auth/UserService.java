@@ -28,6 +28,7 @@ import ua.edu.zsea.sosna.stroke.model.auth.UserNewInitial;
 import ua.edu.zsea.sosna.stroke.repos.accessTokenRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.util.CustomCollectors;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 import ua.edu.zsea.sosna.stroke.util.TokenHasher;
 
@@ -129,7 +130,7 @@ public class UserService {
 	@Transactional
 	public AuthResponse register(UserApiRegisterRequest user) {
 		if (userRepository.existsByEmail(user.email())) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "user with this email already exists");
+			throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.get("error.auth.emailExists"));
 		}
 		var newItem = UserNewInitial.builder().email(user.email()).fullname(user.fullname()).password(user.password())
 				.role(Roles.USER.name()).build();
@@ -164,7 +165,7 @@ public class UserService {
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
 		if (token.getEndTime().isBefore(OffsetDateTime.now()) || token.getUser() == null) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token expired");
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, Messages.get("error.auth.refreshExpired"));
 		}
 
 		var user = token.getUser();

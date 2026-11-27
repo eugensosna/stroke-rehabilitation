@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.databind.JsonNode;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /**
  * Перевірка тіл запитів вправ і калібрування (контракт — docs/api-exercise.md).
@@ -41,11 +42,11 @@ public final class ExercisePayloads {
 
 	/** Звіт серії: обов'язкові поля, узгодженість і відсутність координат */
 	public static void validateSeries(final JsonNode body) {
-		requireObject(body, "звіт серії");
+		requireObject(body, "payload.what.series");
 		requireAllowed(body, 0);
 		final String exerciseId = requiredString(body, "exerciseId");
 		if (!EXERCISE_IDS.contains(exerciseId)) {
-			throw bad("Невідома вправа: " + exerciseId);
+			throw bad("payload.unknownExercise", exerciseId);
 		}
 		requiredDate(body, "startedAt");
 		final int attempts = requiredInt(body, "attempts", 0, 100_000);
@@ -55,34 +56,34 @@ public final class ExercisePayloads {
 		final JsonNode reps = body.get("repetitions");
 		if (reps != null && !reps.isNull()) {
 			if (!reps.isArray()) {
-				throw bad("Поле repetitions має бути масивом");
+				throw bad("payload.repetitionsArray");
 			}
 			if (reps.size() > MAX_REPETITIONS) {
-				throw bad("Забагато повторень у серії");
+				throw bad("payload.tooManyRepetitions");
 			}
 		}
 	}
 
 	/** Калібрування: тип і діапазони відомих показників */
 	public static void validateCalibration(final JsonNode body) {
-		requireObject(body, "калібрування");
+		requireObject(body, "payload.what.calibration");
 		requireAllowed(body, 0);
 		final String kind = requiredString(body, "kind");
 		if (!CALIBRATION_KINDS.contains(kind)) {
-			throw bad("Невідомий тип калібрування: " + kind);
+			throw bad("payload.unknownCalibrationKind", kind);
 		}
 		final JsonNode ranges = body.get("ranges");
 		if (ranges == null || !ranges.isObject()) {
-			throw bad("Поле ranges обов'язкове");
+			throw bad("payload.fieldRequired", "ranges");
 		}
 		for (final String metric : ranges.propertyNames()) {
 			if (!CONTROL_METRICS.contains(metric)) {
-				throw bad("Невідомий показник: " + metric);
+				throw bad("payload.unknownMetric", metric);
 			}
 			final JsonNode r = ranges.get(metric);
 			if (r == null || !r.isObject() || !isFinite(r.get("xr")) || !isFinite(r.get("xg"))
 					|| r.get("unavailable") == null || !r.get("unavailable").isBoolean()) {
-				throw bad("Діапазон " + metric + " має містити xr, xg і unavailable");
+				throw bad("payload.rangeFields", metric);
 			}
 		}
 	}
@@ -96,7 +97,7 @@ public final class ExercisePayloads {
 	public static OffsetDateTime requiredDate(final JsonNode body, final String field) {
 		final JsonNode v = body.get(field);
 		if (v == null || v.isNull()) {
-			throw bad("Поле " + field + " обов'язкове");
+			throw bad("payload.fieldRequired", field);
 		}
 		return parseDate(v, field);
 	}
@@ -104,11 +105,11 @@ public final class ExercisePayloads {
 	public static int requiredInt(final JsonNode body, final String field, final int min, final int max) {
 		final JsonNode v = body.get(field);
 		if (v == null || !v.isIntegralNumber()) {
-			throw bad("Поле " + field + " має бути цілим числом");
+			throw bad("payload.fieldInteger", field);
 		}
 		final int value = v.asInt();
 		if (value < min || value > max) {
-			throw bad("Поле " + field + " поза межами [" + min + "; " + max + "]");
+			throw bad("payload.fieldRange", field, String.valueOf(min), String.valueOf(max));
 		}
 		return value;
 	}
@@ -116,7 +117,7 @@ public final class ExercisePayloads {
 	public static String requiredString(final JsonNode body, final String field) {
 		final JsonNode v = body.get(field);
 		if (v == null || !v.isString() || v.asString().isBlank()) {
-			throw bad("Поле " + field + " обов'язкове");
+			throw bad("payload.fieldRequired", field);
 		}
 		return v.asString();
 	}
@@ -125,7 +126,7 @@ public final class ExercisePayloads {
 		try {
 			return OffsetDateTime.parse(v.asString());
 		} catch (final DateTimeParseException e) {
-			throw bad("Поле " + field + " має бути датою ISO-8601");
+			throw bad("payload.fieldDate", field);
 		}
 	}
 
@@ -135,19 +136,19 @@ public final class ExercisePayloads {
 
 	private static void requireObject(final JsonNode body, final String what) {
 		if (body == null || !body.isObject()) {
-			throw bad("Очікується об'єкт: " + what);
+			throw bad("payload.objectExpected", Messages.get(what));
 		}
 	}
 
 	/** Рекурсивно: немає заборонених полів і надмірної вкладеності */
 	private static void requireAllowed(final JsonNode node, final int depth) {
 		if (depth > MAX_DEPTH) {
-			throw bad("Надто глибока вкладеність даних");
+			throw bad("payload.tooDeep");
 		}
 		if (node.isObject()) {
 			for (final String name : node.propertyNames()) {
 				if (FORBIDDEN_FIELDS.contains(name)) {
-					throw bad("Координати ключових точок і зображення не приймаються сервером");
+					throw bad("payload.forbidden");
 				}
 				requireAllowed(node.get(name), depth + 1);
 			}
@@ -158,8 +159,9 @@ public final class ExercisePayloads {
 		}
 	}
 
-	private static ResponseStatusException bad(final String message) {
-		return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+	/** 400 з повідомленням мовою запиту (код із messages*.properties) */
+	private static ResponseStatusException bad(final String code, final Object... args) {
+		return new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get(code, args));
 	}
 
 }

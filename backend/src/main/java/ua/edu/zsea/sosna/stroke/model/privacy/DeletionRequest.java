@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
  * @param confirm  явне підтвердження
  */
 public record DeletionRequest(String password,
-		@NotNull @AssertTrue(message = "Підтвердіть видалення акаунта") Boolean confirm) {
+		@NotNull @AssertTrue(message = "{validation.deletion.confirm}") Boolean confirm) {
 
 	@Override
 	public String toString() {

@@ -12,6 +12,7 @@ import ua.edu.zsea.sosna.stroke.model.GameDTO;
 import ua.edu.zsea.sosna.stroke.repos.GameRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 import ua.edu.zsea.sosna.stroke.util.ReferencedException;
 
@@ -73,10 +74,10 @@ public class GameService {
     private Game mapToEntity(final GameDTO gameDTO, final Game game) {
         game.setName(gameDTO.getName());
         final GameStats statistic = gameDTO.getStatistic() == null ? null : gameStatsRepository.findById(gameDTO.getStatistic())
-                .orElseThrow(() -> new NotFoundException("statistic not found"));
+                .orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.statistic")));
         game.setStatistic(statistic);
         final User user = gameDTO.getUser() == null ? null : userRepository.findById(gameDTO.getUser())
-                .orElseThrow(() -> new NotFoundException("user not found"));
+                .orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
         game.setUser(user);
         return game;
     }

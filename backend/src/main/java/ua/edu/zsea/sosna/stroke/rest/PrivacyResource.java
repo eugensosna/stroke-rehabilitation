@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import ua.edu.zsea.sosna.stroke.model.privacy.DeletionRequest;
 import ua.edu.zsea.sosna.stroke.model.privacy.PrivacyStatusResponse;
 import ua.edu.zsea.sosna.stroke.service.privacy.PrivacyService;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /** Права суб'єкта даних (GDPR, ст. 15–20) для поточного користувача. Контракт — docs/api-privacy.md. */
 @RestController
@@ -57,7 +58,7 @@ public class PrivacyResource {
 				base + ".json");
 		case "csv" -> file(privacyService.exportCsv(authentication.getName()), MediaType.parseMediaType("application/zip"),
 				base + "-csv.zip");
-		default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "format must be json or csv");
+		default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.privacy.format"));
 		};
 	}
 

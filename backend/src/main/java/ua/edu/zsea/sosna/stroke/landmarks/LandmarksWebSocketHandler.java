@@ -5,6 +5,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
+import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -23,6 +25,7 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 import ua.edu.zsea.sosna.stroke.service.auth.jwtService;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /**
  * Резервний режим розпізнавання кисті: WebSocket {@code /ws/landmarks} (протокол —
@@ -43,6 +46,7 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 
 	private static final String ATTR_USER = "landmarks.user";
 	private static final String ATTR_TIMES = "landmarks.times";
+	private static final String ATTR_LOCALE = "landmarks.locale";
 
 	private final jwtService jwtService;
 	private final HandLandmarkDetector detector;
@@ -63,12 +67,17 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 		try {
 			msg = objectMapper.readTree(message.getPayload());
 		} catch (final JacksonException e) {
-			sendError(session, "bad_frame", "Повідомлення не розпізнано.");
+			sendError(session, "bad_frame", "ws.badMessage");
 			return;
 		}
 		if (!"auth".equals(msg.path("type").asString(""))) {
-			sendError(session, "bad_frame", "Невідоме повідомлення.");
+			sendError(session, "bad_frame", "ws.unknownMessage");
 			return;
+		}
+		// мова повідомлень про помилки: поле lang (мова інтерфейсу), інакше Accept-Language рукостискання
+		final String lang = msg.path("lang").asString("");
+		if (!lang.isBlank()) {
+			session.getAttributes().put(ATTR_LOCALE, Messages.supported(Locale.forLanguageTag(lang)));
 		}
 		final String token = msg.path("token").asString("");
 		final DecodedJWT jwt = token.isBlank() ? null : jwtService.validateToken(token, null);
@@ -90,13 +99,13 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 			return;
 		}
 		if (!allowFrame((Deque<Long>) session.getAttributes().get(ATTR_TIMES))) {
-			sendError(session, "rate_limited", "Забагато кадрів за секунду.");
+			sendError(session, "rate_limited", "ws.rateLimited");
 			return;
 		}
 
 		final ByteBuffer buf = message.getPayload().order(ByteOrder.LITTLE_ENDIAN);
 		if (buf.remaining() <= HEADER_BYTES) {
-			sendError(session, "bad_frame", "Кадр не розпізнано.");
+			sendError(session, "bad_frame", "ws.badFrame");
 			return;
 		}
 		final long seq = Integer.toUnsignedLong(buf.getInt());
@@ -111,7 +120,7 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 			result = detector.detect(image, width, height);
 		} catch (final DetectorUnavailableException e) {
 			log.warn("landmark detector unavailable: {}", e.getMessage());
-			sendError(session, "unavailable", "Сервіс розпізнавання тимчасово недоступний.");
+			sendError(session, "unavailable", "ws.unavailable");
 			session.close(CloseStatus.SERVER_ERROR);
 			return;
 		}
@@ -149,18 +158,29 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 	}
 
 	private void rejectUnauthorized(final WebSocketSession session) throws IOException {
-		sendError(session, "unauthorized", "Потрібна автентифікація.");
+		sendError(session, "unauthorized", "ws.unauthorized");
 		session.close(UNAUTHORIZED);
 	}
 
-	private void sendError(final WebSocketSession session, final String code, final String text) throws IOException {
+	/** Мова сесії: з auth-повідомлення або заголовка Accept-Language під час рукостискання */
+	private static Locale locale(final WebSocketSession session) {
+		if (session.getAttributes().get(ATTR_LOCALE) instanceof Locale l) {
+			return l;
+		}
+		final List<Locale> accepted = session.getHandshakeHeaders().getAcceptLanguageAsLocales();
+		return Messages.supported(accepted.isEmpty() ? null : accepted.get(0));
+	}
+
+	/** Помилка клієнтові: машинний код і текст мовою сесії ({@code messageCode} — ключ messages*.properties) */
+	private void sendError(final WebSocketSession session, final String code, final String messageCode)
+			throws IOException {
 		if (!session.isOpen()) {
 			return;
 		}
 		final ObjectNode node = objectMapper.createObjectNode();
 		node.put("type", "error");
 		node.put("code", code);
-		node.put("message", text);
+		node.put("message", Messages.get(locale(session), messageCode));
 		session.sendMessage(new TextMessage(objectMapper.writeValueAsString(node)));
 	}
 

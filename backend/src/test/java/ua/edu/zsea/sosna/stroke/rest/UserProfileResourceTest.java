@@ -17,11 +17,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import ua.edu.zsea.sosna.stroke.config.I18nConfig;
 import ua.edu.zsea.sosna.stroke.model.profile.ProfileResponse;
 import ua.edu.zsea.sosna.stroke.model.profile.ProfileUpdateRequest;
 import ua.edu.zsea.sosna.stroke.model.profile.StatsResponse;
@@ -30,6 +33,7 @@ import ua.edu.zsea.sosna.stroke.service.auth.jwtService;
 
 @WebMvcTest(controllers = UserProfileResource.class)
 @AutoConfigureMockMvc(addFilters = false)
+@Import(I18nConfig.class)
 class UserProfileResourceTest {
 
 	private static final String EMAIL = "u@example.com";
@@ -71,6 +75,21 @@ class UserProfileResourceTest {
 		mockMvc.perform(patch("/api/user/profile").principal(principal).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"name\":\"new_nick\",\"bio\":\"hi\"}")).andExpect(status().isOk())
 				.andExpect(jsonPath("$.name").value("new_nick"));
+	}
+
+	@Test
+	void validationMessage_followsAcceptLanguage() throws Exception {
+		final String body = "{\"name\":\"ab\"}";
+		mockMvc.perform(patch("/api/user/profile").principal(principal).contentType(MediaType.APPLICATION_JSON)
+				.header(HttpHeaders.ACCEPT_LANGUAGE, "de-DE,de;q=0.9").content(body)).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].message").value("Der Spitzname muss zwischen 3 und 30 Zeichen lang sein"));
+		mockMvc.perform(patch("/api/user/profile").principal(principal).contentType(MediaType.APPLICATION_JSON)
+				.header(HttpHeaders.ACCEPT_LANGUAGE, "en").content(body)).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].message").value("Nickname must be between 3 and 30 characters"));
+		// без заголовка — українська
+		mockMvc.perform(patch("/api/user/profile").principal(principal).contentType(MediaType.APPLICATION_JSON)
+				.content(body)).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].message").value("Нікнейм має містити від 3 до 30 символів"));
 	}
 
 	@Test

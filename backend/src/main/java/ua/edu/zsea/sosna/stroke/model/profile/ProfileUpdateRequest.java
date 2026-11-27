@@ -8,14 +8,14 @@ import jakarta.validation.constraints.Size;
  * чи avatar — очистити.
  */
 public record ProfileUpdateRequest(
-		@Size(min = NAME_MIN, max = NAME_MAX, message = "Нікнейм має містити від 3 до 30 символів")
-		@Pattern(regexp = "^[\\p{L}\\p{N}_. -]+$", message = "Нікнейм може містити лише літери, цифри, пробіл і символи _ . -")
+		@Size(min = NAME_MIN, max = NAME_MAX, message = "{validation.profile.name.size}")
+		@Pattern(regexp = "^[\\p{L}\\p{N}_. -]+$", message = "{validation.profile.name.pattern}")
 		String name,
-		@Size(min = 2, max = 100, message = "Ім'я має містити від 2 до 100 символів")
+		@Size(min = 2, max = 100, message = "{validation.profile.fullName.size}")
 		String fullName,
-		@Size(max = BIO_MAX, message = "Інформація про себе — не більше 300 символів")
+		@Size(max = BIO_MAX, message = "{validation.profile.bio.size}")
 		String bio,
-		@Size(max = AVATAR_MAX, message = "Зображення аватара завелике")
+		@Size(max = AVATAR_MAX, message = "{validation.profile.avatar.size}")
 		String avatar) {
 
 	public static final int NAME_MIN = 3;

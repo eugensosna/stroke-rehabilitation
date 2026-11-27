@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
  */
 public record UserApiRegisterRequest(@NotBlank @Size(max = 255) String fullname,
 		@NotBlank @Email @Size(max = 255) String email, @NotBlank @Size(min = 6, max = 128) String password,
-		@NotNull(message = "Потрібна згода з Політикою конфіденційності") @AssertTrue(message = "Потрібна згода з Політикою конфіденційності") Boolean acceptPrivacy) {
+		@NotNull(message = "{validation.privacy.consentRequired}") @AssertTrue(message = "{validation.privacy.consentRequired}") Boolean acceptPrivacy) {
 
 	/** Пароль не потрапляє в логи чи повідомлення про помилки через toString() */
 	@Override

@@ -19,6 +19,7 @@ import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.repos.CalibrationRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSeriesRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSettingsRepository;
+import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /**
@@ -97,7 +98,7 @@ public class ExerciseService {
 	public JsonNode latestCalibration(final String userEmail) {
 		final User user = userEntityService.findByEmail(userEmail);
 		return calibrationRepository.findFirstByUserIdOrderByCreatedAtDescIdDesc(user.getId()).map(this::toRecord)
-				.orElseThrow(() -> new NotFoundException("Калібрування ще не проводилося"));
+				.orElseThrow(() -> new NotFoundException(Messages.get("error.calibration.notFound")));
 	}
 
 	/** Налаштування, задані фахівцем; 404 — клієнт бере типові */
@@ -105,7 +106,7 @@ public class ExerciseService {
 	public JsonNode mySettings(final String userEmail) {
 		final User user = userEntityService.findByEmail(userEmail);
 		return settingsRepository.findByUserId(user.getId()).map(s -> objectMapper.readTree(s.getSettings()))
-				.orElseThrow(() -> new NotFoundException("Налаштування вправ ще не задано"));
+				.orElseThrow(() -> new NotFoundException(Messages.get("error.settings.notFound")));
 	}
 
 	private JsonNode toRecord(final ExerciseSeries s) {
