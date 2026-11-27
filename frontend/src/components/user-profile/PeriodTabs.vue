@@ -1,19 +1,23 @@
 <script setup lang="ts">
 // Перемикач періоду графіків: 7 днів / 30 днів / Весь час
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { StatsPeriod } from '@/types/profile'
+
+const { t } = useI18n()
 
 const model = defineModel<StatsPeriod>({ required: true })
 defineProps<{ disabled?: boolean }>()
 
-const options: { value: StatsPeriod; label: string }[] = [
-  { value: '7d', label: '7 днів' },
-  { value: '30d', label: '30 днів' },
-  { value: 'all', label: 'Весь час' },
-]
+const options = computed<{ value: StatsPeriod; label: string }[]>(() => [
+  { value: '7d', label: t('profile.period.days', 7) },
+  { value: '30d', label: t('profile.period.days', 30) },
+  { value: 'all', label: t('profile.period.all') },
+])
 </script>
 
 <template>
-  <div class="inline-flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900" role="radiogroup" aria-label="Період">
+  <div class="inline-flex rounded-lg bg-gray-100 p-0.5 dark:bg-gray-900" role="radiogroup" :aria-label="t('profile.period.label')">
     <button
       v-for="o in options"
       :key="o.value"

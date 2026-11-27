@@ -1,6 +1,7 @@
 // Профіль і статистика поточного користувача. Контракт — docs/api-profile.md.
 import axios from 'axios'
 import { api } from './api'
+import { t } from '@/i18n'
 import type { ProfileUpdate, StatsPeriod, UserProfile, UserStats } from '@/types/profile'
 
 export const ProfileService = {
@@ -24,12 +25,12 @@ export const ProfileService = {
 /** Зрозуміле повідомлення про помилку запиту (тіло error-handling-spring-boot-starter) */
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
-    if (!error.response) return 'Немає зв’язку із сервером. Перевірте інтернет і спробуйте ще раз.'
+    if (!error.response) return t('errors.network')
     const data = error.response.data as { message?: string; fieldErrors?: { message?: string }[] } | undefined
     const field = data?.fieldErrors?.find((f) => f.message)?.message
     if (field) return field
-    if (error.response.status === 409) return data?.message || 'Цей нікнейм уже зайнятий'
-    if (error.response.status === 401) return 'Сеанс завершився. Увійдіть знову.'
+    if (error.response.status === 409) return data?.message || t('errors.nameTaken')
+    if (error.response.status === 401) return t('errors.sessionExpired')
     if (error.response.status < 500 && data?.message) return data.message
   }
   return fallback

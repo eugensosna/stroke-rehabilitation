@@ -2,10 +2,12 @@
 // Ключові показники за весь час: час у вправах, сесії, серія днів поспіль, успішність
 import { computed } from 'vue'
 import SkeletonBlock from './SkeletonBlock.vue'
-import { formatPercent, formatPlayTime, plural } from '@/utils/profileFormat'
+import { useI18n } from 'vue-i18n'
+import { formatPercent, formatPlayTime } from '@/utils/profileFormat'
 import type { StatsTotals } from '@/types/profile'
 
 const props = defineProps<{ totals: StatsTotals | null; loading: boolean }>()
+const { t: $t } = useI18n()
 
 interface Kpi {
   label: string
@@ -20,30 +22,30 @@ const cards = computed<Kpi[]>(() => {
   if (!t) return []
   return [
     {
-      label: 'Загальний час занять',
+      label: $t('profile.kpi.totalTime'),
       value: formatPlayTime(t.playTimeMin),
-      hint: t.activeDays > 0 ? `за ${t.activeDays} ${plural(t.activeDays, 'день', 'дні', 'днів')} занять` : 'ще не займалися',
+      hint: t.activeDays > 0 ? $t('profile.kpi.overDays', t.activeDays) : $t('profile.kpi.noActivity'),
       icon: '⏱',
       tone: 'bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400',
     },
     {
-      label: 'Сесії',
+      label: $t('profile.kpi.sessions'),
       value: String(t.sessions),
-      hint: `${plural(t.sessions, 'сесія', 'сесії', 'сесій')} вправ та ігор`,
+      hint: $t('profile.kpi.sessionsHint', t.sessions),
       icon: '🎮',
       tone: 'bg-blue-light-50 text-blue-light-600 dark:bg-blue-light-500/15 dark:text-blue-light-400',
     },
     {
-      label: 'Серія днів поспіль',
-      value: `${t.currentStreakDays} ${plural(t.currentStreakDays, 'день', 'дні', 'днів')}`,
-      hint: `найдовша — ${t.longestStreakDays} ${plural(t.longestStreakDays, 'день', 'дні', 'днів')}`,
+      label: $t('profile.kpi.streak'),
+      value: $t('units.days', t.currentStreakDays),
+      hint: $t('profile.kpi.longest', { days: $t('units.days', t.longestStreakDays) }),
       icon: '🔥',
       tone: 'bg-warning-50 text-warning-600 dark:bg-warning-500/15 dark:text-orange-400',
     },
     {
-      label: 'Успішність',
+      label: $t('profile.kpi.successRate'),
       value: formatPercent(t.successRatePct),
-      hint: t.attempts > 0 ? `${t.successes} з ${t.attempts} ${plural(t.attempts, 'спроби', 'спроб', 'спроб')}` : 'спроб ще не було',
+      hint: t.attempts > 0 ? $t('profile.kpi.successHint', { successes: t.successes, n: t.attempts }, t.attempts) : $t('profile.kpi.noAttempts'),
       icon: '🎯',
       tone: 'bg-success-50 text-success-600 dark:bg-success-500/15 dark:text-success-500',
     },

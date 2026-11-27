@@ -17,7 +17,7 @@ const emit = defineEmits<Emits>()
         <span class="title-icon">🎮</span>
         ARKANOID
       </h1>
-      <p class="subtitle">Класичний Breakout на Vue 3 + Canvas + WebCam</p>
+      <p class="subtitle">{{ $t('arkanoid.subtitle') }}</p>
 
       <div class="diff-grid">
         <button
@@ -30,18 +30,17 @@ const emit = defineEmits<Emits>()
         >
           <span class="diff-name" :style="{ color: cfg.color }">{{ cfg.label }}</span>
           <span class="diff-stats">
-            Швидкість: {{ cfg.ballSpeed }} · Приріст/hвилю: +{{ Math.round(cfg.speedupPerLevel * 100) }}% ·
-            Ракетка: {{ cfg.paddleWidth }}px · Життя: {{ cfg.lives }}
+            {{ $t('arkanoid.diffStats', { speed: cfg.ballSpeed, growth: Math.round(cfg.speedupPerLevel * 100), paddle: cfg.paddleWidth, lives: cfg.lives }) }}
           </span>
         </button>
       </div>
 
-      <button class="btn btn-primary" @click="emit('start')">▶ Розпочати гру</button>
+      <button class="btn btn-primary" @click="emit('start')">▶ {{ $t('arkanoid.start') }}</button>
 
       <div class="hints">
-        <p>🖱️ Мишка / ⬅️➡️ стрілки / ✋ зап'ясток (камера) — керування</p>
-        <p>␣ Space — запуск м'яча · P — пауза</p>
-        <p>Розбийте всі 3 хвилі цеглин, збирайте бонуси ● та ×3</p>
+        <p>{{ $t('arkanoid.hintControls') }}</p>
+        <p>{{ $t('arkanoid.hintKeys') }}</p>
+        <p>{{ $t('arkanoid.hintGoal') }}</p>
       </div>
     </div>
   </div>

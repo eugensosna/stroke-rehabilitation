@@ -7,6 +7,9 @@ import ChartCard from './ChartCard.vue'
 import { CHART_COLORS, dateAxis, useChartBase, utcTs } from './chartTheme'
 import { formatMinutesShort, formatPlayTime } from '@/utils/profileFormat'
 import type { UserStats } from '@/types/profile'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{ stats: UserStats | null; loading: boolean }>()
 const base = useChartBase()
@@ -14,7 +17,7 @@ const base = useChartBase()
 const empty = computed(() => !props.stats || props.stats.summary.playTimeMin === 0)
 
 const series = computed(() => [
-  { name: 'Час занять', data: (props.stats?.daily ?? []).map((d) => ({ x: utcTs(d.date), y: d.playTimeMin })) },
+  { name: t('profile.playTime.series'), data: (props.stats?.daily ?? []).map((d) => ({ x: utcTs(d.date), y: d.playTimeMin })) },
 ])
 
 const options = computed<ApexOptions>(() => {
@@ -36,17 +39,17 @@ const subtitle = computed(() => {
   const s = props.stats?.summary
   if (!s) return undefined
   const avg = s.activeDays > 0 ? s.playTimeMin / s.activeDays : 0
-  return `${formatPlayTime(s.playTimeMin)} за період · у середньому ${formatPlayTime(avg)} за день занять`
+  return t('profile.playTime.subtitle', { total: formatPlayTime(s.playTimeMin), avg: formatPlayTime(avg) })
 })
 </script>
 
 <template>
   <ChartCard
-    title="Витрачений час"
+    :title="t('profile.playTime.title')"
     :subtitle="subtitle"
     :loading="loading && !stats"
     :empty="empty"
-    empty-title="Час занять ще не накопичився"
+    :empty-title="t('profile.playTime.emptyTitle')"
   >
     <div :class="{ 'opacity-60 transition-opacity': loading }">
       <VueApexCharts type="area" height="260" :options="options" :series="series" />

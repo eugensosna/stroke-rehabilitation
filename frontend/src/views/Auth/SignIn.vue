@@ -3,7 +3,7 @@
     <div class="relative p-6 bg-white z-1 dark:bg-gray-900 sm:p-0">
       <div class="relative flex flex-col justify-center w-full h-screen lg:flex-row dark:bg-gray-900">
         <div class="flex flex-col flex-1 w-full lg:w-1/2">
-          <div class="w-full max-w-md pt-10 mx-auto">
+          <div class="flex items-center justify-between w-full max-w-md gap-3 pt-10 mx-auto">
             <router-link to="/"
               class="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">
               <svg class="stroke-current" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"
@@ -11,17 +11,18 @@
                 <path d="M12.7083 5L7.5 10.2083L12.7083 15.4167" stroke="" stroke-width="1.5" stroke-linecap="round"
                   stroke-linejoin="round" />
               </svg>
-              Back to dashboard
+              {{ t('auth.back') }}
             </router-link>
+            <LanguageSwitcher />
           </div>
           <div class="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
             <div>
               <div class="mb-5 sm:mb-8">
                 <h1 class="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md">
-                  Sign In
+                  {{ t('auth.signIn') }}
                 </h1>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
-                  Enter your email and password to sign in!
+                  {{ t('auth.signInSubtitle') }}
                 </p>
               </div>
               <div>
@@ -38,7 +39,7 @@
                         d="M15.6705 1.875H18.4272L12.4047 8.75833L19.4897 18.125H13.9422L9.59717 12.4442L4.62554 18.125H1.86721L8.30887 10.7625L1.51221 1.875H7.20054L11.128 7.0675L15.6705 1.875ZM14.703 16.475H16.2305L6.37054 3.43833H4.73137L14.703 16.475Z" />
                     </svg>
 
-                    Sign in with X
+                    {{ t('auth.signInWithX') }}
                   </button>
                 </div>
                 </div>
@@ -48,7 +49,7 @@
                     <div class="w-full border-t border-gray-200 dark:border-gray-800"></div>
                   </div>
                   <div class="relative flex justify-center text-sm">
-                    <span class="p-2 text-gray-400 bg-white dark:bg-gray-900 sm:px-5 sm:py-2">Or</span>
+                    <span class="p-2 text-gray-400 bg-white dark:bg-gray-900 sm:px-5 sm:py-2">{{ t('auth.or') }}</span>
                   </div>
                 </div>
                 <form @submit.prevent="handleSubmit">
@@ -60,7 +61,7 @@
                     <!-- Email -->
                     <div>
                       <label for="email" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Email<span class="text-error-500">*</span>
+                        {{ t('auth.email') }}<span class="text-error-500">*</span>
                       </label>
                       <input v-model="email" type="email" id="email" name="email" placeholder="info@gmail.com"
                         class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" />
@@ -68,11 +69,11 @@
                     <!-- Password -->
                     <div>
                       <label for="password" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-                        Password<span class="text-error-500">*</span>
+                        {{ t('auth.password') }}<span class="text-error-500">*</span>
                       </label>
                       <div class="relative">
                         <input v-model="password" :type="showPassword ? 'text' : 'password'" id="password"
-                          placeholder="Enter your password"
+                          :placeholder="t('auth.passwordPlaceholder')"
                           class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pl-4 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800" />
                         <span @click="togglePasswordVisibility"
                           class="absolute z-30 text-gray-500 -translate-y-1/2 cursor-pointer right-4 top-1/2 dark:text-gray-400">
@@ -111,31 +112,31 @@
                               </span>
                             </div>
                           </div>
-                          Keep me logged in
+                          {{ t('auth.keepLoggedIn') }}
                         </label>
                       </div>
                       <router-link to="/reset-password"
-                        class="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400">Forgot
-                        password?</router-link>
+                        class="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400">{{ t('auth.forgotPassword') }}</router-link>
                     </div>
                     <!-- Button -->
                     <div>
                       <button type="submit" :disabled="isSubmitting"
                         class="flex items-center justify-center w-full px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600 disabled:opacity-60">
-                        {{ isSubmitting ? 'Signing in...' : 'Sign In' }}
+                        {{ isSubmitting ? t('auth.signingIn') : t('auth.signIn') }}
                       </button>
                     </div>
                   </div>
                 </form>
                 <div class="mt-5">
                   <p class="text-sm font-normal text-center text-gray-700 dark:text-gray-400 sm:text-start">
-                    Don't have an account?
-                    <router-link to="/signup" class="text-brand-500 hover:text-brand-600 dark:text-brand-400">Sign
-                      Up</router-link>
+                    {{ t('auth.noAccount') }}
+                    <router-link to="/signup" class="text-brand-500 hover:text-brand-600 dark:text-brand-400">{{
+                      t('auth.signUp')
+                    }}</router-link>
                   </p>
                   <p class="mt-3 text-sm font-normal text-center text-gray-700 dark:text-gray-400 sm:text-start">
                     <router-link to="/exercises" class="text-brand-500 hover:text-brand-600 dark:text-brand-400"
-                      data-testid="guest-link">Спробувати без реєстрації</router-link>
+                      data-testid="guest-link">{{ t('auth.tryAsGuest') }}</router-link>
                   </p>
                 </div>
               </div>
@@ -150,7 +151,7 @@
                 <img width="{231}" height="{48}" src="/images/logo/auth-logo.svg" alt="Logo" />
               </router-link>
               <p class="text-center text-gray-400 dark:text-white/60">
-                Free and Open-Source Tailwind CSS Admin Dashboard Template
+                {{ t('auth.tagline') }}
               </p>
             </div>
           </div>
@@ -168,6 +169,10 @@ import CommonGridShape from '@/components/common/CommonGridShape.vue'
 import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
 import { AuthStore } from '@/store/auth_store'
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton.vue'
+import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -197,10 +202,9 @@ const handleGoogleCredential = async (credential: string) => {
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 428) {
       // акаунта ще немає: створюємо його лише після явної згоди на сторінці реєстрації
-      errorMessage.value =
-        'Акаунт для цієї адреси Google ще не створено. Зареєструйтеся на сторінці Sign Up і погодьтеся з Політикою конфіденційності.'
+      errorMessage.value = t('auth.errors.googleNoAccount')
     } else {
-      errorMessage.value = 'Google sign in failed. Please try again later.'
+      errorMessage.value = t('auth.errors.googleFailed')
     }
     console.error('Google sign in failed', error)
   } finally {
@@ -211,7 +215,7 @@ const handleGoogleCredential = async (credential: string) => {
 const handleSubmit = async () => {
   errorMessage.value = null
   if (!email.value || !password.value) {
-    errorMessage.value = 'Enter email and password.'
+    errorMessage.value = t('auth.errors.emptyCredentials')
     return
   }
   isSubmitting.value = true
@@ -220,9 +224,9 @@ const handleSubmit = async () => {
     await goAfterLogin()
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 401) {
-      errorMessage.value = 'Invalid email or password.'
+      errorMessage.value = t('auth.errors.invalidCredentials')
     } else {
-      errorMessage.value = 'Sign in failed. Please try again later.'
+      errorMessage.value = t('auth.errors.signInFailed')
     }
     console.error('Sign in failed', error)
   } finally {

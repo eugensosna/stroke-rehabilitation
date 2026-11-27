@@ -37,12 +37,12 @@
       <router-link v-if="isAuthenticated" to="/signout" @click="signOut"
         class="flex items-center gap-3 px-3 py-2 mt-3 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300">
         <LogoutIcon class="text-gray-500 group-hover:text-gray-700 dark:group-hover:text-gray-300" />
-        Вийти
+        {{ $t('auth.signOut') }}
       </router-link>
       <router-link v-else to="/signin" @click="signIn"
         class="flex items-center gap-3 px-3 py-2 mt-3 font-medium text-gray-700 rounded-lg group text-theme-sm hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300">
         <LogoutIcon class="text-gray-500 group-hover:text-gray-700 dark:group-hover:text-gray-300" />
-        Увійти
+        {{ $t('auth.signIn') }}
       </router-link>
     </div>
     <!-- Dropdown End -->
@@ -57,6 +57,9 @@ import { AuthStore } from '@/store/auth_store'
 import { userStore } from '@/store/userInfo_store';
 import type { userInfo } from '@/types/user';
 import UserAvatar from '@/components/user-profile/UserAvatar.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 
 
@@ -76,7 +79,7 @@ const menuItems = computed(() => {
   }
 
   return [
-    { href: profilepath, icon: UserCircleIcon, text: 'Профіль' },
+    { href: profilepath, icon: UserCircleIcon, text: t('nav.profile') },
   ];
 });
 

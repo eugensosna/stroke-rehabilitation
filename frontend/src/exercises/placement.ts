@@ -8,6 +8,7 @@ import type { HintParams } from '@/model/config'
 import { toIsotropic, type Vec3 } from '@/model/coords'
 import { palmWidthRatio } from '@/model/metrics'
 import { handScale } from '@/model/scale'
+import { localizedRecord } from '@/i18n'
 
 export type PlacementIssue =
   | 'noHand'
@@ -22,17 +23,8 @@ export type PlacementIssue =
 /** Порядок важливості: першою показується найважливіша проблема */
 const PRIORITY: PlacementIssue[] = ['noHand', 'farther', 'moveRight', 'moveLeft', 'moveUp', 'moveDown', 'closer', 'edgeOn']
 
-export const PLACEMENT_TEXTS: Record<PlacementIssue | 'ok', string> = {
-  noHand: 'Кисть не видно. Покладіть кисть перед камерою',
-  moveRight: 'Посуньте кисть праворуч',
-  moveLeft: 'Посуньте кисть ліворуч',
-  moveUp: 'Підніміть кисть вище',
-  moveDown: 'Опустіть кисть нижче',
-  closer: 'Піднесіть кисть ближче до камери',
-  farther: 'Відсуньте кисть далі від камери',
-  edgeOn: 'Поверніть долоню до камери',
-  ok: 'Кисть розміщено добре',
-}
+/** Тексти підказок мовою інтерфейсу */
+export const PLACEMENT_TEXTS = localizedRecord<PlacementIssue | 'ok'>([...PRIORITY, 'ok'], 'placement')
 
 export type PlacementParams = Pick<
   HintParams,

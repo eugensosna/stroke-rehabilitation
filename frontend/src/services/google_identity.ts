@@ -4,6 +4,7 @@
 // має пріоритет (зручно для локальної розробки).
 
 import { api } from './api'
+import { currentLocale } from '@/i18n'
 
 interface GoogleCredentialResponse {
   credential: string
@@ -92,6 +93,8 @@ export async function renderGoogleButton(
     text: 'signin_with',
     shape: 'rectangular',
     width: parent.clientWidth || 300,
+    // мова кнопки Google — як в інтерфейсі
+    locale: currentLocale(),
   })
   return true
 }

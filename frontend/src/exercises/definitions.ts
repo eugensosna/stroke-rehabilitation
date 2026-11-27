@@ -5,6 +5,7 @@ import { DEFAULT_MODEL_CONFIG, type DeepPartial, type Finger, type MetricKind, t
 import type { MetricDirection } from '@/model/calibration'
 import type { FrameMetrics } from '@/model/metrics'
 import type { ControlMetric, ExerciseId, ExerciseSettings } from '@/types/exercise'
+import { t } from '@/i18n'
 
 export interface ExerciseDefinition {
   id: ExerciseId
@@ -59,22 +60,37 @@ export function metricInfo(metric: ControlMetric): { kind: MetricKind; direction
   return { kind: 'flexion', direction: 'increasing' }
 }
 
-/** Назви пальців у родовому відмінку («торкніться …») і називному */
+/** Назви пальців мовою інтерфейсу */
 export const FINGER_NAMES: Record<Finger, string> = {
-  1: 'великий',
-  2: 'вказівний',
-  3: 'середній',
-  4: 'безіменний',
-  5: 'мізинець',
+  get 1() {
+    return t('fingers.1')
+  },
+  get 2() {
+    return t('fingers.2')
+  },
+  get 3() {
+    return t('fingers.3')
+  },
+  get 4() {
+    return t('fingers.4')
+  },
+  get 5() {
+    return t('fingers.5')
+  },
 }
 
 export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   pinch: {
     id: 'pinch',
-    title: 'Щипковий захват',
-    gameTitle: 'Город',
-    instruction:
-      'Зведіть кінчики великого і вказівного пальців, щоб узяти насінину. Тримайте захват і перенесіть її до грядки.',
+    get title() {
+      return t('exerciseDefs.pinch.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.pinch.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.pinch.instruction')
+    },
     kind: 'distance',
     direction: 'decreasing',
     targets: null,
@@ -83,9 +99,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   },
   opposition: {
     id: 'opposition',
-    title: 'Протиставлення великого пальця',
-    gameTitle: 'Кодовий замок',
-    instruction: 'Торкніться великим пальцем кінчика пальця, що світиться. Правильна послідовність відкриє замок.',
+    get title() {
+      return t('exerciseDefs.opposition.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.opposition.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.opposition.instruction')
+    },
     kind: 'distance',
     direction: 'decreasing',
     targets: [2, 3, 4, 5],
@@ -94,10 +116,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   },
   keypad: {
     id: 'keypad',
-    title: 'Вказування прямим пальцем',
-    gameTitle: 'Кодовий замок',
-    instruction:
-      'Випряміть вказівний палець (або будь-який інший) і наведіть його на цифру коду. Щоб натиснути цифру, утримуйте на ній палець 2 секунди, поки клавіша не заповниться.',
+    get title() {
+      return t('exerciseDefs.keypad.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.keypad.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.keypad.instruction')
+    },
     kind: 'depth',
     direction: 'increasing',
     targets: null,
@@ -114,9 +141,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   },
   openClose: {
     id: 'openClose',
-    title: 'Розкриття і стискання кисті',
-    gameTitle: 'Повітряна куля',
-    instruction: 'Розкрийте долоню, щоб куля піднялася, і стисніть кулак, щоб вона опустилася. Пролітайте в проміжки.',
+    get title() {
+      return t('exerciseDefs.openClose.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.openClose.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.openClose.instruction')
+    },
     kind: 'openness',
     direction: 'increasing',
     targets: null,
@@ -125,10 +158,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   },
   arkanoid: {
     id: 'arkanoid',
-    title: 'Рух кисті ліворуч і праворуч',
-    gameTitle: 'Арканоїд',
-    instruction:
-      'Рухайте кисть ліворуч і праворуч — ракетка повторює рух долоні. Відбивайте м\'яч і розбивайте цеглинки.',
+    get title() {
+      return t('exerciseDefs.arkanoid.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.arkanoid.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.arkanoid.instruction')
+    },
     kind: 'position',
     direction: 'increasing',
     targets: null,
@@ -138,10 +176,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   },
   arkade2: {
     id: 'arkade2',
-    title: 'Рух кисті ліворуч і праворуч',
-    gameTitle: 'Арканоїд з бонусами',
-    instruction:
-      'Рухайте кисть ліворуч і праворуч — ракетка повторює рух долоні. Ловіть бонуси: великий м\'яч і кілька м\'ячів.',
+    get title() {
+      return t('exerciseDefs.arkade2.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.arkade2.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.arkade2.instruction')
+    },
     kind: 'position',
     direction: 'increasing',
     targets: null,
@@ -151,9 +194,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   },
   isolatedFinger: {
     id: 'isolatedFinger',
-    title: 'Ізольовані рухи пальців',
-    gameTitle: 'Піаніно',
-    instruction: 'Зігніть лише палець, що світиться, щоб натиснути клавішу. Інші пальці тримайте нерухомо.',
+    get title() {
+      return t('exerciseDefs.isolatedFinger.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.isolatedFinger.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.isolatedFinger.instruction')
+    },
     kind: 'flexion',
     direction: 'increasing',
     targets: [1, 2, 3, 4, 5],

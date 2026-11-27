@@ -1,5 +1,6 @@
 import type { Ball, Bonus, Brick, Paddle } from '@/types/arkanoid'
 import { H, PADDLE_H, PADDLE_Y, ROW_COLORS, W } from './config'
+import { t } from '@/i18n'
 
 export interface ArkanoidScene {
   bricks: Brick[]
@@ -107,6 +108,6 @@ export function drawArkanoid(c: CanvasRenderingContext2D, scene: ArkanoidScene, 
     c.fillStyle = 'rgba(255,255,255,0.5)'
     c.font = '16px system-ui, sans-serif'
     c.textAlign = 'center'
-    c.fillText('Клікніть або натисніть Space, щоб запустити м’яч', W / 2, H - 90)
+    c.fillText(t('arkanoid.launchHint'), W / 2, H - 90)
   }
 }

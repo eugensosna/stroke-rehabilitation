@@ -30,15 +30,14 @@ const id = useId()
         class="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-md accent-brand-500"
         data-testid="privacy-consent"
       />
-      <span>
-        Я ознайомився(-лася) з
-        <router-link to="/privacy-policy" target="_blank" class="text-brand-500 underline underline-offset-2"
-          >Політикою конфіденційності</router-link
-        >
-        і погоджуюся на обробку моїх персональних даних<template v-if="healthData">
-          , зокрема даних про стан здоров'я (результати вправ і калібрування), для цілей реабілітації</template
-        >. Згоду можна відкликати будь-коли, видаливши акаунт у профілі.
-      </span>
+      <i18n-t keypath="privacy.consent.text" tag="span" scope="global">
+        <template #link>
+          <router-link to="/privacy-policy" target="_blank" class="text-brand-500 underline underline-offset-2">{{
+            $t('privacy.consent.policyLink')
+          }}</router-link>
+        </template>
+        <template #health>{{ healthData ? $t('privacy.consent.health') : '' }}</template>
+      </i18n-t>
     </label>
     <p v-if="error" :id="`${id}-error`" class="mt-1 text-sm text-error-500" role="alert">{{ error }}</p>
   </div>

@@ -17,11 +17,11 @@ const opacity = defineModel<number>('opacity', { required: true })
 <template>
   <div class="cam-controls">
     <button class="cam-mode-btn" @click="emit('set-mode', mode === 'canvas-bg' ? 'float' : 'canvas-bg')">
-      {{ mode === 'canvas-bg' ? '🖼 Фон поля' : '🪟 Плаваюче вікно' }}
+      {{ mode === 'canvas-bg' ? `🖼 ${$t('arkanoid.camBackground')}` : `🪟 ${$t('arkanoid.camFloating')}` }}
     </button>
-    <button class="cam-mode-btn ghost" @click="emit('set-mode', 'off')">✕ Вимкнути камеру</button>
+    <button class="cam-mode-btn ghost" @click="emit('set-mode', 'off')">✕ {{ $t('arkanoid.camOff') }}</button>
     <label v-if="mode === 'canvas-bg'" class="cam-opacity">
-      Прозорість
+      {{ $t('arkanoid.opacity') }}
       <input v-model.number="opacity" type="range" min="0.1" max="0.8" step="0.05" />
       <span>{{ Math.round(opacity * 100) }}%</span>
     </label>

@@ -12,7 +12,7 @@ useGameScene(canvas, props.exercise, scene)
 </script>
 
 <template>
-  <canvas ref="canvas" class="game-canvas" aria-label="Гра «Повітряна куля»: розкриття і стискання кисті" />
+  <canvas ref="canvas" class="game-canvas" :aria-label="$t('games.aria.balloon')" />
 </template>
 
 <style scoped>

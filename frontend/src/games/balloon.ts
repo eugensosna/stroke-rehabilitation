@@ -4,6 +4,7 @@
  * Проміжки чергуються: угорі (розкрити кисть) і внизу (стиснути кулак) — один цикл на повторення.
  */
 import { clamp, COLORS, label, roundRect, type GameScene, type SceneInput } from './common'
+import { t } from '@/i18n'
 
 interface Wall {
   /** Положення по x, частка ширини */
@@ -113,8 +114,8 @@ export class BalloonScene implements GameScene {
     ctx.fill()
 
     const next = this.walls.find((x) => x.passed === null)
-    const hint = !next ? 'Розкривайте і стискайте кисть' : next.uLow > 0.2 ? 'Розкрийте долоню — вгору!' : 'Стисніть кулак — вниз!'
+    const hint = !next ? t('games.balloon.idle') : next.uLow > 0.2 ? t('games.balloon.up') : t('games.balloon.down')
     label(ctx, hint, w / 2, 40, { size: 26, bg: 'rgba(255,255,255,0.9)' })
-    label(ctx, `Пролетіли: ${this.passes}`, w - 20, h - 30, { size: 22, align: 'right', bg: 'rgba(255,255,255,0.9)' })
+    label(ctx, t('games.balloon.passed', { n: this.passes }), w - 20, h - 30, { size: 22, align: 'right', bg: 'rgba(255,255,255,0.9)' })
   }
 }

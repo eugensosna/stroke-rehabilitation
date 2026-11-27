@@ -15,13 +15,13 @@
       v-else
       class="flex h-full w-full flex-col items-center justify-center gap-3 bg-gray-100 p-4 text-center text-sm text-gray-600 dark:bg-white/5 dark:text-gray-400"
     >
-      <p>Відео розміщене на YouTube, який може встановлювати власні cookies.</p>
+      <p>{{ $t('privacy.youtube.notice') }}</p>
       <div class="flex flex-wrap justify-center gap-2">
         <button type="button" class="rounded-lg bg-brand-500 px-3 py-2 font-medium text-white hover:bg-brand-600" @click="loadOnce = true">
-          Показати відео
+          {{ $t('privacy.youtube.show') }}
         </button>
         <button type="button" class="rounded-lg border border-gray-300 px-3 py-2 dark:border-gray-700" @click="openPreferences">
-          Налаштування cookies
+          {{ $t('legal.cookieSettings') }}
         </button>
       </div>
     </div>

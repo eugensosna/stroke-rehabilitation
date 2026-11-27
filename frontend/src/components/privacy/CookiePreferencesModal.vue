@@ -6,23 +6,7 @@ import { useConsent, type OptionalCategory } from '@/services/consent'
 
 const { record, preferencesOpen, closePreferences, saveConsent, withdrawConsent, trackers } = useConsent()
 
-const CATEGORIES: { id: 'necessary' | OptionalCategory; title: string; text: string }[] = [
-  {
-    id: 'necessary',
-    title: 'Необхідні',
-    text: 'Вхід в акаунт (сховище сеансу), збереження вашого рішення щодо cookies, тема оформлення, налаштування звуку й ігор, результати вправ гостя в цьому браузері. Без них сервіс не працює, тому вимкнути їх не можна.',
-  },
-  {
-    id: 'analytics',
-    title: 'Аналітичні',
-    text: 'Знеособлена статистика відвідувань, що допомагає покращувати сервіс.',
-  },
-  {
-    id: 'marketing',
-    title: 'Маркетингові та сторонній вміст',
-    text: 'Вбудовані відео (YouTube) та інструменти сторонніх сервісів, які можуть встановлювати власні cookies.',
-  },
-]
+const CATEGORY_IDS: ('necessary' | OptionalCategory)[] = ['necessary', 'analytics', 'marketing']
 
 const choice = ref<Record<OptionalCategory, boolean>>({ analytics: false, marketing: false })
 
@@ -60,34 +44,37 @@ function save() {
       class="w-full max-w-lg rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6 dark:bg-gray-900"
     >
       <h2 id="cookie-prefs-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">
-        Налаштування cookies
+        {{ $t('legal.cookieSettings') }}
       </h2>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Оберіть, які категорії дозволити. Деталі — у
-        <router-link to="/cookie-policy" class="text-brand-500 underline" @click="closePreferences"
-          >Політиці cookies</router-link
-        >.
+        <i18n-t keypath="privacy.prefs.intro" scope="global">
+          <template #link>
+            <router-link to="/cookie-policy" class="text-brand-500 underline" @click="closePreferences">{{
+              $t('privacy.prefs.policyLink')
+            }}</router-link>
+          </template>
+        </i18n-t>
       </p>
 
       <ul class="mt-4 space-y-3">
         <li
-          v-for="c in CATEGORIES"
-          :key="c.id"
+          v-for="id in CATEGORY_IDS"
+          :key="id"
           class="rounded-xl border border-gray-200 p-4 dark:border-gray-800"
         >
-          <label class="flex items-start justify-between gap-4" :for="`consent-${c.id}`">
+          <label class="flex items-start justify-between gap-4" :for="`consent-${id}`">
             <span>
-              <span class="block text-sm font-medium text-gray-800 dark:text-white/90">{{ c.title }}</span>
-              <span class="mt-1 block text-sm text-gray-500 dark:text-gray-400">{{ c.text }}</span>
+              <span class="block text-sm font-medium text-gray-800 dark:text-white/90">{{ $t(`privacy.categories.${id}.title`) }}</span>
+              <span class="mt-1 block text-sm text-gray-500 dark:text-gray-400">{{ $t(`privacy.categories.${id}.text`) }}</span>
               <span
-                v-if="c.id !== 'necessary' && c.id !== 'marketing' && !configured(c.id)"
+                v-if="id !== 'necessary' && id !== 'marketing' && !configured(id)"
                 class="mt-1 block text-xs text-gray-400"
-                >Зараз не використовуються.</span
+                >{{ $t('privacy.prefs.unused') }}</span
               >
             </span>
             <input
-              v-if="c.id === 'necessary'"
-              :id="`consent-${c.id}`"
+              v-if="id === 'necessary'"
+              :id="`consent-${id}`"
               type="checkbox"
               checked
               disabled
@@ -95,11 +82,11 @@ function save() {
             />
             <input
               v-else
-              :id="`consent-${c.id}`"
-              v-model="choice[c.id]"
+              :id="`consent-${id}`"
+              v-model="choice[id]"
               type="checkbox"
               class="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-brand-500"
-              :data-testid="`consent-${c.id}`"
+              :data-testid="`consent-${id}`"
             />
           </label>
         </li>
@@ -112,7 +99,7 @@ function save() {
           class="rounded-lg px-3 py-2 text-sm text-gray-500 underline hover:text-gray-700 dark:text-gray-400"
           @click="withdrawConsent"
         >
-          Відкликати всі згоди
+          {{ $t('privacy.prefs.withdraw') }}
         </button>
         <span v-else />
         <div class="flex flex-col gap-2 sm:flex-row">
@@ -121,14 +108,14 @@ function save() {
             class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
             @click="saveConsent({ analytics: false, marketing: false })"
           >
-            Лише необхідні
+            {{ $t('privacy.prefs.necessaryOnly') }}
           </button>
           <button
             type="button"
             class="rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white hover:bg-brand-600"
             @click="save"
           >
-            Зберегти вибір
+            {{ $t('privacy.prefs.save') }}
           </button>
         </div>
       </div>

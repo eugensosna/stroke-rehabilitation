@@ -7,6 +7,7 @@ import type { CalibrationParams } from '@/model/config'
 import type { FrameMetrics } from '@/model/metrics'
 import type { CalibrationRanges, ControlMetric, ExerciseId, StoredRange } from '@/types/exercise'
 import { EXERCISE_LIST, EXERCISES, exerciseMetrics, metricInfo, metricValue } from './definitions'
+import { t } from '@/i18n'
 
 export type CalibrationStepId =
   | 'rest'
@@ -36,52 +37,20 @@ export interface CalibrationStep {
   metrics: ControlMetric[]
 }
 
-const FLEX_NAMES = ['великий', 'вказівний', 'середній', 'безіменний', 'мізинець']
-const TOUCH_NAMES: Record<3 | 4 | 5, string> = { 3: 'середнього', 4: 'безіменного', 5: 'мізинця' }
+/** Крок із назвою та інструкцією мовою інтерфейсу (getter-и обчислюються під час звернення) */
+function step(s: Omit<CalibrationStep, 'title' | 'instruction'>): CalibrationStep {
+  return Object.defineProperties(s as CalibrationStep, {
+    title: { get: () => t(`calibration.steps.${s.id}.title`), enumerable: true },
+    instruction: { get: () => t(`calibration.steps.${s.id}.instruction`), enumerable: true },
+  })
+}
 
 export const CALIBRATION_STEPS: CalibrationStep[] = [
-  {
-    id: 'rest',
-    title: 'Вихідне положення',
-    instruction: 'Розслабте кисть і поверніть долоню до камери. Тримайте її нерухомо.',
-    image: 'rest',
-    metrics: [],
-  },
-  {
-    id: 'openClose',
-    title: 'Розкриття і кулак',
-    instruction: 'Розкрийте долоню якнайширше, потім стисніть кулак. Повторюйте до кінця запису.',
-    image: 'openClose',
-    metrics: ['O'],
-  },
-  {
-    id: 'pinch',
-    title: 'Щипковий захват',
-    instruction: 'Зведіть кінчики великого і вказівного пальців, потім розведіть. Повторюйте до кінця запису.',
-    image: 'pinch',
-    finger: 2,
-    metrics: ['d2'],
-  },
-  ...([3, 4, 5] as const).map(
-    (k): CalibrationStep => ({
-      id: `touch${k}`,
-      title: `Дотик до ${TOUCH_NAMES[k]}`,
-      instruction: `Торкніться великим пальцем кінчика ${TOUCH_NAMES[k]} пальця, потім розведіть. Повторюйте до кінця запису.`,
-      image: 'touch',
-      finger: k,
-      metrics: [`d${k}`],
-    }),
-  ),
-  ...([1, 2, 3, 4, 5] as const).map(
-    (k): CalibrationStep => ({
-      id: `flex${k}`,
-      title: `Згинання: ${FLEX_NAMES[k - 1]}`,
-      instruction: `Зігніть якнайсильніше лише ${FLEX_NAMES[k - 1]}${k === 5 ? '' : ' палець'}, потім випряміть. Повторюйте до кінця запису.`,
-      image: 'flex',
-      finger: k,
-      metrics: [`Phi${k}`],
-    }),
-  ),
+  step({ id: 'rest', image: 'rest', metrics: [] }),
+  step({ id: 'openClose', image: 'openClose', metrics: ['O'] }),
+  step({ id: 'pinch', image: 'pinch', finger: 2, metrics: ['d2'] }),
+  ...([3, 4, 5] as const).map((k) => step({ id: `touch${k}`, image: 'touch', finger: k, metrics: [`d${k}`] })),
+  ...([1, 2, 3, 4, 5] as const).map((k) => step({ id: `flex${k}`, image: 'flex', finger: k, metrics: [`Phi${k}`] })),
 ]
 
 /** Крок калібрування для показника (Z і X не калібруються) */

@@ -16,6 +16,7 @@ import type { Finger } from '@/model/config'
 import { useExerciseStore } from '@/store/exercise_store'
 import { isDemoMode, setDemoIntent } from '@/dev/demoHand'
 import type { CalibrationRanges, ExerciseSettings } from '@/types/exercise'
+import { localeTag } from '@/i18n'
 
 const props = withDefaults(
   defineProps<{
@@ -97,7 +98,7 @@ const report = computed(() => (screen.value === 'result' ? exercise.report() : n
 const fmt = (v: number | null | undefined, digits = 0) =>
   v === null || v === undefined
     ? '—'
-    : v.toLocaleString('uk-UA', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    : v.toLocaleString(localeTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits })
 const statusClass = computed(() => {
   const t = exercise.saveStatus.value?.type
   return t === 'success'
@@ -119,15 +120,15 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         </h1>
         <dl class="ml-auto flex flex-wrap gap-x-6 gap-y-1 text-2xl" aria-live="polite">
           <div>
-            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">Повторення:</dt>
-            <dd class="inline font-bold" data-testid="progress">{{ exercise.repetitions.value }} з {{ exercise.total.value }}</dd>
+            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">{{ $t('exercise.repetitions') }}:</dt>
+            <dd class="inline font-bold" data-testid="progress">{{ $t('common.xOfY', { x: exercise.repetitions.value, y: exercise.total.value }) }}</dd>
           </div>
           <div>
-            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">Бали:</dt>
+            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">{{ $t('exercise.points') }}:</dt>
             <dd class="inline font-bold">{{ exercise.score.value }}</dd>
           </div>
           <div>
-            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">Рівень:</dt>
+            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">{{ $t('exercise.level') }}:</dt>
             <dd class="inline font-bold">{{ exercise.level.value }}</dd>
           </div>
         </dl>
@@ -138,7 +139,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         role="progressbar"
         :aria-valuenow="exercise.repetitions.value"
         :aria-valuemax="exercise.total.value"
-        aria-label="Виконано повторень у серії"
+        :aria-label="$t('exercise.progressLabel')"
       >
         <div
           class="h-full bg-green-700 transition-all"
@@ -165,9 +166,9 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/90 p-6 text-center dark:bg-gray-900/90"
           role="alert"
         >
-          <p class="text-4xl font-bold text-gray-900 dark:text-white">Пауза</p>
+          <p class="text-4xl font-bold text-gray-900 dark:text-white">{{ $t('exercise.pause') }}</p>
           <p class="max-w-xl text-2xl text-gray-800 dark:text-gray-200">
-            Кисть не видно. Покладіть кисть перед камерою, і вправа продовжиться.
+            {{ $t('exercise.pauseText') }}
           </p>
         </div>
 
@@ -178,28 +179,28 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         >
           <p class="max-w-2xl text-2xl leading-snug text-gray-900 dark:text-white">{{ definition.instruction }}</p>
           <p v-if="exercise.target.value" class="text-2xl text-gray-800 dark:text-gray-200">
-            Палець: <b>{{ FINGER_NAMES[exercise.target.value] }}</b>
+            {{ $t('exercise.finger') }}: <b>{{ FINGER_NAMES[exercise.target.value] }}</b>
           </p>
           <p v-if="defaultRanges" class="max-w-2xl text-xl text-gray-700 dark:text-gray-300" data-testid="default-ranges">
-            Використовуються середні показники. Якщо вправа здається надто легкою чи важкою, пройдіть калібрування.
+            {{ $t('exercise.defaultRanges') }}
           </p>
           <p v-if="source.loading.value" class="text-2xl text-gray-700 dark:text-gray-300">
-            Вмикаємо вебкамеру і завантажуємо модель розпізнавання кисті…
+            {{ $t('exercise.loadingModel') }}
           </p>
           <p v-if="source.error.value" class="text-2xl font-semibold text-red-800 dark:text-red-300" role="alert">
             {{ source.error.value }}
           </p>
           <div class="flex flex-wrap justify-center gap-3">
-            <BigButton :disabled="!source.running.value" @click="begin">Почати</BigButton>
+            <BigButton :disabled="!source.running.value" @click="begin">{{ $t('common.start') }}</BigButton>
             <BigButton v-if="source.error.value && !source.running.value" variant="secondary" @click="source.start()">
-              Спробувати ще раз
+              {{ $t('common.tryAgain') }}
             </BigButton>
             <BigButton
               v-if="defaultRanges"
               variant="secondary"
               @click="router.push({ path: '/calibration', query: { exercise: definition.id, next: `/exercises/${definition.id}` } })"
             >
-              Калібрування
+              {{ $t('nav.calibration') }}
             </BigButton>
           </div>
         </div>
@@ -210,41 +211,41 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           class="absolute inset-0 overflow-y-auto bg-white p-6 text-gray-900 dark:bg-gray-900 dark:text-white"
           data-testid="result"
         >
-          <h2 class="mb-4 text-3xl font-bold">Серію завершено!</h2>
+          <h2 class="mb-4 text-3xl font-bold">{{ $t('exercise.result.title') }}</h2>
           <dl class="grid gap-x-8 gap-y-2 text-2xl sm:grid-cols-2">
-            <div><dt class="inline">Успішних повторень:</dt> <dd class="inline font-bold">{{ report.successes }} з {{ report.attempts }}</dd></div>
-            <div><dt class="inline">Бали:</dt> <dd class="inline font-bold">{{ exercise.score.value }}</dd></div>
-            <div><dt class="inline">Рівень:</dt> <dd class="inline font-bold">{{ report.startLevel }} → {{ report.endLevel }}</dd></div>
+            <div><dt class="inline">{{ $t('exercise.result.successful') }}:</dt> <dd class="inline font-bold">{{ $t('common.xOfY', { x: report.successes, y: report.attempts }) }}</dd></div>
+            <div><dt class="inline">{{ $t('exercise.points') }}:</dt> <dd class="inline font-bold">{{ exercise.score.value }}</dd></div>
+            <div><dt class="inline">{{ $t('exercise.level') }}:</dt> <dd class="inline font-bold">{{ report.startLevel }} → {{ report.endLevel }}</dd></div>
             <div>
-              <dt class="mr-1 inline">Темп:</dt>
-              <dd class="inline font-bold">{{ report.frequencyHz ? `${fmt(report.frequencyHz * 60)} за хвилину` : '—' }}</dd>
+              <dt class="mr-1 inline">{{ $t('exercise.result.pace') }}:</dt>
+              <dd class="inline font-bold">{{ report.frequencyHz ? $t('exercise.result.perMinute', { n: fmt(report.frequencyHz * 60) }) : '—' }}</dd>
             </div>
             <div v-if="report.meanIsolation !== null">
-              <dt class="inline">Ізольованість:</dt> <dd class="inline font-bold">{{ fmt(report.meanIsolation * 100) }} %</dd>
+              <dt class="inline">{{ $t('exercise.result.isolation') }}:</dt> <dd class="inline font-bold">{{ fmt(report.meanIsolation * 100) }} %</dd>
             </div>
-            <div><dt class="inline">Тривалість:</dt> <dd class="inline font-bold">{{ fmt(report.activeDurationMin, 1) }} хв</dd></div>
+            <div><dt class="inline">{{ $t('exercise.result.duration') }}:</dt> <dd class="inline font-bold">{{ $t('units.min', { n: fmt(report.activeDurationMin, 1) }) }}</dd></div>
           </dl>
           <p v-if="exercise.saveStatus.value" :class="['mt-5 rounded-xl border-2 px-4 py-3 text-2xl', statusClass]" role="status">
             {{ exercise.saveStatus.value.text }}
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
-            <BigButton variant="success" @click="again">Ще одна серія</BigButton>
+            <BigButton variant="success" @click="again">{{ $t('exercise.result.again') }}</BigButton>
             <BigButton v-if="exercise.saveStatus.value?.type === 'error'" variant="secondary" @click="exercise.save()">
-              Зберегти ще раз
+              {{ $t('exercise.result.saveAgain') }}
             </BigButton>
-            <BigButton variant="secondary" @click="router.push('/exercises')">До списку вправ</BigButton>
+            <BigButton variant="secondary" @click="router.push('/exercises')">{{ $t('exercise.toList') }}</BigButton>
           </div>
         </div>
       </div>
     </section>
 
     <aside class="flex flex-col gap-4">
-      <CameraThumbnail ref="thumb" :frame="source.lastFrame.value" :highlight="highlight" label="Ваша кисть у вебкамері" />
+      <CameraThumbnail ref="thumb" :frame="source.lastFrame.value" :highlight="highlight" :label="$t('exercise.yourHand')" />
       <BigButton variant="secondary" :aria-pressed="audio.enabled.value" @click="audio.enabled.value = !audio.enabled.value">
-        {{ audio.enabled.value ? 'Звук увімкнено' : 'Звук вимкнено' }}
+        {{ audio.enabled.value ? $t('exercise.soundOn') : $t('exercise.soundOff') }}
       </BigButton>
-      <BigButton v-if="screen === 'playing'" variant="secondary" @click="exercise.finish()">Завершити серію</BigButton>
-      <BigButton v-if="screen !== 'playing'" variant="secondary" @click="router.push('/exercises')">До списку вправ</BigButton>
+      <BigButton v-if="screen === 'playing'" variant="secondary" @click="exercise.finish()">{{ $t('exercise.finish') }}</BigButton>
+      <BigButton v-if="screen !== 'playing'" variant="secondary" @click="router.push('/exercises')">{{ $t('exercise.toList') }}</BigButton>
       <HandDevPanel :source="source" />
     </aside>
 

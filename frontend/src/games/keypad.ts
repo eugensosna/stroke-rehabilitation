@@ -6,7 +6,8 @@
  * заповнення скидається. Правильні цифри по черзі відкривають замок.
  */
 import type { PointerJudge } from '@/exercises/engine'
-import { clamp, COLORS, label, roundRect, Smoothed, type GameScene } from './common'
+import { clamp, COLORS, label, msg, roundRect, Smoothed, type GameScene, type Msg } from './common'
+import { localizedRecord, t } from '@/i18n'
 
 /** Розкладка клавіатури (3 × 4), null — порожня комірка */
 export const KEYPAD_LAYOUT: (string | null)[][] = [
@@ -20,7 +21,7 @@ const ROWS = KEYPAD_LAYOUT.length
 /** Частка комірки, яку займає клавіша (решта — проміжок, що не натискається) */
 const KEY_FILL = 0.84
 
-const FINGER_LABELS: Record<number, string> = { 2: 'Вказівний', 3: 'Середній', 4: 'Безіменний', 5: 'Мізинець' }
+const FINGER_LABELS: Record<number, string> = localizedRecord([2, 3, 4, 5], 'games.keypad.fingers')
 
 /** Випадковий чотиризначний код (перша цифра не нуль) */
 export function randomCode(rng: () => number = Math.random, length = 4): string {
@@ -83,7 +84,7 @@ export class KeypadScene implements GameScene, PointerJudge {
   private shake = 0
   private openT = 0
   private opened = 0
-  private message: string
+  private message: Msg
 
   constructor(private readonly rng: () => number = Math.random) {
     this.code = randomCode(rng)
@@ -100,7 +101,7 @@ export class KeypadScene implements GameScene, PointerJudge {
   }
 
   private prompt() {
-    return `Наведіть палець на цифру ${this.expected} і утримуйте 2 секунди`
+    return msg('games.keypad.prompt', { digit: this.expected })
   }
 
   setLevel(level: number) {
@@ -134,17 +135,19 @@ export class KeypadScene implements GameScene, PointerJudge {
     if (this.pos >= this.code.length) {
       this.opened++
       this.openT = 1.6
-      this.message = 'Замок відкрито!'
+      this.message = msg('games.keypad.opened')
       return
     }
-    this.message = `Добре! Тепер цифра ${this.expected}`
+    this.message = msg('games.keypad.good', { digit: this.expected })
   }
 
   /** Натиснуто не ту цифру */
   onFail(key: string | null) {
     this.shake = 0.5
     if (key) this.flash = { key, ok: false, t: 0.8 }
-    this.message = key ? `Це ${key}. Потрібна цифра ${this.expected}` : `Спробуйте ще раз: цифра ${this.expected}`
+    this.message = key
+      ? msg('games.keypad.wrong', { key, digit: this.expected })
+      : msg('games.keypad.retry', { digit: this.expected })
   }
 
   update(dt: number) {
@@ -163,7 +166,7 @@ export class KeypadScene implements GameScene, PointerJudge {
       if (this.openT === 0) {
         this.code = randomCode(this.rng)
         this.pos = 0
-        this.message = `Новий код. ${this.prompt()}`
+        this.message = msg('games.keypad.newCode', { digit: this.expected })
       }
     }
     // плавне збільшення клавіші під пальцем
@@ -208,10 +211,10 @@ export class KeypadScene implements GameScene, PointerJudge {
     }
     // замок праворуч від коду
     this.drawLock(ctx, sx + codeW + codeCell * 0.9, codeY + codeCell * 0.6, codeCell * 0.42)
-    label(ctx, `Відкрито замків: ${this.opened}`, w - 16, h - 22, { size: 20, align: 'right', color: COLORS.muted })
+    label(ctx, t('games.keypad.openedCount', { n: this.opened }), w - 16, h - 22, { size: 20, align: 'right', color: COLORS.muted })
 
     const msgY = codeY + codeCell * 1.15 + 30
-    label(ctx, this.message, w / 2, msgY, {
+    label(ctx, this.message(), w / 2, msgY, {
       size: Math.min(26, w * 0.026),
       color: this.flash && !this.flash.ok ? COLORS.danger : COLORS.text,
       bg: 'rgba(255,255,255,0.9)',
@@ -277,7 +280,7 @@ export class KeypadScene implements GameScene, PointerJudge {
       const py = top + clamp(this.cy.value, -0.08, 1.08) * kh
       this.drawFinger(ctx, px, py, Math.min(cellW, cellH), clamp(fillProgress, 0, 1), this.pointer.finger)
     } else {
-      label(ctx, 'Випряміть один палець і наведіть його на клавіатуру', w / 2, top + kh / 2, {
+      label(ctx, t('games.keypad.straighten'), w / 2, top + kh / 2, {
         size: Math.min(24, w * 0.024),
         bg: 'rgba(255,255,255,0.92)',
       })

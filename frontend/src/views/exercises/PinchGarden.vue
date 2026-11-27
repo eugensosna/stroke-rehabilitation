@@ -18,7 +18,7 @@ on('paused', () => scene.onPaused())
 </script>
 
 <template>
-  <canvas ref="canvas" class="game-canvas" aria-label="Гра «Город»: щипковий захват" />
+  <canvas ref="canvas" class="game-canvas" :aria-label="$t('games.aria.garden')" />
 </template>
 
 <style scoped>

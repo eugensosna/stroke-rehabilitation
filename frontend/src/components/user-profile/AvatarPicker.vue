@@ -4,6 +4,9 @@
 import { ref } from 'vue'
 import UserAvatar from './UserAvatar.vue'
 import { AVATAR_PRESETS, AVATAR_TYPES, resizeAvatar, validateAvatarFile } from '@/utils/avatar'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const model = defineModel<string>({ required: true })
 defineProps<{ name: string | null; disabled?: boolean }>()
@@ -22,7 +25,7 @@ async function onFile(event: Event) {
   try {
     model.value = await resizeAvatar(file)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Не вдалося обробити зображення'
+    error.value = e instanceof Error ? e.message : t('profile.avatar.errors.process')
   } finally {
     processing.value = false
   }
@@ -36,7 +39,7 @@ function choosePreset(id: string) {
 
 <template>
   <fieldset :disabled="disabled" class="space-y-4">
-    <legend class="mb-3 text-sm font-medium text-gray-700 dark:text-gray-400">Аватар</legend>
+    <legend class="mb-3 text-sm font-medium text-gray-700 dark:text-gray-400">{{ t('profile.avatar.title') }}</legend>
     <div class="flex flex-wrap items-center gap-4">
       <div class="relative">
         <UserAvatar :avatar="model || null" :name="name" :size="88" />
@@ -46,7 +49,7 @@ function choosePreset(id: string) {
           aria-live="polite"
         >
           <span class="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-          <span class="sr-only">Обробка зображення…</span>
+          <span class="sr-only">{{ t('profile.avatar.processing') }}</span>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -56,7 +59,7 @@ function choosePreset(id: string) {
           :disabled="processing"
           @click="input?.click()"
         >
-          Завантажити фото
+          {{ t('profile.avatar.upload') }}
         </button>
         <button
           v-if="model"
@@ -64,17 +67,17 @@ function choosePreset(id: string) {
           class="rounded-lg px-3 py-2 text-sm font-medium text-error-600 hover:bg-error-50 dark:text-error-500 dark:hover:bg-error-500/10"
           @click="model = ''"
         >
-          Прибрати
+          {{ t('profile.avatar.remove') }}
         </button>
         <input ref="input" type="file" class="sr-only" :accept="AVATAR_TYPES.join(',')" tabindex="-1" @change="onFile" />
       </div>
     </div>
-    <p class="text-xs text-gray-500 dark:text-gray-400">PNG, JPEG або WebP до 5 МБ. Фото буде обрізано до квадрата.</p>
+    <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('profile.avatar.hint') }}</p>
     <p v-if="error" class="text-sm text-error-600 dark:text-error-500" role="alert">{{ error }}</p>
 
     <div>
-      <p class="mb-2 text-sm text-gray-500 dark:text-gray-400">Або оберіть готовий:</p>
-      <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Готові аватари">
+      <p class="mb-2 text-sm text-gray-500 dark:text-gray-400">{{ t('profile.avatar.orPreset') }}</p>
+      <div class="flex flex-wrap gap-2" role="radiogroup" :aria-label="t('profile.avatar.presetsLabel')">
         <button
           v-for="p in AVATAR_PRESETS"
           :key="p.id"

@@ -6,6 +6,7 @@ import { effectiveRanges } from '@/exercises/calibration'
 import { CalibrationService } from '@/services/calibration_service'
 import { ExerciseService } from '@/services/exercise_service'
 import { hasToken } from '@/services/mock_adapter'
+import { t } from '@/i18n'
 import type { CalibrationRecord, ControlMetric, ExerciseId, ExerciseSettings, SeriesRecord } from '@/types/exercise'
 
 const SESSION_KEY = 'calibratedThisSession'
@@ -49,7 +50,7 @@ export const useExerciseStore = defineStore('exercise', () => {
         series.value = list
       } catch (err) {
         console.error(err)
-        loadError.value = 'Не вдалося завантажити дані вправ.'
+        loadError.value = t('exercise.loadError')
       } finally {
         loading.value = false
       }

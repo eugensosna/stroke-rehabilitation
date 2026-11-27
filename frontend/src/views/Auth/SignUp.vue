@@ -5,7 +5,7 @@
         class="relative flex flex-col justify-center w-full h-screen lg:flex-row dark:bg-gray-900"
       >
         <div class="flex flex-col flex-1 w-full lg:w-1/2">
-          <div class="w-full max-w-md pt-10 mx-auto">
+          <div class="flex items-center justify-between w-full max-w-md gap-3 pt-10 mx-auto">
             <router-link
               to="/"
               class="inline-flex items-center text-sm text-gray-500 transition-colors hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300"
@@ -26,8 +26,9 @@
                   stroke-linejoin="round"
                 />
               </svg>
-              Back to dashboard
+              {{ t('auth.back') }}
             </router-link>
+            <LanguageSwitcher />
           </div>
           <!-- Form -->
           <div class="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
@@ -35,21 +36,21 @@
               <h1
                 class="mb-2 font-semibold text-gray-800 text-title-sm dark:text-white/90 sm:text-title-md"
               >
-                Sign Up
+                {{ t('auth.signUp') }}
               </h1>
               <p class="text-sm text-gray-500 dark:text-gray-400">
-                Enter your email and password to sign up!
+                {{ t('auth.signUpSubtitle') }}
               </p>
             </div>
             <div>
               <!-- без згоди акаунт через Google не створюється; скрипт Google вантажиться лише після кліку -->
               <GoogleSignInButton
                 :disabled="!agreeToTerms || isSubmitting"
-                label="Зареєструватися через Google"
+                :label="t('auth.google.signUp')"
                 @credential="handleGoogleCredential"
               />
               <p v-if="!agreeToTerms" class="mt-2 text-center text-xs text-gray-400">
-                Спершу позначте згоду з Політикою конфіденційності нижче.
+                {{ t('auth.consentFirst') }}
               </p>
               <div class="relative py-3 sm:py-5">
                 <div class="absolute inset-0 flex items-center">
@@ -57,7 +58,7 @@
                 </div>
                 <div class="relative flex justify-center text-sm">
                   <span class="p-2 text-gray-400 bg-white dark:bg-gray-900 sm:px-5 sm:py-2"
-                    >Or</span
+                    >{{ t('auth.or') }}</span
                   >
                 </div>
               </div>
@@ -76,14 +77,14 @@
                         for="fname"
                         class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
                       >
-                        First Name<span class="text-error-500">*</span>
+                        {{ t('auth.firstName') }}<span class="text-error-500">*</span>
                       </label>
                       <input
                         v-model="firstName"
                         type="text"
                         id="fname"
                         name="fname"
-                        placeholder="Enter your first name"
+                        :placeholder="t('auth.firstNamePlaceholder')"
                         class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
                       />
                     </div>
@@ -93,14 +94,14 @@
                         for="lname"
                         class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
                       >
-                        Last Name<span class="text-error-500">*</span>
+                        {{ t('auth.lastName') }}<span class="text-error-500">*</span>
                       </label>
                       <input
                         v-model="lastName"
                         type="text"
                         id="lname"
                         name="lname"
-                        placeholder="Enter your last name"
+                        :placeholder="t('auth.lastNamePlaceholder')"
                         class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
                       />
                     </div>
@@ -111,14 +112,14 @@
                       for="email"
                       class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
                     >
-                      Email<span class="text-error-500">*</span>
+                      {{ t('auth.email') }}<span class="text-error-500">*</span>
                     </label>
                     <input
                       v-model="email"
                       type="email"
                       id="email"
                       name="email"
-                      placeholder="Enter your email"
+                      :placeholder="t('auth.emailPlaceholder')"
                       class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
                     />
                   </div>
@@ -128,14 +129,14 @@
                       for="password"
                       class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
                     >
-                      Password<span class="text-error-500">*</span>
+                      {{ t('auth.password') }}<span class="text-error-500">*</span>
                     </label>
                     <div class="relative">
                       <input
                         v-model="password"
                         :type="showPassword ? 'text' : 'password'"
                         id="password"
-                        placeholder="Enter your password"
+                        :placeholder="t('auth.passwordPlaceholder')"
                         class="dark:bg-dark-900 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pl-4 pr-11 text-sm text-gray-800 shadow-theme-xs placeholder:text-gray-400 focus:border-brand-300 focus:outline-hidden focus:ring-3 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30 dark:focus:border-brand-800"
                       />
                       <span
@@ -186,7 +187,7 @@
                       :disabled="isSubmitting"
                       class="flex items-center justify-center w-full px-4 py-3 text-sm font-medium text-white transition rounded-lg bg-brand-500 shadow-theme-xs hover:bg-brand-600 disabled:opacity-60"
                     >
-                      {{ isSubmitting ? 'Signing up...' : 'Sign Up' }}
+                      {{ isSubmitting ? t('auth.signingUp') : t('auth.signUp') }}
                     </button>
                   </div>
                 </div>
@@ -195,16 +196,16 @@
                 <p
                   class="text-sm font-normal text-center text-gray-700 dark:text-gray-400 sm:text-start"
                 >
-                  Already have an account?
+                  {{ t('auth.haveAccount') }}
                   <router-link
                     to="/signin"
                     class="text-brand-500 hover:text-brand-600 dark:text-brand-400"
-                    >Sign In</router-link
+                    >{{ t('auth.signIn') }}</router-link
                   >
                 </p>
                 <p class="mt-3 text-sm font-normal text-center text-gray-700 dark:text-gray-400 sm:text-start">
                   <router-link to="/exercises" class="text-brand-500 hover:text-brand-600 dark:text-brand-400"
-                    >Спробувати без реєстрації</router-link
+                    >{{ t('auth.tryAsGuest') }}</router-link
                   >
                 </p>
               </div>
@@ -221,7 +222,7 @@
                 <img width="{231}" height="{48}" src="/images/logo/auth-logo.svg" alt="Logo" />
               </router-link>
               <p class="text-center text-gray-400 dark:text-white/60">
-                Free and Open-Source Tailwind CSS Admin Dashboard Template
+                {{ t('auth.tagline') }}
               </p>
             </div>
           </div>
@@ -240,6 +241,10 @@ import axios from 'axios'
 import { AuthStore } from '@/store/auth_store'
 import ConsentCheckbox from '@/components/privacy/ConsentCheckbox.vue'
 import GoogleSignInButton from '@/components/auth/GoogleSignInButton.vue'
+import LanguageSwitcher from '@/components/common/LanguageSwitcher.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const router = useRouter()
 const firstName = ref('')
@@ -260,19 +265,19 @@ const togglePasswordVisibility = () => {
 }
 
 const validate = (): string | null => {
-  if (!firstName.value.trim() || !lastName.value.trim()) return 'Enter your first and last name.'
-  if (!email.value.trim()) return 'Enter your email.'
+  if (!firstName.value.trim() || !lastName.value.trim()) return t('auth.errors.emptyName')
+  if (!email.value.trim()) return t('auth.errors.emptyEmail')
   if (password.value.length < MIN_PASSWORD_LENGTH)
-    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`
+    return t('auth.errors.passwordLength', { n: MIN_PASSWORD_LENGTH })
   return null
 }
 
-const CONSENT_REQUIRED = 'Щоб створити акаунт, погодьтеся з Політикою конфіденційності.'
+const CONSENT_REQUIRED = () => t('auth.errors.consentRequired')
 
 const handleGoogleCredential = async (credential: string) => {
   errorMessage.value = null
   if (!agreeToTerms.value) {
-    consentError.value = CONSENT_REQUIRED
+    consentError.value = CONSENT_REQUIRED()
     return
   }
   isSubmitting.value = true
@@ -280,7 +285,7 @@ const handleGoogleCredential = async (credential: string) => {
     await AuthStore().loginWithGoogle(credential, true)
     await router.push('/')
   } catch (error) {
-    errorMessage.value = 'Google sign up failed. Please try again later.'
+    errorMessage.value = t('auth.errors.googleSignUpFailed')
     console.error('Google sign up failed', error)
   } finally {
     isSubmitting.value = false
@@ -288,7 +293,7 @@ const handleGoogleCredential = async (credential: string) => {
 }
 
 const handleSubmit = async () => {
-  consentError.value = agreeToTerms.value ? null : CONSENT_REQUIRED
+  consentError.value = agreeToTerms.value ? null : CONSENT_REQUIRED()
   errorMessage.value = validate()
   if (errorMessage.value || consentError.value) return
 
@@ -303,11 +308,11 @@ const handleSubmit = async () => {
     await router.push('/')
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 409) {
-      errorMessage.value = 'A user with this email already exists. Please sign in.'
+      errorMessage.value = t('auth.errors.emailExists')
     } else if (axios.isAxiosError(error) && error.response?.status === 400) {
-      errorMessage.value = 'Please check the entered data.'
+      errorMessage.value = t('auth.errors.checkData')
     } else {
-      errorMessage.value = 'Sign up failed. Please try again later.'
+      errorMessage.value = t('auth.errors.signUpFailed')
     }
     console.error('Sign up failed', error)
   } finally {

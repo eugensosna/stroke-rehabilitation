@@ -43,6 +43,19 @@ Tailwind CSS 4, Pinia 4, vue-router 4, axios. Template base: TailAdmin Vue Pro.
 - Canvas game loop: class in `composables/useGame.ts` with `updatePhysics()` and
   `draw(ctx)`; view in `views/games/`.
 
+## Localization (i18n)
+
+- vue-i18n (Composition API), languages `uk` (source), `en`, `de`; setup in `src/i18n/index.ts`,
+  dictionaries in `src/i18n/locales/*.ts`. `en`/`de` are typed as `Messages = typeof uk`, so a missing
+  key fails `type-check`; `src/i18n/__tests__/i18n.test.ts` checks keys and message syntax.
+- Never hard-code UI text: templates use `$t('key')` / `useI18n().t`, plain TS uses `t` from `@/i18n`.
+- Texts in module-level constants (exercise definitions, hints, labels) must be getters
+  (`get title() { return t(...) }` or `localizedRecord(keys, prefix)`) so they follow a language switch.
+- Canvas scenes store a `Msg` (`msg(key, params)` from `src/games/common.ts`) and translate on draw.
+- Dates/numbers: `toLocaleString(localeTag())`, not a fixed `'uk-UA'`.
+- Plurals: `'{n} день | {n} дні | {n} днів'` (uk, 3 forms), `'{n} day | {n} days'` (en/de).
+- Long legal texts: one component per language in `src/views/Legal/content/`.
+
 ## Styling
 
 - Tailwind 4 utility classes in templates; shared primitives in `src/components/ui/`
@@ -51,7 +64,7 @@ Tailwind CSS 4, Pinia 4, vue-router 4, axios. Template base: TailAdmin Vue Pro.
 
 ## Code style & verification
 
-- Comments and some UI strings may be Ukrainian — match the file's existing language.
+- Comments may be Ukrainian — match the file's existing language. UI strings go through i18n (see above).
 - Run from `frontend/`:
   - `npm run type-check` (vue-tsc) — MUST pass before finishing
   - `npm run lint` (eslint --fix) and `npm run format` (prettier)

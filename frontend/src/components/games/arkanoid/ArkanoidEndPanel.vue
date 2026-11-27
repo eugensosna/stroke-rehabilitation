@@ -17,23 +17,23 @@ const emit = defineEmits<Emits>()
   <div class="overlay">
     <div class="panel small">
       <template v-if="result === 'win'">
-        <h2 class="title-2 success">🏆 Перемога!</h2>
+        <h2 class="title-2 success">🏆 {{ $t('arkanoid.victory') }}</h2>
         <p class="final-score">
-          Ви пройшли всі 3 хвилі! Фінальний рахунок: <strong>{{ score }}</strong>
+          {{ $t('arkanoid.allWaves') }} <strong>{{ score }}</strong>
         </p>
       </template>
       <template v-else>
-        <h2 class="title-2 danger">💀 Гра закінчена</h2>
-        <p class="final-score">Рахунок: <strong>{{ score }}</strong></p>
+        <h2 class="title-2 danger">💀 {{ $t('arkanoid.gameOver') }}</h2>
+        <p class="final-score">{{ $t('arkanoid.score') }}: <strong>{{ score }}</strong></p>
       </template>
 
       <!-- Напр. статус збереження статистики -->
       <slot />
 
       <button class="btn btn-primary" @click="emit('restart')">
-        {{ result === 'win' ? '🔄 Грати знову' : '🔄 Спробувати ще' }}
+        🔄 {{ result === 'win' ? $t('arkanoid.playAgain') : $t('arkanoid.tryAgain') }}
       </button>
-      <button class="btn btn-ghost" @click="emit('menu')">🏠 Головне меню</button>
+      <button class="btn btn-ghost" @click="emit('menu')">🏠 {{ $t('arkanoid.mainMenu') }}</button>
     </div>
   </div>
 </template>

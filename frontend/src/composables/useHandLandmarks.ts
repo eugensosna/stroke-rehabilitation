@@ -11,6 +11,7 @@ import { DEFAULT_TRACKING_CONFIG, type TrackingConfig } from '@/config/tracking'
 import type { HandFrame, Handedness, Landmark, TrackingMode } from '@/types/landmarks'
 import { FrameStats } from '@/utils/frameStats'
 import { demoLandmarks, isDemoMode } from '@/dev/demoHand'
+import { t } from '@/i18n'
 
 export interface HandLandmarksOptions {
   config?: Partial<TrackingConfig>
@@ -57,10 +58,10 @@ function fixHandedness(label: string | undefined, invert: boolean): Handedness |
 
 function describeCameraError(err: unknown): string {
   const name = (err as DOMException)?.name
-  if (name === 'NotAllowedError') return 'Дозвіл на вебкамеру не надано. Дозвольте доступ у налаштуваннях браузера.'
-  if (name === 'NotFoundError') return 'Вебкамеру не знайдено.'
-  if (name === 'NotReadableError') return 'Вебкамера зайнята іншою програмою.'
-  return 'Вебкамера недоступна.'
+  if (name === 'NotAllowedError') return t('camera.notAllowed')
+  if (name === 'NotFoundError') return t('camera.notFound')
+  if (name === 'NotReadableError') return t('camera.busy')
+  return t('camera.unavailable')
 }
 
 export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>>, options: HandLandmarksOptions = {}) {
@@ -184,7 +185,7 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
         landmarker = await loadLandmarker(cfg)
       } catch (err) {
         console.error(err)
-        error.value = 'Не вдалося завантажити модель розпізнавання кисті. Перевірте підключення до інтернету.'
+        error.value = t('camera.modelError')
         return false
       }
       stats.reset()

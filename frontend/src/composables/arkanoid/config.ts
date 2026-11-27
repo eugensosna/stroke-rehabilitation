@@ -1,12 +1,25 @@
 import type { CameraMode, Difficulty, DifficultyConfig } from '@/types/arkanoid'
+import { t } from '@/i18n'
 
 export const W = 800
 export const H = 600
 
 export const DIFFICULTIES: Record<Difficulty, DifficultyConfig> = {
-  easy: { label: 'Легкий', ballSpeed: 4.2, speedupPerLevel: 0.06, paddleWidth: 140, lives: 5, color: '#34d399' },
-  normal: { label: 'Середній', ballSpeed: 5.4, speedupPerLevel: 0.12, paddleWidth: 110, lives: 3, color: '#fbbf24' },
-  hard: { label: 'Важкий', ballSpeed: 6.6, speedupPerLevel: 0.2, paddleWidth: 85, lives: 2, color: '#f87171' },
+  easy: {
+    get label() {
+      return t('arkanoid.difficulty.easy')
+    },
+    ballSpeed: 4.2, speedupPerLevel: 0.06, paddleWidth: 140, lives: 5, color: '#34d399' },
+  normal: {
+    get label() {
+      return t('arkanoid.difficulty.normal')
+    },
+    ballSpeed: 5.4, speedupPerLevel: 0.12, paddleWidth: 110, lives: 3, color: '#fbbf24' },
+  hard: {
+    get label() {
+      return t('arkanoid.difficulty.hard')
+    },
+    ballSpeed: 6.6, speedupPerLevel: 0.2, paddleWidth: 85, lives: 2, color: '#f87171' },
 }
 
 export const ROWS = 6
@@ -32,7 +45,13 @@ export const ROW_COLORS = [
 ]
 
 export const CAM_MODE_LABELS: Record<CameraMode, string> = {
-  off: '📷 Камера: вимк.',
-  'canvas-bg': '🖼 Камера: фон',
-  float: '🪟 Камера: вікно',
+  get off() {
+    return `📷 ${t('arkanoid.camMode.off')}`
+  },
+  get 'canvas-bg'() {
+    return `🖼 ${t('arkanoid.camMode.bg')}`
+  },
+  get float() {
+    return `🪟 ${t('arkanoid.camMode.float')}`
+  },
 }

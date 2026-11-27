@@ -7,6 +7,7 @@ import BigButton from '@/components/exercise/BigButton.vue'
 import { EXERCISE_LIST, exerciseMetrics, type ExerciseDefinition } from '@/exercises/definitions'
 import { useExerciseStore } from '@/store/exercise_store'
 import { isGuest } from '@/services/mock_adapter'
+import { localeTag } from '@/i18n'
 
 const router = useRouter()
 const store = useExerciseStore()
@@ -27,15 +28,15 @@ function last(def: ExerciseDefinition) {
 }
 
 const guest = isGuest()
-const date = (iso: string) => new Date(iso).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' })
+const date = (iso: string) => new Date(iso).toLocaleDateString(localeTag(), { day: 'numeric', month: 'long' })
 </script>
 
 <template>
   <AdminLayout>
     <div class="space-y-6 text-gray-900 dark:text-white">
       <div class="flex flex-wrap items-center gap-4">
-        <h1 class="text-3xl font-bold">Вправи</h1>
-        <BigButton class="ml-auto" variant="secondary" @click="router.push('/calibration')">Калібрування</BigButton>
+        <h1 class="text-3xl font-bold">{{ $t('nav.exercises') }}</h1>
+        <BigButton class="ml-auto" variant="secondary" @click="router.push('/calibration')">{{ $t('nav.calibration') }}</BigButton>
       </div>
 
       <div
@@ -44,20 +45,18 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('uk-UA', { day: '
         data-testid="guest-notice"
       >
         <p class="min-w-0 flex-1 text-xl leading-snug">
-          <b>Гостьовий режим.</b> Можна спробувати калібрування і всі вправи без реєстрації. Результати зберігаються лише в
-          цьому браузері, фахівець їх не побачить.
+          <b>{{ $t('exercises.guest.title') }}</b> {{ $t('exercises.guest.text') }}
         </p>
         <div class="flex flex-wrap gap-3">
-          <BigButton variant="secondary" @click="router.push('/signin?redirect=/exercises')">Увійти</BigButton>
-          <BigButton variant="secondary" @click="router.push('/signup')">Зареєструватися</BigButton>
+          <BigButton variant="secondary" @click="router.push('/signin?redirect=/exercises')">{{ $t('auth.signIn') }}</BigButton>
+          <BigButton variant="secondary" @click="router.push('/signup')">{{ $t('auth.signUp') }}</BigButton>
         </div>
       </div>
 
-      <p v-if="store.loading" class="text-2xl">Завантаження…</p>
+      <p v-if="store.loading" class="text-2xl">{{ $t('common.loading') }}</p>
       <p v-if="store.loadError" class="text-2xl text-red-800 dark:text-red-300" role="alert">{{ store.loadError }}</p>
       <p v-if="!store.loading && store.usesDefaultRanges" class="rounded-xl bg-gray-100 px-5 py-4 text-xl text-gray-900 dark:bg-gray-800 dark:text-gray-100">
-        Вправи налаштовано за середніми показниками. Калібрування (кілька хвилин) підлаштує їх під вашу кисть — його
-        можна пройти будь-коли кнопкою «Калібрування».
+        {{ $t('exercises.defaultRanges') }}
       </p>
 
       <ul class="grid gap-5 md:grid-cols-2">
@@ -70,14 +69,20 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('uk-UA', { day: '
           <p class="text-xl font-semibold text-gray-700 dark:text-gray-300">{{ ex.title }}</p>
           <p class="text-2xl leading-snug">{{ ex.instruction }}</p>
           <p v-if="last(ex)" class="text-xl text-gray-800 dark:text-gray-200">
-            Минулого разу ({{ date(last(ex)!.startedAt) }}): {{ last(ex)!.successes }} з {{ last(ex)!.attempts }} успішно,
-            рівень {{ last(ex)!.endLevel }}
+            {{
+              $t('exercises.lastTime', {
+                date: date(last(ex)!.startedAt),
+                successes: last(ex)!.successes,
+                attempts: last(ex)!.attempts,
+                level: last(ex)!.endLevel,
+              })
+            }}
           </p>
           <p v-if="status(ex) === 'small'" class="text-xl text-amber-900 dark:text-amber-300">
-            За калібруванням рух поки замалий для цієї вправи.
+            {{ $t('exercises.tooSmall') }}
           </p>
           <div class="mt-auto pt-2">
-            <BigButton :disabled="status(ex) === 'small'" @click="router.push(`/exercises/${ex.id}`)">Почати</BigButton>
+            <BigButton :disabled="status(ex) === 'small'" @click="router.push(`/exercises/${ex.id}`)">{{ $t('common.start') }}</BigButton>
           </div>
         </li>
       </ul>

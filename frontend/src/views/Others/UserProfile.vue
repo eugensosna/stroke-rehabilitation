@@ -46,15 +46,15 @@ onMounted(() => {
 
 <template>
   <AdminLayout>
-    <PageBreadcrumb page-title="Профіль" />
+    <PageBreadcrumb :page-title="$t('nav.profile')" />
 
     <EmptyState
       v-if="!signedIn"
       class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
       icon="🔒"
-      title="Увійдіть, щоб побачити профіль"
-      text="Профіль і статистика занять доступні після входу. У гостьовому режимі результати зберігаються лише в цьому браузері."
-      action-text="Увійти"
+      :title="$t('profile.signInTitle')"
+      :text="$t('profile.signInText')"
+      :action-text="$t('auth.signIn')"
       action-to="/signin?redirect=/profile"
     />
 
@@ -64,9 +64,9 @@ onMounted(() => {
         v-if="statsError && !stats"
         class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
         icon="⚠️"
-        title="Не вдалося завантажити статистику"
+        :title="$t('profile.errors.loadStats')"
         :text="statsError"
-        action-text="Спробувати ще раз"
+        :action-text="$t('common.tryAgain')"
         @action="loadStats"
       />
       <KpiCards v-else :totals="stats?.totals ?? null" :loading="statsLoading" />
@@ -78,9 +78,9 @@ onMounted(() => {
             v-if="profileError && !profile"
             class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
             icon="⚠️"
-            title="Не вдалося завантажити профіль"
+            :title="$t('profile.errors.load')"
             :text="profileError"
-            action-text="Спробувати ще раз"
+            :action-text="$t('common.tryAgain')"
             @action="loadProfile"
           />
           <ProfileCard v-else :profile="profile" :loading="profileLoading" :saving="saving" :save="save" />
@@ -90,12 +90,12 @@ onMounted(() => {
             v-if="isNewcomer"
             class="rounded-2xl border border-brand-200 bg-brand-50 p-5 text-sm text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300"
           >
-            <p class="font-medium">Ласкаво просимо! 👋</p>
+            <p class="font-medium">{{ $t('profile.welcome.title') }} 👋</p>
             <p class="mt-1">
-              Тут з’являться ваш час занять, серія днів поспіль і успішність. Почніть з калібрування і першої вправи.
+              {{ $t('profile.welcome.text') }}
             </p>
             <router-link to="/exercises" class="mt-3 inline-block font-medium underline underline-offset-2">
-              Перейти до вправ →
+              {{ $t('profile.welcome.link') }} →
             </router-link>
           </div>
         </div>
@@ -103,12 +103,12 @@ onMounted(() => {
         <!-- графіки -->
         <div class="min-w-0 space-y-4 sm:space-y-6 xl:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">Активність</h2>
+            <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ $t('profile.activity') }}</h2>
             <PeriodTabs v-model="period" :disabled="statsLoading && !stats" />
           </div>
           <p v-if="statsError && stats" class="text-sm text-error-600 dark:text-error-500" role="alert">
             {{ statsError }}
-            <button type="button" class="ml-1 underline" @click="loadStats">Спробувати ще раз</button>
+            <button type="button" class="ml-1 underline" @click="loadStats">{{ $t('common.tryAgain') }}</button>
           </p>
           <AttendanceChart :stats="stats" :loading="statsLoading" />
           <PlayTimeChart :stats="stats" :loading="statsLoading" />

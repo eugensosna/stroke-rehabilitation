@@ -14,18 +14,17 @@ defineProps<{ title: string; updated: string; version?: string }>()
     >
       <h1 class="text-2xl font-semibold text-gray-800 dark:text-white/90">{{ title }}</h1>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Редакція від {{ updated }}<template v-if="version"> · версія {{ version }}</template>
+        {{ $t('legal.revision', { date: updated }) }}<template v-if="version"> · {{ $t('legal.version', { v: version }) }}</template>
       </p>
       <p
         class="mt-4 rounded-lg border border-warning-300 bg-warning-50 p-3 text-sm text-warning-700 dark:border-warning-500/30 dark:bg-warning-500/10 dark:text-warning-400"
       >
-        Шаблон. Перед публікацією замініть значення в квадратних дужках (src/config/privacy.ts) і погодьте
-        текст із юристом.
+        {{ $t('legal.templateWarning') }}
       </p>
       <slot />
       <nav class="mt-8 flex flex-wrap gap-4 border-t border-gray-200 pt-4 text-sm dark:border-gray-800">
-        <router-link to="/privacy-policy" class="text-brand-500 underline">Політика конфіденційності</router-link>
-        <router-link to="/cookie-policy" class="text-brand-500 underline">Політика cookies</router-link>
+        <router-link to="/privacy-policy" class="text-brand-500 underline">{{ $t('legal.privacyPolicy') }}</router-link>
+        <router-link to="/cookie-policy" class="text-brand-500 underline">{{ $t('legal.cookiePolicy') }}</router-link>
       </nav>
     </article>
   </AdminLayout>

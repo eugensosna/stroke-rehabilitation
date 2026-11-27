@@ -1,7 +1,8 @@
-// Спільні налаштування графіків ApexCharts: українська локаль, кольори для світлої й темної теми.
+// Спільні налаштування графіків ApexCharts: локаль поточної мови, кольори для світлої й темної теми.
 import { computed } from 'vue'
 import type { ApexOptions } from 'apexcharts'
 import { useTheme } from '@/components/layout/ThemeProvider.vue'
+import { currentLocale, localeTag, t } from '@/i18n'
 
 export const CHART_COLORS = {
   brand: '#465fff',
@@ -11,15 +12,34 @@ export const CHART_COLORS = {
   muted: '#98a2b3',
 }
 
-const UK_LOCALE = {
-  name: 'uk',
-  options: {
-    months: ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'],
-    shortMonths: ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'],
-    days: ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', "П'ятниця", 'Субота'],
-    shortDays: ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
-    toolbar: { exportToSVG: 'SVG', exportToPNG: 'PNG', menu: 'Меню', selection: 'Вибір', selectionZoom: 'Масштаб', zoomIn: 'Збільшити', zoomOut: 'Зменшити', pan: 'Зсув', reset: 'Скинути' },
-  },
+/** Локаль ApexCharts для поточної мови інтерфейсу: назви місяців і днів — з Intl */
+function chartLocale(locale: string) {
+  const tag = localeTag()
+  const month = (style: 'long' | 'short') =>
+    Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(tag, { month: style, timeZone: 'UTC' }).format(Date.UTC(2024, m, 1)))
+  // 2024-01-07 — неділя
+  const day = (style: 'long' | 'short') =>
+    Array.from({ length: 7 }, (_, d) => new Intl.DateTimeFormat(tag, { weekday: style, timeZone: 'UTC' }).format(Date.UTC(2024, 0, 7 + d)))
+  return {
+    name: locale,
+    options: {
+      months: month('long'),
+      shortMonths: month('short'),
+      days: day('long'),
+      shortDays: day('short'),
+      toolbar: {
+        exportToSVG: 'SVG',
+        exportToPNG: 'PNG',
+        menu: t('chart.menu'),
+        selection: t('chart.selection'),
+        selectionZoom: t('chart.selectionZoom'),
+        zoomIn: t('chart.zoomIn'),
+        zoomOut: t('chart.zoomOut'),
+        pan: t('chart.pan'),
+        reset: t('chart.reset'),
+      },
+    },
+  }
 }
 
 /** Базові параметри, однакові для всіх графіків профілю */
@@ -28,13 +48,14 @@ export function useChartBase() {
   return computed<ApexOptions>(() => {
     const text = isDarkMode.value ? '#98a2b3' : '#667085'
     const grid = isDarkMode.value ? '#1d2939' : '#f2f4f7'
+    const locale = currentLocale()
     return {
       chart: {
         fontFamily: 'Outfit, sans-serif',
         toolbar: { show: false },
         zoom: { enabled: false },
-        locales: [UK_LOCALE],
-        defaultLocale: 'uk',
+        locales: [chartLocale(locale)],
+        defaultLocale: locale,
         background: 'transparent',
         animations: { enabled: true, speed: 300 },
       },

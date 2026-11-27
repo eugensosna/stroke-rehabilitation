@@ -1,11 +1,12 @@
 import { onUnmounted, ref, shallowRef, type Ref } from 'vue'
+import { t } from '@/i18n'
 
 function describeError(err: unknown): string {
   const name = (err as DOMException)?.name
-  if (name === 'NotAllowedError') return 'Дозвіл на камеру не надано — гра працює без камери.'
-  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'Камеру не знайдено — гра працює без камери.'
-  if (name === 'NotReadableError') return 'Камера зайнята іншою програмою — гра працює без камери.'
-  return 'Камера недоступна — гра працює у звичайному режимі.'
+  if (name === 'NotAllowedError') return t('camera.game.notAllowed')
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return t('camera.game.notFound')
+  if (name === 'NotReadableError') return t('camera.game.busy')
+  return t('camera.game.unavailable')
 }
 
 /** Підключає потік до video-елемента і запускає відтворення */

@@ -43,15 +43,15 @@ const musicOn = defineModel<boolean>('musicOn', { required: true })
       </span>
     </div>
     <div class="hud-item">
-      <span class="hud-label">Складність</span>
+      <span class="hud-label">{{ $t('arkanoid.difficultyLabel') }}</span>
       <span class="hud-value" :style="{ color: difficulty.color }">{{ difficulty.label }}</span>
     </div>
     <div class="hud-item">
-      <span class="hud-label">Швидкість</span>
+      <span class="hud-label">{{ $t('arkanoid.speed') }}</span>
       <span class="hud-value muted">{{ ballSpeed.toFixed(1) }}</span>
     </div>
     <div class="hud-item">
-      <span class="hud-label">Хвиля</span>
+      <span class="hud-label">{{ $t('arkanoid.wave') }}</span>
       <span class="hud-value">{{ Math.min(wave + 1, WAVES) }} / {{ WAVES }}</span>
     </div>
     <div class="hud-item">
@@ -62,7 +62,7 @@ const musicOn = defineModel<boolean>('musicOn', { required: true })
       <button
         class="icon-btn"
         :class="{ active: cameraMode !== 'off' }"
-        :title="CAM_MODE_LABELS[cameraMode] + ' (клік — перемкнути режим)'"
+        :title="`${CAM_MODE_LABELS[cameraMode]} (${$t('arkanoid.clickToSwitch')})`"
         @click="emit('cycle-camera')"
       >
         {{ cameraLoading ? '⏳' : CAM_MODE_LABELS[cameraMode].split(' ')[0] }}
@@ -70,30 +70,30 @@ const musicOn = defineModel<boolean>('musicOn', { required: true })
       <button
         class="icon-btn"
         :class="{ active: handControl }"
-        :title="handControl ? 'Вимкнути керування зап\'ястком' : 'Керувати ракеткою зап\'ястком (камера)'"
+        :title="handControl ? $t('arkanoid.wristOff') : $t('arkanoid.wristOn')"
         @click="emit('toggle-hand')"
       >
         ✋
       </button>
       <button
         class="icon-btn"
-        :title="sfxOn ? 'Вимкнути звуки ефектів' : 'Увімкнути звуки ефектів'"
+        :title="sfxOn ? $t('arkanoid.sfxOff') : $t('arkanoid.sfxOn')"
         @click="sfxOn = !sfxOn"
       >
         {{ sfxOn ? '🔊' : '🔇' }}
       </button>
       <button
         class="icon-btn"
-        :title="musicOn ? 'Вимкнути музику' : 'Увімкнути музику'"
+        :title="musicOn ? $t('arkanoid.musicOff') : $t('arkanoid.musicOn')"
         @click="musicOn = !musicOn"
       >
         <span :class="{ dimmed: !musicOn }">🎵</span>
       </button>
       <template v-if="screen === 'playing' || screen === 'paused'">
-        <button class="icon-btn" title="Пауза / продовжити (P)" @click="emit('toggle-pause')">
+        <button class="icon-btn" :title="$t('arkanoid.pauseResume')" @click="emit('toggle-pause')">
           {{ screen === 'paused' ? '▶️' : '⏸️' }}
         </button>
-        <button class="icon-btn" title="Перезапуск" @click="emit('restart')">🔄</button>
+        <button class="icon-btn" :title="$t('arkanoid.restart')" @click="emit('restart')">🔄</button>
       </template>
     </div>
   </div>

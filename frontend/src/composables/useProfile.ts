@@ -5,6 +5,7 @@ import { browserTimezone } from '@/utils/profileFormat'
 import { useToast } from './useToast'
 import { userStore } from '@/store/userInfo_store'
 import type { ProfileUpdate, StatsPeriod, UserProfile, UserStats } from '@/types/profile'
+import { t } from '@/i18n'
 
 const USER_INFO_KEY = 'userInfo'
 
@@ -30,7 +31,7 @@ export function useProfile() {
       profile.value = await ProfileService.getProfile()
       userStore().setAvatar(profile.value.avatar)
     } catch (e) {
-      profileError.value = apiErrorMessage(e, 'Не вдалося завантажити профіль')
+      profileError.value = apiErrorMessage(e, t('profile.errors.load'))
     } finally {
       profileLoading.value = false
     }
@@ -46,7 +47,7 @@ export function useProfile() {
       const result = await ProfileService.getStats(period.value, timezone)
       if (id === statsRequest) stats.value = result
     } catch (e) {
-      if (id === statsRequest) statsError.value = apiErrorMessage(e, 'Не вдалося завантажити статистику')
+      if (id === statsRequest) statsError.value = apiErrorMessage(e, t('profile.errors.loadStats'))
     } finally {
       if (id === statsRequest) statsLoading.value = false
     }
@@ -55,7 +56,7 @@ export function useProfile() {
   /** @returns true, якщо збережено */
   async function save(update: ProfileUpdate): Promise<boolean> {
     if (Object.keys(update).length === 0) {
-      toast.info('Змін немає')
+      toast.info(t('profile.toast.noChanges'))
       return true
     }
     saving.value = true
@@ -63,10 +64,10 @@ export function useProfile() {
       profile.value = await ProfileService.updateProfile(update)
       syncUserMenu(profile.value)
       userStore().setAvatar(profile.value.avatar)
-      toast.success('Профіль збережено')
+      toast.success(t('profile.toast.saved'))
       return true
     } catch (e) {
-      toast.error(apiErrorMessage(e, 'Не вдалося зберегти профіль. Спробуйте ще раз.'))
+      toast.error(apiErrorMessage(e, t('profile.errors.save')))
       return false
     } finally {
       saving.value = false

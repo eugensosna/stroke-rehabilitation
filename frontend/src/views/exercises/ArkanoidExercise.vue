@@ -31,7 +31,7 @@ watch(
 </script>
 
 <template>
-  <canvas ref="canvas" class="game-canvas" aria-label="Гра «Арканоїд»: рух кисті ліворуч і праворуч" />
+  <canvas ref="canvas" class="game-canvas" :aria-label="$t('games.aria.arkanoid')" />
 </template>
 
 <style scoped>

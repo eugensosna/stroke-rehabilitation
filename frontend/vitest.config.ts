@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/__tests__/**/*.test.ts'],
+    setupFiles: ['src/i18n/testSetup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/model/**/*.ts', 'src/exercises/**/*.ts'],

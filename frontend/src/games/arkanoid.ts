@@ -4,7 +4,8 @@
  * пропущений — невдале (результат повідомляє вправі компонент гри).
  * Рівень складності: вища швидкість м'яча і вужча ракетка.
  */
-import { clamp, COLORS, label, roundRect, Smoothed, type GameScene, type SceneInput } from './common'
+import { clamp, COLORS, label, msg, roundRect, Smoothed, type GameScene, type Msg, type SceneInput } from './common'
+import { t } from '@/i18n'
 import { drawHandOverlay } from './handOverlay'
 
 /** Віртуальне поле; на полотні масштабується зі збереженням пропорцій */
@@ -53,7 +54,7 @@ export class ArkanoidScene implements GameScene {
   private flash: { ok: boolean; t: number } | null = null
   private walls = 0
   private score = 0
-  private message = 'Рухайте кисть — ракетка повторює рух долоні'
+  private message: Msg = msg('games.arkanoid.start')
 
   constructor(
     private readonly callbacks: ArkanoidCallbacks,
@@ -160,7 +161,7 @@ export class ArkanoidScene implements GameScene {
       b.vx = Math.cos(a) * v
       b.vy = Math.sin(a) * v
       this.flash = { ok: true, t: 0.35 }
-      this.message = 'Відбито!'
+      this.message = msg('games.arkanoid.hit')
       this.callbacks.onHit()
     }
 
@@ -179,7 +180,7 @@ export class ArkanoidScene implements GameScene {
     }
     if (this.bricks.every((br) => !br.alive)) {
       this.walls++
-      this.message = 'Стіну розбито! Нова стіна'
+      this.message = msg('games.arkanoid.wallBroken')
       this.buildWall()
       this.stickBall()
       return true
@@ -188,7 +189,7 @@ export class ArkanoidScene implements GameScene {
     // пропущено
     if (b.y - BALL_R > FIELD_H) {
       this.flash = { ok: false, t: 0.6 }
-      this.message = "М'яч пропущено. Ведіть ракетку під м'яч"
+      this.message = msg('games.arkanoid.missed')
       this.callbacks.onMiss()
       this.stickBall()
       return true
@@ -236,16 +237,16 @@ export class ArkanoidScene implements GameScene {
     ctx.arc(this.ball.x, this.ball.y, BALL_R, 0, Math.PI * 2)
     ctx.fill()
 
-    label(ctx, `Стін розбито: ${this.walls}   Цеглинок: ${this.score / 10}`, 12, 24, {
+    label(ctx, t('games.arkanoid.stats', { walls: this.walls, bricks: this.score / 10 }), 12, 24, {
       size: 18,
       align: 'left',
       color: '#e2e8f0',
     })
     const text = !input.handPos
-      ? 'Покладіть кисть перед камерою'
+      ? t('games.arkanoid.placeHand')
       : this.ball.stuck && this.active
-        ? "Приготуйтеся — м'яч зараз полетить"
-        : this.message
+        ? t('games.arkanoid.getReady')
+        : this.message()
     label(ctx, text, FIELD_W / 2, BRICK_TOP + ROWS * (BRICK_H + BRICK_GAP) + 34, {
       size: 22,
       color: COLORS.text,

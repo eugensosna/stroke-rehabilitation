@@ -2,7 +2,8 @@
  * «Город» — щипковий захват (табл. 2.1). Зближення великого і вказівного пальців «бере» насінину;
  * утримуючи захват, пацієнт переносить її до грядки. Положення — центр кисті в кадрі, захват — u.
  */
-import { clamp, COLORS, label, lerp, roundRect, Smoothed, type GameScene, type SceneInput } from './common'
+import { clamp, COLORS, label, lerp, msg, roundRect, Smoothed, type GameScene, type Msg, type SceneInput } from './common'
+import { t } from '@/i18n'
 
 type SeedState = 'none' | 'held' | 'ready'
 
@@ -24,7 +25,7 @@ export class GardenScene implements GameScene {
   }))
   private readonly px = new Smoothed(0.5, 0.12)
   private readonly py = new Smoothed(0.5, 0.12)
-  private message = 'Зведіть пальці над мішечком, щоб узяти насінину'
+  private message: Msg = msg('games.garden.start')
   private flash = 0
   private planted = 0
   private w = 1
@@ -34,7 +35,7 @@ export class GardenScene implements GameScene {
   onGoalReached() {
     if (this.seed === 'none') {
       this.seed = 'held'
-      this.message = 'Тримайте пальці зведеними'
+      this.message = msg('games.garden.hold')
     }
   }
 
@@ -42,13 +43,13 @@ export class GardenScene implements GameScene {
   onSuccess() {
     if (this.seed !== 'none') {
       this.seed = 'ready'
-      this.message = 'Перенесіть насінину до грядки і розведіть пальці'
+      this.message = msg('games.garden.carry')
     }
   }
 
   onFail() {
     this.seed = 'none'
-    this.message = 'Насінина випала. Спробуйте ще раз'
+    this.message = msg('games.garden.dropped')
   }
 
   /** Повторення завершено (пальці розведено) — посадити, якщо над грядкою */
@@ -59,9 +60,9 @@ export class GardenScene implements GameScene {
       bed.grow = 0
       this.planted++
       this.flash = 1
-      this.message = 'Посаджено! Беріть наступну насінину'
+      this.message = msg('games.garden.planted')
     } else if (this.seed === 'held') {
-      this.message = 'Тримайте захват довше'
+      this.message = msg('games.garden.holdLonger')
     }
     this.seed = 'none'
   }
@@ -119,7 +120,7 @@ export class GardenScene implements GameScene {
       ctx.ellipse(bx - 20 + i * 10, by - h * 0.08, 5, 8, 0.4, 0, Math.PI * 2)
       ctx.fill()
     }
-    label(ctx, 'Насіння', bx, by + h * 0.12, { size: 22, color: '#fff' })
+    label(ctx, t('games.garden.seeds'), bx, by + h * 0.12, { size: 22, color: '#fff' })
 
     // грядки
     const hover = this.seed === 'ready' ? this.bedUnderCursor() : null
@@ -175,7 +176,7 @@ export class GardenScene implements GameScene {
       ctx.fillStyle = `rgba(34, 197, 94, ${this.flash * 0.25})`
       ctx.fillRect(0, 0, w, h)
     }
-    label(ctx, this.message, w / 2, h * 0.08 + 40, { size: 26, bg: 'rgba(255,255,255,0.88)' })
-    label(ctx, `Посаджено: ${this.planted}`, w - 20, h * 0.08 + 90, { size: 24, align: 'right', bg: 'rgba(255,255,255,0.88)' })
+    label(ctx, this.message(), w / 2, h * 0.08 + 40, { size: 26, bg: 'rgba(255,255,255,0.88)' })
+    label(ctx, t('games.garden.plantedCount', { n: this.planted }), w - 20, h * 0.08 + 90, { size: 24, align: 'right', bg: 'rgba(255,255,255,0.88)' })
   }
 }

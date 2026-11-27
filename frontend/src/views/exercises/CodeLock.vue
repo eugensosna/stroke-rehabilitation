@@ -34,7 +34,7 @@ on('fail', () => {
 </script>
 
 <template>
-  <canvas ref="canvas" class="game-canvas" aria-label="Гра «Кодовий замок»: вказування прямим пальцем" />
+  <canvas ref="canvas" class="game-canvas" :aria-label="$t('games.aria.keypad')" />
 </template>
 
 <style scoped>

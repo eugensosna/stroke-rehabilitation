@@ -40,7 +40,7 @@ const icons = { success: '✓', error: '!', info: 'i' } as const
         <button
           type="button"
           class="-m-1 rounded p-1 opacity-70 hover:opacity-100"
-          aria-label="Закрити сповіщення"
+          :aria-label="$t('common.closeNotification')"
           @click="dismiss(t.id)"
         >
           ✕

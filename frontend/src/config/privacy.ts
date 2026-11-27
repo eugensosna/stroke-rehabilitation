@@ -20,8 +20,9 @@ export const CONTROLLER = {
   address: '46045, Oberhausen, Germany, Friedrich-Karl-Straße 27',
   email: 'yevhen.sosna@gmail.com',
   dpo: '',
+  /** Назва наглядового органу (без пояснень — їх додає текст політики мовою інтерфейсу) */
   supervisoryAuthority:
-        'Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (LDI NRW), Düsseldorf, www.ldi.nrw.de. Ви також можете звернутися до наглядового органу за місцем вашого проживання.',
+    'Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen (LDI NRW), Düsseldorf, www.ldi.nrw.de',
 
 }
 

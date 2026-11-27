@@ -6,7 +6,7 @@ import { renderGoogleButton } from '@/services/google_identity'
 
 const props = withDefaults(defineProps<{ disabled?: boolean; label?: string }>(), {
   disabled: false,
-  label: 'Продовжити з Google',
+  label: undefined,
 })
 const emit = defineEmits<{ credential: [credential: string] }>()
 
@@ -42,13 +42,13 @@ async function activate() {
         <path d="M5.10014 11.7305C4.91165 11.186 4.80257 10.6027 4.80257 9.99992C4.80257 9.3971 4.91165 8.81379 5.09022 8.26935L2.20333 6.0721C1.5982 7.25823 1.25098 8.5902 1.25098 9.99992C1.25098 11.4096 1.5982 12.7415 2.20333 13.9277L5.10014 11.7305Z" fill="#FBBC05" />
         <path d="M10.1789 4.63331C11.8554 4.63331 12.9864 5.34303 13.6312 5.93612L16.1511 3.525C14.6035 2.11528 12.5895 1.25 10.1789 1.25C6.68676 1.25 3.67088 3.21387 2.20264 6.07218L5.08953 8.26943C5.81381 6.15972 7.81776 4.63331 10.1789 4.63331Z" fill="#EB4335" />
       </svg>
-      {{ state === 'loading' ? 'Завантаження…' : label }}
+      {{ state === 'loading' ? $t('common.loading') : (label ?? $t('auth.google.continue')) }}
     </button>
     <!-- Google Identity Services малює тут свою кнопку -->
     <div ref="container" class="flex min-h-11 items-center justify-center" :hidden="state !== 'ready'" />
-    <p v-if="state === 'unavailable'" class="text-center text-sm text-gray-400">Вхід через Google недоступний</p>
+    <p v-if="state === 'unavailable'" class="text-center text-sm text-gray-400">{{ $t('auth.google.unavailable') }}</p>
     <p v-if="state === 'idle'" class="mt-1 text-center text-xs text-gray-400">
-      Буде завантажено сервіс Google, який може встановити власні cookies.
+      {{ $t('auth.google.notice') }}
     </p>
   </div>
 </template>

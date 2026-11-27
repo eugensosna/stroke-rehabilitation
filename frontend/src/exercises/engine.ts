@@ -16,16 +16,28 @@ import type { CalibrationRanges, ControlMetric, ExerciseSettings } from '@/types
 import { metricValue, type ExerciseDefinition } from './definitions'
 import { pointingFinger } from './pointer'
 import { tipIndex } from '@/model/coords'
+import { t } from '@/i18n'
 
 /** Підказка пацієнтові */
 export type HintId = 'handLost' | 'edgeOn' | 'unavailable' | 'rest' | 'straightFinger'
 
+/** Тексти підказок мовою інтерфейсу (обчислюються під час звернення) */
 export const HINT_TEXTS: Record<HintId, string> = {
-  handLost: 'Покладіть кисть у кадр вебкамери',
-  edgeOn: 'Поверніть долоню до камери',
-  unavailable: 'Рух замалий для цієї вправи. Повторіть калібрування',
-  rest: 'Схоже, ви втомилися. Перепочиньте хвилинку',
-  straightFinger: 'Випряміть один палець — вказівний або інший',
+  get handLost() {
+    return t('hints.handLost')
+  },
+  get edgeOn() {
+    return t('hints.edgeOn')
+  },
+  get unavailable() {
+    return t('hints.unavailable')
+  },
+  get rest() {
+    return t('hints.rest')
+  },
+  get straightFinger() {
+    return t('hints.straightFinger')
+  },
 }
 
 /**

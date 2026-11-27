@@ -14,6 +14,7 @@ import type { CalibrationRanges, ExerciseSettings, SeriesRecord, SeriesReport } 
 import type { SaveStatus } from '@/types/game'
 import type { HandFrame } from '@/types/landmarks'
 import { isGuest } from '@/services/mock_adapter'
+import { t } from '@/i18n'
 
 
 /** Події для гри: події автомата і завершення серії */
@@ -184,24 +185,24 @@ export function useExercise(
     })
   }
 
-  /** Збереження звіту на сервері з українськими повідомленнями статусу */
+  /** Збереження звіту на сервері з локалізованими повідомленнями статусу */
   async function save(): Promise<SeriesRecord | null> {
     const r = report()
     if (r.attempts === 0) {
-      saveStatus.value = { type: 'info', text: 'У серії немає спроб — зберігати нічого.' }
+      saveStatus.value = { type: 'info', text: t('exercise.save.nothing') }
       return null
     }
-    saveStatus.value = { type: 'info', text: 'Зберігаємо результати…' }
+    saveStatus.value = { type: 'info', text: t('exercise.save.saving') }
     try {
       const saved = await ExerciseService.saveSeries(r)
       savedRecord.value = saved
       saveStatus.value = isGuest()
-        ? { type: 'success', text: 'Результати збережено лише в цьому браузері. Увійдіть, щоб їх побачив фахівець.' }
-        : { type: 'success', text: 'Результати збережено. Фахівець з реабілітації побачить їх у кабінеті.' }
+        ? { type: 'success', text: t('exercise.save.savedLocal') }
+        : { type: 'success', text: t('exercise.save.saved') }
       return saved
     } catch (err) {
       console.error('Не вдалося зберегти серію', err)
-      saveStatus.value = { type: 'error', text: 'Не вдалося зберегти результати. Перевірте підключення і спробуйте ще раз.' }
+      saveStatus.value = { type: 'error', text: t('exercise.save.error') }
       return null
     }
   }

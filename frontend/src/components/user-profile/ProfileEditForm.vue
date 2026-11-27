@@ -48,7 +48,7 @@ const fieldClass = (err?: string) =>
     <div class="grid grid-cols-1 gap-5 @lg:grid-cols-2">
       <div>
         <label for="profile-fullname" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-          Ім'я<span class="text-error-500">*</span>
+          {{ $t('profile.form.fullName') }}<span class="text-error-500">*</span>
         </label>
         <input
           id="profile-fullname"
@@ -64,7 +64,7 @@ const fieldClass = (err?: string) =>
       </div>
       <div>
         <label for="profile-name" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">
-          Нікнейм<span class="text-error-500">*</span>
+          {{ $t('profile.form.nickname') }}<span class="text-error-500">*</span>
         </label>
         <div class="relative">
           <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-gray-400">@</span>
@@ -83,20 +83,20 @@ const fieldClass = (err?: string) =>
         </div>
         <p v-if="errors.name" id="profile-name-hint" class="mt-1.5 text-xs text-error-500">{{ errors.name }}</p>
         <p v-else id="profile-name-hint" class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-          3–{{ NAME_MAX }} символів: літери, цифри, пробіл, _ . -
+          {{ $t('profile.form.nicknameHint', { max: NAME_MAX }) }}
         </p>
       </div>
     </div>
 
     <div>
-      <label for="profile-bio" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Про себе</label>
+      <label for="profile-bio" class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">{{ $t('profile.form.bio') }}</label>
       <textarea
         id="profile-bio"
         v-model="form.bio"
         rows="4"
         :class="[inputClass, fieldClass(errors.bio)]"
         class="h-auto resize-y"
-        placeholder="Наприклад: відновлюю моторику правої руки, займаюся щоранку"
+        :placeholder="$t('profile.form.bioPlaceholder')"
         :aria-invalid="!!errors.bio"
         aria-describedby="profile-bio-counter"
         :disabled="saving"
@@ -118,7 +118,7 @@ const fieldClass = (err?: string) =>
         :disabled="saving"
         @click="emit('cancel')"
       >
-        Скасувати
+        {{ $t('common.cancel') }}
       </button>
       <button
         type="submit"
@@ -126,7 +126,7 @@ const fieldClass = (err?: string) =>
         :disabled="saving || !dirty"
       >
         <span v-if="saving" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
-        {{ saving ? 'Збереження…' : 'Зберегти зміни' }}
+        {{ saving ? $t('common.saving') : $t('common.saveChanges') }}
       </button>
     </div>
   </form>

@@ -53,18 +53,18 @@ onMounted(async () => {
 
 <template>
   <AdminLayout>
-    <div v-if="!ready" class="p-6 text-2xl text-gray-800 dark:text-gray-200">Завантаження…</div>
+    <div v-if="!ready" class="p-6 text-2xl text-gray-800 dark:text-gray-200">{{ $t('common.loading') }}</div>
 
     <div v-else-if="!available" class="max-w-3xl space-y-5 p-2 text-gray-900 dark:text-white">
       <h1 class="text-3xl font-bold">{{ definition.title }}</h1>
       <p class="text-2xl">
-        За результатами калібрування рух для цієї вправи замалий. Повторіть калібрування або оберіть іншу вправу.
+        {{ $t('exercise.tooSmall') }}
       </p>
       <div class="flex flex-wrap gap-3">
         <BigButton @click="router.push({ path: '/calibration', query: { exercise: definition.id, next: route.fullPath } })">
-          Повторити калібрування
+          {{ $t('exercise.recalibrate') }}
         </BigButton>
-        <BigButton variant="secondary" @click="router.push('/exercises')">До списку вправ</BigButton>
+        <BigButton variant="secondary" @click="router.push('/exercises')">{{ $t('exercise.toList') }}</BigButton>
       </div>
     </div>
 

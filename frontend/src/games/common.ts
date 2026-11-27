@@ -3,6 +3,15 @@
  * Сцени отримують лише u, стан автомата і зворотний зв'язок рушія — без ключових точок.
  */
 
+import { t } from '@/i18n'
+
+/** Повідомлення сцени: перекладається під час кожного відмальовування, тож стежить за мовою */
+export type Msg = () => string
+
+export function msg(key: string, params: Record<string, unknown> = {}): Msg {
+  return () => t(key, params)
+}
+
 /** Стан автомата вправи (дублюється тут, щоб сцени не залежали від модулів моделі) */
 export type ExerciseState = 'Waiting' | 'Moving' | 'Holding' | 'Returning' | 'Paused'
 

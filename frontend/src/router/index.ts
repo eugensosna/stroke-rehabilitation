@@ -1,4 +1,6 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { watch } from 'vue'
+import { createRouter, createWebHistory, type RouteMeta } from 'vue-router'
+import { i18n, t } from '@/i18n'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,20 +16,20 @@ const router = createRouter({
       path: '/exercises',
       name: 'Exercises',
       component: () => import('../views/exercises/ExercisesList.vue'),
-      meta: { title: 'Вправи' },
+      meta: { titleKey: 'nav.exercises' },
     },
     {
       path: '/exercises/:id',
       name: 'Exercise',
       component: () => import('../views/exercises/ExerciseView.vue'),
       // калібрування не обов'язкове: без нього використовуються типові діапазони
-      meta: { title: 'Вправа' },
+      meta: { titleKey: 'nav.exercise' },
     },
     {
       path: '/calibration',
       name: 'Calibration',
       component: () => import('../views/exercises/CalibrationView.vue'),
-      meta: { title: 'Калібрування' },
+      meta: { titleKey: 'nav.calibration' },
     },
     {
       path: '/ecommerce',
@@ -50,9 +52,7 @@ const router = createRouter({
       path: '/profile/:id?',
       name: 'Profile',
       component: () => import('../views/Others/UserProfile.vue'),
-      meta: {
-        title: 'Профіль',
-      },
+      meta: { titleKey: 'nav.profile' },
       props: true,
     },
     {
@@ -144,38 +144,32 @@ const router = createRouter({
       path: '/error-404',
       name: '404 Error',
       component: () => import('../views/Errors/FourZeroFour.vue'),
-      meta: {
-        title: '404 Error',
-      },
+      meta: { titleKey: 'errors.notFound.pageTitle' },
     },
 
     {
       path: '/privacy-policy',
       name: 'PrivacyPolicy',
       component: () => import('../views/Legal/PrivacyPolicy.vue'),
-      meta: { title: 'Політика конфіденційності' },
+      meta: { titleKey: 'legal.privacyPolicy' },
     },
     {
       path: '/cookie-policy',
       name: 'CookiePolicy',
       component: () => import('../views/Legal/CookiePolicy.vue'),
-      meta: { title: 'Політика cookies' },
+      meta: { titleKey: 'legal.cookiePolicy' },
     },
     {
       path: '/signin',
       name: 'SignIn',
       component: () => import('../views/Auth/SignIn.vue'),
-      meta: {
-        title: 'SignIn',
-      },
+      meta: { titleKey: 'auth.signIn' },
     },
     {
       path: '/signup',
       name: 'SignUp',
       component: () => import('../views/Auth/SignUp.vue'),
-      meta: {
-        title: 'SignUp',
-      },
+      meta: { titleKey: 'auth.signUp' },
     },
     {
       path: '/game/arkade',
@@ -192,6 +186,24 @@ const router = createRouter({
 
 export default router
 
-router.beforeEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} | Реабілітація кисті` : 'Реабілітація кисті'
-})
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Заголовок сторінки (демо-сторінки шаблону) */
+    title?: string
+    /** Ключ перекладу заголовка сторінки */
+    titleKey?: string
+  }
+}
+
+/** Заголовок вкладки мовою інтерфейсу */
+function updateTitle(meta: RouteMeta) {
+  const page = meta.titleKey ? t(meta.titleKey) : meta.title
+  document.title = page ? `${page} | ${t('app.title')}` : t('app.title')
+}
+
+router.afterEach((to) => updateTitle(to.meta))
+// мову змінено — оновити заголовок поточної сторінки
+watch(
+  () => i18n.global.locale.value,
+  () => updateTitle(router.currentRoute.value.meta),
+)

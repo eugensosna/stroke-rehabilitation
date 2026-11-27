@@ -11,6 +11,9 @@ import { AuthStore } from '@/store/auth_store'
 import { formatDate } from '@/utils/profileFormat'
 import type { ExportFormat, PrivacyStatus } from '@/types/privacy'
 import type { UserProfile } from '@/types/profile'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{ profile: UserProfile | null }>()
 
@@ -35,7 +38,7 @@ async function load() {
   try {
     status.value = await PrivacyService.getStatus()
   } catch (error) {
-    loadError.value = apiErrorMessage(error, 'Не вдалося завантажити налаштування приватності')
+    loadError.value = apiErrorMessage(error, t('privacy.card.errors.load'))
   }
 }
 onMounted(load)
@@ -44,9 +47,9 @@ async function exportData(format: ExportFormat) {
   exporting.value = format
   try {
     await PrivacyService.exportData(format)
-    toast.success('Файл з вашими даними завантажено')
+    toast.success(t('privacy.card.toast.exported'))
   } catch (error) {
-    toast.error(apiErrorMessage(error, 'Не вдалося експортувати дані'))
+    toast.error(apiErrorMessage(error, t('privacy.card.errors.export')))
   } finally {
     exporting.value = null
   }
@@ -56,9 +59,9 @@ async function acceptPolicy() {
   busy.value = true
   try {
     status.value = await PrivacyService.acceptPolicy()
-    toast.success('Згоду з чинною Політикою конфіденційності збережено')
+    toast.success(t('privacy.card.toast.consentSaved'))
   } catch (error) {
-    toast.error(apiErrorMessage(error, 'Не вдалося зберегти згоду'))
+    toast.error(apiErrorMessage(error, t('privacy.card.errors.consent')))
   } finally {
     busy.value = false
   }
@@ -73,7 +76,7 @@ function openDialog() {
 
 async function requestDeletion() {
   if (!confirmed.value || (needsPassword.value && !password.value)) {
-    dialogError.value = needsPassword.value ? 'Введіть пароль і підтвердьте видалення' : 'Підтвердьте видалення'
+    dialogError.value = needsPassword.value ? t('privacy.card.errors.passwordAndConfirm') : t('privacy.card.errors.confirm')
     return
   }
   busy.value = true
@@ -83,14 +86,14 @@ async function requestDeletion() {
     dialogOpen.value = false
     if (next === null) {
       AuthStore().logout()
-      toast.success('Акаунт і всі персональні дані видалено')
+      toast.success(t('privacy.card.toast.deleted'))
       await router.push('/')
       return
     }
     status.value = next
-    toast.info(`Акаунт буде видалено ${formatDate(next.deletionScheduledAt)}`)
+    toast.info(t('privacy.card.toast.scheduled', { date: formatDate(next.deletionScheduledAt) }))
   } catch (error) {
-    dialogError.value = apiErrorMessage(error, 'Не вдалося надіслати запит на видалення')
+    dialogError.value = apiErrorMessage(error, t('privacy.card.errors.request'))
   } finally {
     password.value = ''
     busy.value = false
@@ -101,18 +104,18 @@ async function cancelDeletion() {
   busy.value = true
   try {
     status.value = await PrivacyService.cancelDeletion()
-    toast.success('Запит на видалення скасовано')
+    toast.success(t('privacy.card.toast.cancelled'))
   } catch (error) {
-    toast.error(apiErrorMessage(error, 'Не вдалося скасувати запит'))
+    toast.error(apiErrorMessage(error, t('privacy.card.errors.cancel')))
   } finally {
     busy.value = false
   }
 }
 
 function clearLocal() {
-  if (!window.confirm('Видалити дані застосунку з цього браузера (результати гостя, налаштування, вибір щодо cookies)?')) return
+  if (!window.confirm(t('privacy.card.clearConfirm'))) return
   PrivacyService.clearLocalData()
-  toast.success('Локальні дані видалено')
+  toast.success(t('privacy.card.toast.localCleared'))
 }
 
 const btn =
@@ -125,10 +128,10 @@ const btn =
     aria-labelledby="privacy-card-title"
     data-testid="privacy-card"
   >
-    <h3 id="privacy-card-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">Мої дані та приватність</h3>
+    <h3 id="privacy-card-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ t('privacy.card.title') }}</h3>
 
     <p v-if="loadError" class="mt-2 text-sm text-error-600 dark:text-error-500" role="alert">
-      {{ loadError }} <button type="button" class="underline" @click="load">Спробувати ще раз</button>
+      {{ loadError }} <button type="button" class="underline" @click="load">{{ t('common.tryAgain') }}</button>
     </p>
 
     <!-- запит на видалення в очікуванні -->
@@ -137,59 +140,67 @@ const btn =
       class="mt-4 rounded-xl border border-error-200 bg-error-50 p-4 text-sm text-error-700 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400"
       role="status"
     >
-      <p class="font-medium">Акаунт заплановано до видалення {{ formatDate(status.deletionScheduledAt) }}.</p>
-      <p class="mt-1">До цієї дати ви можете скасувати запит або завантажити копію своїх даних.</p>
-      <button type="button" :class="[btn, 'mt-3']" :disabled="busy" @click="cancelDeletion">Скасувати видалення</button>
+      <p class="font-medium">{{ t('privacy.card.scheduledTitle', { date: formatDate(status.deletionScheduledAt) }) }}</p>
+      <p class="mt-1">{{ t('privacy.card.scheduledText') }}</p>
+      <button type="button" :class="[btn, 'mt-3']" :disabled="busy" @click="cancelDeletion">{{ t('privacy.card.cancelDeletion') }}</button>
     </div>
 
     <!-- згода з політикою -->
     <div class="mt-4 text-sm text-gray-600 dark:text-gray-400">
       <template v-if="status?.privacyAcceptedAt">
-        Згоду з <router-link to="/privacy-policy" class="text-brand-500 underline">Політикою конфіденційності</router-link>
-        (версія {{ status.privacyPolicyVersion }}) надано {{ formatDate(status.privacyAcceptedAt) }}.
+        <i18n-t keypath="privacy.card.consentGiven" scope="global">
+          <template #link>
+            <router-link to="/privacy-policy" class="text-brand-500 underline">{{ t('privacy.card.policyLink') }}</router-link>
+          </template>
+          <template #version>{{ status.privacyPolicyVersion }}</template>
+          <template #date>{{ formatDate(status.privacyAcceptedAt) }}</template>
+        </i18n-t>
       </template>
       <template v-else-if="status">
-        Згоду з <router-link to="/privacy-policy" class="text-brand-500 underline">Політикою конфіденційності</router-link> не
-        зафіксовано.
+        <i18n-t keypath="privacy.card.consentMissing" scope="global">
+          <template #link>
+            <router-link to="/privacy-policy" class="text-brand-500 underline">{{ t('privacy.card.policyLink') }}</router-link>
+          </template>
+        </i18n-t>
       </template>
       <div v-if="status && !status.consentUpToDate" class="mt-2">
-        <p>Політику оновлено до версії {{ status.currentPolicyVersion }}. Ознайомтеся з нею та підтвердьте згоду.</p>
-        <button type="button" :class="[btn, 'mt-2']" :disabled="busy" @click="acceptPolicy">Погоджуюся з чинною версією</button>
+        <p>{{ t('privacy.card.policyUpdated', { v: status.currentPolicyVersion }) }}</p>
+        <button type="button" :class="[btn, 'mt-2']" :disabled="busy" @click="acceptPolicy">{{ t('privacy.card.acceptCurrent') }}</button>
       </div>
     </div>
 
     <!-- експорт -->
     <div class="mt-5">
-      <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">Завантажити мої дані</h4>
+      <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">{{ t('privacy.card.exportTitle') }}</h4>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Профіль, результати вправ, калібрування та ігрові сесії у машиночитному форматі.
+        {{ t('privacy.card.exportText') }}
       </p>
       <div class="mt-2 flex flex-wrap gap-2">
         <button type="button" :class="btn" :disabled="exporting !== null" data-testid="export-json" @click="exportData('json')">
-          {{ exporting === 'json' ? 'Готуємо…' : 'JSON' }}
+          {{ exporting === 'json' ? t('privacy.card.preparing') : 'JSON' }}
         </button>
         <button type="button" :class="btn" :disabled="exporting !== null" data-testid="export-csv" @click="exportData('csv')">
-          {{ exporting === 'csv' ? 'Готуємо…' : 'CSV (ZIP)' }}
+          {{ exporting === 'csv' ? t('privacy.card.preparing') : 'CSV (ZIP)' }}
         </button>
       </div>
     </div>
 
     <!-- cookies і локальні дані -->
     <div class="mt-5">
-      <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">Cookies і дані браузера</h4>
+      <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">{{ t('privacy.card.cookiesTitle') }}</h4>
       <div class="mt-2 flex flex-wrap gap-2">
-        <button type="button" :class="btn" @click="openPreferences">Налаштування cookies</button>
-        <button type="button" :class="btn" @click="clearLocal">Очистити дані в цьому браузері</button>
+        <button type="button" :class="btn" @click="openPreferences">{{ t('legal.cookieSettings') }}</button>
+        <button type="button" :class="btn" @click="clearLocal">{{ t('privacy.card.clearLocal') }}</button>
       </div>
     </div>
 
     <!-- видалення -->
     <div v-if="!status?.deletionRequestedAt" class="mt-5 border-t border-gray-200 pt-5 dark:border-gray-800">
-      <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">Видалити акаунт</h4>
+      <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">{{ t('privacy.card.deleteTitle') }}</h4>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Буде видалено акаунт і всі пов'язані дані: профіль, результати вправ, калібрування, ігрові сесії.
+        {{ t('privacy.card.deleteText') }}
         <template v-if="status && status.deletionGraceDays > 0">
-          Видалення відбудеться через {{ status.deletionGraceDays }} дн., до того запит можна скасувати.
+          {{ t('privacy.card.deleteGrace', { days: t('units.days', status.deletionGraceDays) }) }}
         </template>
       </p>
       <button
@@ -198,13 +209,16 @@ const btn =
         data-testid="request-deletion"
         @click="openDialog"
       >
-        Надіслати запит на видалення
+        {{ t('privacy.card.requestDeletion') }}
       </button>
     </div>
 
     <p v-if="status && status.inactiveUserDays > 0" class="mt-4 text-xs text-gray-400">
-      Профілі без входу понад {{ Math.round(status.inactiveUserDays / 30) }} міс. автоматично
-      {{ status.inactiveAction === 'DELETE' ? 'видаляються' : 'знеособлюються' }}.
+      {{
+        status.inactiveAction === 'DELETE'
+          ? t('privacy.card.inactiveDelete', { months: Math.round(status.inactiveUserDays / 30) })
+          : t('privacy.card.inactiveAnonymize', { months: Math.round(status.inactiveUserDays / 30) })
+      }}
     </p>
 
     <!-- діалог підтвердження -->
@@ -222,14 +236,16 @@ const btn =
         class="w-full max-w-md rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl sm:p-6 dark:bg-gray-900"
         @submit.prevent="requestDeletion"
       >
-        <h2 id="delete-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">Видалити акаунт?</h2>
+        <h2 id="delete-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ t('privacy.card.dialogTitle') }}</h2>
         <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
-          Цю дію не можна буде відмінити після
-          {{ status && status.deletionGraceDays > 0 ? `закінчення ${status.deletionGraceDays} дн.` : 'підтвердження' }}.
-          Радимо спершу завантажити копію даних.
+          {{
+            status && status.deletionGraceDays > 0
+              ? t('privacy.card.dialogTextGrace', { days: t('units.days', status.deletionGraceDays) })
+              : t('privacy.card.dialogText')
+          }}
         </p>
         <label v-if="needsPassword" class="mt-4 block text-sm font-medium text-gray-700 dark:text-gray-400" for="delete-password">
-          Поточний пароль
+          {{ t('privacy.card.currentPassword') }}
           <input
             id="delete-password"
             v-model="password"
@@ -240,17 +256,17 @@ const btn =
         </label>
         <label class="mt-4 flex items-start gap-3 text-sm text-gray-600 dark:text-gray-400">
           <input v-model="confirmed" type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-error-500" />
-          Я розумію, що мій акаунт і всі персональні дані буде остаточно видалено.
+          {{ t('privacy.card.understand') }}
         </label>
         <p v-if="dialogError" class="mt-3 text-sm text-error-600 dark:text-error-500" role="alert">{{ dialogError }}</p>
         <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" :class="btn" @click="dialogOpen = false">Скасувати</button>
+          <button type="button" :class="btn" @click="dialogOpen = false">{{ t('common.cancel') }}</button>
           <button
             type="submit"
             :disabled="busy"
             class="rounded-lg bg-error-500 px-4 py-2 text-sm font-medium text-white hover:bg-error-600 disabled:opacity-60"
           >
-            Видалити акаунт
+            {{ t('privacy.card.deleteTitle') }}
           </button>
         </div>
       </form>

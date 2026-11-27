@@ -113,7 +113,7 @@
                                 ),
                               },
                             ]">
-                              нове
+                              {{ $t('nav.new') }}
                             </span>
                           </span>
                         </router-link>
@@ -132,10 +132,10 @@
         class="mt-auto mb-6 flex flex-col gap-1 border-t border-gray-200 pt-4 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400"
         data-testid="sidebar-legal"
       >
-        <router-link to="/privacy-policy" class="hover:text-gray-700 dark:hover:text-gray-300">Політика конфіденційності</router-link>
-        <router-link to="/cookie-policy" class="hover:text-gray-700 dark:hover:text-gray-300">Політика cookies</router-link>
+        <router-link to="/privacy-policy" class="hover:text-gray-700 dark:hover:text-gray-300">{{ $t('legal.privacyPolicy') }}</router-link>
+        <router-link to="/cookie-policy" class="hover:text-gray-700 dark:hover:text-gray-300">{{ $t('legal.cookiePolicy') }}</router-link>
         <button type="button" class="text-left hover:text-gray-700 dark:hover:text-gray-300" @click="openPreferences">
-          Налаштування cookies
+          {{ $t('legal.cookieSettings') }}
         </button>
       </div>
       <SidebarWidget v-if="showTemplateMenu && (isExpanded || isHovered || isMobileOpen)" />
@@ -159,6 +159,7 @@ import SidebarWidget from "./SidebarWidget.vue";
 import BoxCubeIcon from "@/icons/BoxCubeIcon.vue";
 import { useSidebar } from "@/composables/useSidebar";
 import { useConsent } from "@/services/consent";
+import { t } from "@/i18n";
 
 const route = useRoute();
 
@@ -177,16 +178,32 @@ interface MenuItem {
 }
 
 const patientMenu: { title: string; items: MenuItem[] } = {
-  title: "Меню",
+  get title() {
+    return t("nav.menu");
+  },
   items: [
-    { icon: GridIcon, name: "Вправи", path: "/exercises" },
-    { icon: PlugInIcon, name: "Калібрування", path: "/calibration" },
+    {
+      icon: GridIcon,
+      get name() {
+        return t("nav.exercises");
+      },
+      path: "/exercises",
+    },
+    {
+      icon: PlugInIcon,
+      get name() {
+        return t("nav.calibration");
+      },
+      path: "/calibration",
+    },
   ],
 };
 
 const templateMenu: { title: string; items: MenuItem[] }[] = [
   {
-    title: "Шаблон",
+    get title() {
+      return t("nav.template");
+    },
     items: [
       {
         icon: GridIcon,

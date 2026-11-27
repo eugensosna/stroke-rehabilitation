@@ -80,14 +80,14 @@ const { score, lives, wave } = game
 
 <template>
   <div class="arkade2">
-    <canvas ref="canvas" class="arkade2-canvas" :width="W" :height="H" aria-label="Гра «Арканоїд з бонусами»" />
+    <canvas ref="canvas" class="arkade2-canvas" :width="W" :height="H" :aria-label="$t('games.aria.arkade2')" />
     <div class="arkade2-hud" aria-live="polite">
-      <span>Рахунок: <b>{{ score }}</b></span>
-      <span>Життя: <b>{{ lives }}</b></span>
-      <span>Хвиля: <b>{{ wave + 1 }}</b></span>
+      <span>{{ $t('arkanoid.score') }}: <b>{{ score }}</b></span>
+      <span>{{ $t('arkanoid.lives') }}: <b>{{ lives }}</b></span>
+      <span>{{ $t('arkanoid.wave') }}: <b>{{ wave + 1 }}</b></span>
     </div>
-    <p v-if="game.screen.value === 'gameover'" class="arkade2-msg">Життя скінчилися — нова гра за мить</p>
-    <p v-else-if="game.screen.value === 'win'" class="arkade2-msg">Перемога! Нова гра за мить</p>
+    <p v-if="game.screen.value === 'gameover'" class="arkade2-msg">{{ $t('arkanoid.livesOver') }}</p>
+    <p v-else-if="game.screen.value === 'win'" class="arkade2-msg">{{ $t('arkanoid.winRestart') }}</p>
   </div>
 </template>
 

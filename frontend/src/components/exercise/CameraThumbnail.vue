@@ -12,7 +12,7 @@ const props = withDefaults(
     highlight?: number[]
     label?: string
   }>(),
-  { highlight: () => [], label: 'Вебкамера' },
+  { highlight: () => [], label: undefined },
 )
 
 const video = ref<HTMLVideoElement | null>(null)
@@ -58,9 +58,9 @@ defineExpose({ video })
 
 <template>
   <figure class="cam-thumb">
-    <video ref="video" class="cam-video" autoplay playsinline muted :aria-label="label" />
+    <video ref="video" class="cam-video" autoplay playsinline muted :aria-label="label ?? $t('exercise.webcam')" />
     <canvas ref="overlay" class="cam-overlay" aria-hidden="true" />
-    <figcaption class="sr-only">{{ label }}</figcaption>
+    <figcaption class="sr-only">{{ label ?? $t('exercise.webcam') }}</figcaption>
   </figure>
 </template>
 

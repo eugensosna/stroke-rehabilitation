@@ -10,6 +10,7 @@ import { DEFAULT_EXERCISE_SETTINGS } from '@/exercises/definitions'
 import type { CalibrationRecord, SeriesRecord, SeriesReport } from '@/types/exercise'
 import type { ProfileUpdate, StatsPeriod, UserProfile } from '@/types/profile'
 import { aggregateStats, MOCK_PROFILE, mockRank, mockSessions } from '@/mocks/profile'
+import { t } from '@/i18n'
 
 const MOCK_KEY = 'mock-api'
 /** Сховище гостя (окремо від mock-бази, щоб не змішувати дані) */
@@ -135,7 +136,7 @@ async function profileMock(config: InternalAxiosRequestConfig, url: string, meth
   if (method === 'patch' && url === '/user/profile') {
     const u = body<ProfileUpdate>(config)
     if (u.name !== undefined && u.name.trim().toLowerCase() === 'admin') {
-      return Promise.reject(Object.assign(new Error('Conflict'), { isAxiosError: true, response: plain(409, { message: 'Цей нікнейм уже зайнятий' }) }))
+      return Promise.reject(Object.assign(new Error('Conflict'), { isAxiosError: true, response: plain(409, { message: t('errors.nameTaken') }) }))
     }
     const next: UserProfile = {
       ...profile,

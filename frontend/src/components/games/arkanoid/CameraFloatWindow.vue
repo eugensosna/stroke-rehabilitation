@@ -62,9 +62,9 @@ function toggleMinimized() {
       @pointerup="onDragEnd"
       @pointercancel="onDragEnd"
     >
-      <span class="cam-float-title">📷 Камера</span>
-      <button class="cam-float-btn" title="Згорнути" @click.stop="toggleMinimized">—</button>
-      <button class="cam-float-btn" title="Вимкнути камеру" @click.stop="emit('close')">✕</button>
+      <span class="cam-float-title">📷 {{ $t('arkanoid.camera') }}</span>
+      <button class="cam-float-btn" :title="$t('arkanoid.minimize')" @click.stop="toggleMinimized">—</button>
+      <button class="cam-float-btn" :title="$t('arkanoid.camOff')" @click.stop="emit('close')">✕</button>
     </div>
     <video ref="videoRef" class="cam-float-video" muted playsinline autoplay />
   </div>
@@ -74,7 +74,7 @@ function toggleMinimized() {
     v-else
     class="cam-float-min"
     :style="{ left: win.x + 'px', top: win.y + 'px' }"
-    title="Розгорнути камеру"
+    :title="$t('arkanoid.expandCamera')"
     @click="toggleMinimized"
   >
     📷

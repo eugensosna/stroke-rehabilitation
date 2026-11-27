@@ -1,5 +1,6 @@
 // Аватар користувача: готові пресети (емодзі на кольоровому тлі) або завантажене зображення,
 // яке перед відправленням обрізається до квадрата і зменшується до 256 × 256.
+import { t } from '@/i18n'
 
 export interface AvatarPreset {
   id: string
@@ -9,16 +10,28 @@ export interface AvatarPreset {
   bg: string
 }
 
+/** Пресет з назвою мовою інтерфейсу */
+function preset(id: string, emoji: string, bg: string): AvatarPreset {
+  return {
+    id,
+    emoji,
+    bg,
+    get label() {
+      return t(`profile.avatar.presets.${id}`)
+    },
+  }
+}
+
 /** id збігаються з ProfileService.AVATAR_PRESETS на бекенді */
 export const AVATAR_PRESETS: AvatarPreset[] = [
-  { id: 'fox', emoji: '🦊', label: 'Лисиця', bg: '#fed7aa' },
-  { id: 'owl', emoji: '🦉', label: 'Сова', bg: '#e9d5ff' },
-  { id: 'cat', emoji: '🐱', label: 'Кіт', bg: '#fef08a' },
-  { id: 'bear', emoji: '🐻', label: 'Ведмідь', bg: '#fde68a' },
-  { id: 'panda', emoji: '🐼', label: 'Панда', bg: '#e5e7eb' },
-  { id: 'rabbit', emoji: '🐰', label: 'Кролик', bg: '#fbcfe8' },
-  { id: 'turtle', emoji: '🐢', label: 'Черепаха', bg: '#bbf7d0' },
-  { id: 'lion', emoji: '🦁', label: 'Лев', bg: '#fcd34d' },
+  preset('fox', '🦊', '#fed7aa'),
+  preset('owl', '🦉', '#e9d5ff'),
+  preset('cat', '🐱', '#fef08a'),
+  preset('bear', '🐻', '#fde68a'),
+  preset('panda', '🐼', '#e5e7eb'),
+  preset('rabbit', '🐰', '#fbcfe8'),
+  preset('turtle', '🐢', '#bbf7d0'),
+  preset('lion', '🦁', '#fcd34d'),
 ]
 
 export type ParsedAvatar =
@@ -53,9 +66,9 @@ export const AVATAR_MAX_DATA_URL = 400_000
 
 /** Перевірка файлу до обробки; null — файл придатний */
 export function validateAvatarFile(file: Pick<File, 'type' | 'size'>): string | null {
-  if (!AVATAR_TYPES.includes(file.type)) return 'Оберіть зображення PNG, JPEG або WebP'
-  if (file.size > AVATAR_MAX_BYTES) return 'Розмір файлу — не більше 5 МБ'
-  if (file.size === 0) return 'Файл порожній'
+  if (!AVATAR_TYPES.includes(file.type)) return t('profile.avatar.errors.type')
+  if (file.size > AVATAR_MAX_BYTES) return t('profile.avatar.errors.size')
+  if (file.size === 0) return t('profile.avatar.errors.empty')
   return null
 }
 
@@ -76,14 +89,14 @@ export async function resizeAvatar(file: File, size = AVATAR_SIZE): Promise<stri
   canvas.width = size
   canvas.height = size
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas недоступний')
+  if (!ctx) throw new Error(t('profile.avatar.errors.canvas'))
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size)
   if ('close' in bitmap) bitmap.close()
   let url = canvas.toDataURL('image/webp', 0.85)
   if (!url.startsWith('data:image/webp')) url = canvas.toDataURL('image/jpeg', 0.85)
   if (url.length > AVATAR_MAX_DATA_URL) url = canvas.toDataURL('image/jpeg', 0.7)
-  if (url.length > AVATAR_MAX_DATA_URL) throw new Error('Зображення завелике навіть після стиснення')
+  if (url.length > AVATAR_MAX_DATA_URL) throw new Error(t('profile.avatar.errors.tooLarge'))
   return url
 }
 
@@ -92,7 +105,7 @@ async function loadImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
     try {
       return await createImageBitmap(file)
     } catch {
-      throw new Error('Не вдалося прочитати зображення')
+      throw new Error(t('profile.avatar.errors.read'))
     }
   }
   const url = URL.createObjectURL(file)
@@ -102,7 +115,7 @@ async function loadImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
     await img.decode()
     return img
   } catch {
-    throw new Error('Не вдалося прочитати зображення')
+    throw new Error(t('profile.avatar.errors.read'))
   } finally {
     URL.revokeObjectURL(url)
   }

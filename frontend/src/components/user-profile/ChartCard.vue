@@ -27,9 +27,9 @@ defineProps<{
     </div>
     <EmptyState
       v-else-if="empty"
-      :title="emptyTitle ?? 'Даних поки немає'"
-      :text="emptyText ?? 'Пройдіть кілька вправ — і тут з’явиться графік.'"
-      action-text="До вправ"
+      :title="emptyTitle ?? $t('profile.chart.noData')"
+      :text="emptyText ?? $t('profile.chart.noDataText')"
+      :action-text="$t('profile.toExercises')"
       action-to="/exercises"
     />
     <slot v-else />

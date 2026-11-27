@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import type { AuthResponse, LoginCredentials, RegisterRequest } from "../types";
 import { AuthService } from "../services/auth_service";
+import { t } from "@/i18n";
 
 export const AuthStore = defineStore("auth", () => {
 
@@ -88,9 +89,9 @@ export const AuthStore = defineStore("auth", () => {
   }
 
   const userName = computed(() =>  {
-    let result:string = "Гість";
+    let result:string = t("auth.guest");
     if (isAuthenticated.value) {
-      result= "Користувач";
+      result= t("auth.user");
 
     }
 

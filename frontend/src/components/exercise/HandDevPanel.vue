@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { HandLandmarksSource } from '@/composables/useHandLandmarks'
 import { useHandRecorder } from '@/composables/useHandRecorder'
+import { t } from '@/i18n'
 
 // Dev-панель джерела ключових точок: частота обробки, частка кадрів з кистю, режим, запис
 const props = defineProps<{ source: HandLandmarksSource }>()
@@ -10,20 +11,20 @@ const recorder = useHandRecorder(props.source)
 const visible = import.meta.env.DEV
 const fpsText = computed(() => props.source.fps.value.toFixed(1))
 const rateText = computed(() => `${Math.round(props.source.detectionRate.value * 100)} %`)
-const modeText = computed(() => (props.source.mode.value === 'local' ? 'локальний' : 'резервний'))
+const modeText = computed(() => (props.source.mode.value === 'local' ? t('dev.modeLocal') : t('dev.modeRemote')))
 const fpsLow = computed(() => props.source.fps.value > 0 && props.source.fps.value < props.source.config.minFps)
 </script>
 
 <template>
   <div v-if="visible" class="dev-panel" data-testid="hand-dev-panel">
-    <span>Режим: <b>{{ modeText }}</b></span>
-    <span :class="{ low: fpsLow }">Частота: <b>{{ fpsText }}</b> кадр/с</span>
-    <span>Кадри з кистю: <b>{{ rateText }}</b></span>
-    <span>Рука: <b>{{ source.lastFrame.value?.handedness === 'Right' ? 'права' : source.lastFrame.value?.handedness === 'Left' ? 'ліва' : '—' }}</b></span>
+    <span>{{ $t('dev.mode') }}: <b>{{ modeText }}</b></span>
+    <span :class="{ low: fpsLow }">{{ $t('dev.rate') }}: <b>{{ fpsText }}</b> {{ $t('dev.fps') }}</span>
+    <span>{{ $t('dev.handFrames') }}: <b>{{ rateText }}</b></span>
+    <span>{{ $t('dev.hand') }}: <b>{{ source.lastFrame.value?.handedness === 'Right' ? $t('dev.right') : source.lastFrame.value?.handedness === 'Left' ? $t('dev.left') : '—' }}</b></span>
     <template v-if="recorder.enabled">
-      <span>Записано кадрів: <b>{{ recorder.count.value }}</b></span>
-      <button type="button" @click="recorder.download">Зберегти запис</button>
-      <button type="button" @click="recorder.clear">Очистити</button>
+      <span>{{ $t('dev.recorded') }}: <b>{{ recorder.count.value }}</b></span>
+      <button type="button" @click="recorder.download">{{ $t('dev.saveRecording') }}</button>
+      <button type="button" @click="recorder.clear">{{ $t('dev.clear') }}</button>
     </template>
   </div>
 </template>

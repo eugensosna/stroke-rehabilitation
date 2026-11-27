@@ -7,6 +7,11 @@ import ProfileEditForm from './ProfileEditForm.vue'
 import SkeletonBlock from './SkeletonBlock.vue'
 import { formatDate, formatPlayTime } from '@/utils/profileFormat'
 import type { ProfileUpdate, UserProfile } from '@/types/profile'
+import { useI18n } from 'vue-i18n'
+
+const { t, te } = useI18n()
+/** Назва рівня мовою інтерфейсу; невідомий рівень — назва із сервера */
+const rankTitle = (level: number, fallback: string) => (te(`profile.rank.titles.${level}`) ? t(`profile.rank.titles.${level}`) : fallback)
 
 const props = defineProps<{
   profile: UserProfile | null
@@ -37,7 +42,7 @@ async function onSave(update: ProfileUpdate) {
 
     <template v-else-if="profile">
       <div v-if="editing">
-        <h3 class="mb-5 text-lg font-semibold text-gray-800 dark:text-white/90">Редагування профілю</h3>
+        <h3 class="mb-5 text-lg font-semibold text-gray-800 dark:text-white/90">{{ t('profile.card.editTitle') }}</h3>
         <ProfileEditForm :profile="profile" :saving="saving" @save="onSave" @cancel="editing = false" />
       </div>
 
@@ -48,7 +53,7 @@ async function onSave(update: ProfileUpdate) {
             <div class="min-w-0">
               <h2 class="break-words text-xl font-semibold text-gray-800 dark:text-white/90">{{ profile.fullName }}</h2>
               <p class="text-sm text-gray-500 dark:text-gray-400">
-                <span v-if="profile.name">@{{ profile.name }} · </span>з нами з {{ formatDate(profile.registeredAt) }}
+                <span v-if="profile.name">@{{ profile.name }} · </span>{{ t('profile.card.memberSince', { date: formatDate(profile.registeredAt) }) }}
               </p>
             </div>
             <button
@@ -56,7 +61,7 @@ async function onSave(update: ProfileUpdate) {
               class="inline-flex shrink-0 items-center gap-2 rounded-full border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
               @click="editing = true"
             >
-              ✎ Редагувати
+              ✎ {{ t('profile.card.edit') }}
             </button>
           </div>
 
@@ -69,20 +74,20 @@ async function onSave(update: ProfileUpdate) {
             class="mt-3 text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400"
             @click="editing = true"
           >
-            + Додати кілька слів про себе
+            + {{ t('profile.card.addBio') }}
           </button>
 
           <!-- статус і прогрес до наступного рівня -->
           <div class="mt-4 rounded-xl bg-gray-50 p-3 text-left dark:bg-white/[0.03]">
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span class="font-medium text-gray-800 dark:text-white/90">
-                Рівень {{ profile.rank.level }} · {{ profile.rank.title }}
+                {{ t('profile.rank.level', { level: profile.rank.level }) }} · {{ rankTitle(profile.rank.level, profile.rank.title) }}
               </span>
               <span class="text-gray-500 dark:text-gray-400">
                 <template v-if="profile.rank.nextLevelMin !== null">
-                  ще {{ formatPlayTime(Math.ceil(profile.rank.nextLevelMin - profile.rank.playTimeMin)) }} до наступного
+                  {{ t('profile.rank.toNext', { time: formatPlayTime(Math.ceil(profile.rank.nextLevelMin - profile.rank.playTimeMin)) }) }}
                 </template>
-                <template v-else>найвищий рівень</template>
+                <template v-else>{{ t('profile.rank.max') }}</template>
               </span>
             </div>
             <div
@@ -91,7 +96,7 @@ async function onSave(update: ProfileUpdate) {
               :aria-valuenow="profile.rank.progressPct"
               aria-valuemin="0"
               aria-valuemax="100"
-              :aria-label="`Прогрес до наступного рівня: ${profile.rank.progressPct}%`"
+              :aria-label="t('profile.rank.progress', { pct: profile.rank.progressPct })"
             >
               <div class="h-full rounded-full bg-brand-500 transition-[width]" :style="{ width: `${profile.rank.progressPct}%` }" />
             </div>

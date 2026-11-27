@@ -1,5 +1,6 @@
-// Форматування даних профілю для показу українською.
+// Форматування даних профілю мовою інтерфейсу.
 import { EXERCISES } from '@/exercises/definitions'
+import { localeTag, t } from '@/i18n'
 import type { ExerciseId } from '@/types/exercise'
 import type { StatsGame } from '@/types/profile'
 
@@ -18,32 +19,37 @@ export function formatPlayTime(minutes: number): string {
   const total = Math.max(0, Math.round(minutes))
   const h = Math.floor(total / 60)
   const m = total % 60
-  if (h === 0) return `${m} хв`
-  return m === 0 ? `${h} год` : `${h} год ${m} хв`
+  if (h === 0) return t('units.min', { n: m })
+  return m === 0 ? t('units.hours', { n: h }) : t('units.hoursMin', { h, m })
 }
 
 /** Коротко для осей графіків: «45 хв», «1,5 год» */
 export function formatMinutesShort(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)} хв`
-  return `${(minutes / 60).toLocaleString('uk-UA', { maximumFractionDigits: 1 })} год`
+  if (minutes < 60) return t('units.min', { n: Math.round(minutes) })
+  return t('units.hours', { n: (minutes / 60).toLocaleString(localeTag(), { maximumFractionDigits: 1 }) })
 }
 
 export function formatDate(iso: string | null): string {
   if (!iso) return '—'
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' })
+  return d.toLocaleDateString(localeTag(), { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export function formatPercent(v: number | null): string {
-  return v === null ? '—' : `${v.toLocaleString('uk-UA', { maximumFractionDigits: 1 })}%`
+  return v === null ? '—' : `${v.toLocaleString(localeTag(), { maximumFractionDigits: 1 })}%`
 }
 
-export const WEEKDAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
+/** Короткі назви днів тижня мовою інтерфейсу, з понеділка */
+export function weekdayShort(): string[] {
+  const fmt = new Intl.DateTimeFormat(localeTag(), { weekday: 'short', timeZone: 'UTC' })
+  // 2024-01-01 — понеділок
+  return Array.from({ length: 7 }, (_, d) => fmt.format(Date.UTC(2024, 0, 1 + d)))
+}
 
-const ARCADE_TITLES: Record<string, string> = {
-  arkade: 'Аркада',
-  arkade2: 'Арканоїд',
+const ARCADE_TITLES: Record<string, () => string> = {
+  arkade: () => t('games.titles.arkade'),
+  arkade2: () => t('games.titles.arkanoid'),
 }
 
 /** Назва гри для графіків: ігрові вправи — з визначень, аркадні — зі словника */
@@ -56,7 +62,7 @@ export function gameTitle(game: Pick<StatsGame, 'gameId' | 'kind'>): string {
       return shared ? def.title : def.gameTitle
     }
   }
-  return ARCADE_TITLES[game.gameId] ?? game.gameId
+  return ARCADE_TITLES[game.gameId]?.() ?? game.gameId
 }
 
 /** Часовий пояс браузера для групування за днями */
