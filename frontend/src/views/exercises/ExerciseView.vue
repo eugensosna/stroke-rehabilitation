@@ -14,6 +14,8 @@ import CodeLock from './CodeLock.vue'
 import ArkanoidExercise from './ArkanoidExercise.vue'
 import Arkade2Exercise from './Arkade2Exercise.vue'
 import PinchGarden from './PinchGarden.vue'
+import PianoExercise from './PianoExercise.vue'
+import MelodyPicker from '@/components/exercise/MelodyPicker.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,6 +24,7 @@ const ready = ref(false)
 
 const id = computed(() => route.params.id as ExerciseId)
 const definition = computed(() => EXERCISES[id.value])
+const isPiano = computed(() => id.value === 'isolatedFinger')
 
 /** Fingers with a sufficient calibration range */
 const availableFingers = computed<Finger[]>(() => {
@@ -77,8 +80,13 @@ onMounted(async () => {
       :settings="store.settings!"
       :start-level="store.startLevel(definition.id)"
       :initial-target="availableFingers[0] ?? definition.defaultTarget"
+      :success-sound="!isPiano"
+      :goal-sound="!isPiano"
     >
-      <template #default="{ exercise, audio }">
+      <template v-if="isPiano" #intro="{ audio }">
+        <MelodyPicker :audio="audio" />
+      </template>
+      <template #default="{ exercise, audio, active }">
         <PinchGarden v-if="definition.id === 'pinch'" :exercise="exercise" />
         <CodeLock v-else-if="definition.id === 'keypad'" :exercise="exercise" />
         <BalloonFlight
@@ -88,6 +96,13 @@ onMounted(async () => {
         />
         <ArkanoidExercise v-else-if="definition.id === 'arkanoid'" :exercise="exercise" />
         <Arkade2Exercise v-else-if="definition.id === 'arkade2'" :exercise="exercise" :sound="audio.enabled.value" />
+        <PianoExercise
+          v-else-if="isPiano"
+          :exercise="exercise"
+          :audio="audio"
+          :fingers="availableFingers"
+          :active="active"
+        />
       </template>
     </ExerciseShell>
   </AdminLayout>

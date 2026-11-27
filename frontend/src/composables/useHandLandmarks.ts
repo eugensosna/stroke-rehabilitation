@@ -10,7 +10,7 @@ import { FilesetResolver, HandLandmarker, type HandLandmarkerResult } from '@med
 import { DEFAULT_TRACKING_CONFIG, type TrackingConfig } from '@/config/tracking'
 import type { HandFrame, Handedness, Landmark, TrackingMode } from '@/types/landmarks'
 import { FrameStats } from '@/utils/frameStats'
-import { demoLandmarks, isDemoMode } from '@/dev/demoHand'
+import { demoHandedness, demoLandmarks, isDemoMode } from '@/dev/demoHand'
 import { t } from '@/i18n'
 
 export interface HandLandmarksOptions {
@@ -165,7 +165,7 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
         const t = performance.now()
         emit({
           landmarks: demoLandmarks((t - t0) / 1000, 1280, 720),
-          handedness: 'Right',
+          handedness: demoHandedness(),
           width: 1280,
           height: 720,
           timestamp: t,

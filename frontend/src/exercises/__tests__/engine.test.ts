@@ -201,8 +201,8 @@ describe('додаткові умови вправ', () => {
 
 describe('калібрування', () => {
   it('скорочене калібрування — вихідне положення і рухи обраних вправ', () => {
-    // full — steps for the app exercises (touches and flexion only for exercises without a game)
-    expect(calibrationSteps('full').map((s) => s.id)).toEqual(['rest', 'openClose', 'pinch'])
+    // full — steps for the app exercises (touches only for opposition, which has no game)
+    expect(calibrationSteps('full').map((s) => s.id)).toEqual(['rest', 'openClose', 'pinch', 'flex1', 'flex2', 'flex3', 'flex4', 'flex5'])
     expect(CALIBRATION_STEPS).toHaveLength(11)
     expect(calibrationSteps('short', ['keypad']).map((s) => s.id)).toEqual(['rest'])
     expect(calibrationSteps('short', ['pinch']).map((s) => s.id)).toEqual(['rest', 'pinch'])
@@ -234,5 +234,34 @@ describe('калібрування', () => {
     expect(merged.d2!.xg).toBe(0.2)
     expect(merged.O!.xr).toBe(1)
     expect(merged.O!.xg).toBeCloseTo(1.5, 12)
+  })
+})
+
+describe('piano key layout', () => {
+  const frameOf = (mirror: boolean, handedness: 'Left' | 'Right'): HandFrame => ({
+    landmarks: syntheticHand({ W, H, size: 110, mirror }),
+    handedness,
+    width: W,
+    height: H,
+    timestamp: 1000,
+    source: 'local',
+  })
+  const feedback = (f: HandFrame) =>
+    new ExerciseEngine(EXERCISES.isolatedFinger, {}, { settings: DEFAULT_EXERCISE_SETTINGS, startLevel: 1, target: 2 }).process(f)
+      .feedback
+
+  it('reports the screen side of the thumb and the detected hand', () => {
+    const a = feedback(frameOf(false, 'Right'))
+    const b = feedback(frameOf(true, 'Left'))
+    expect(a.handedness).toBe('Right')
+    expect(b.handedness).toBe('Left')
+    // a mirror image of the hand puts the thumb on the other side of the screen
+    expect(a.thumbSide).not.toBeNull()
+    expect(b.thumbSide).toBe(a.thumbSide === 'left' ? 'right' : 'left')
+  })
+
+  it('no hand — no side', () => {
+    const f = { ...frameOf(false, 'Right'), landmarks: null, handedness: null }
+    expect(feedback(f).thumbSide).toBeNull()
   })
 })

@@ -157,7 +157,8 @@ const en: Messages = {
     isolatedFinger: {
       title: 'Isolated finger movements',
       gameTitle: 'Piano',
-      instruction: 'Bend only the glowing finger to press a key. Keep the other fingers still.',
+      instruction:
+        'Bend only the finger of the glowing key to press it — its note will sound. Keep the other fingers still. Choose a melody: the next notes are shown at the top.',
     },
   },
   hints: {
@@ -315,6 +316,29 @@ const en: Messages = {
       balloon: 'Game “Hot-Air Balloon”: opening and closing the hand',
       keypad: 'Game “Code Lock”: pointing with a straight finger',
       garden: 'Game “Garden”: pinch grip',
+      piano: 'Game “Piano”: isolated finger movements',
+    },
+    piano: {
+      hint: 'Bend only the finger of the glowing key',
+      hold: 'Good! Hold the key for a moment',
+      good: 'Correct! Next note',
+      keepStill: 'Keep the other fingers still',
+      retry: 'Once more: the same key',
+      bravo: 'Bravo! Melody played — it starts again',
+      freePlay: 'Free play: press the glowing key',
+      melodyLabel: 'Melody:',
+      free: 'Free play',
+      listen: 'Listen',
+      rightHand: 'Right hand',
+      leftHand: 'Left hand',
+      notes: { c: 'C', d: 'D', e: 'E', f: 'F', g: 'G' },
+      melodies: {
+        odeToJoy: 'Ode to Joy',
+        maryLamb: 'Mary Had a Little Lamb',
+        frereJacques: 'Frère Jacques',
+        jingleBells: 'Jingle Bells',
+        haenschenKlein: 'Little Hans (Hänschen klein)',
+      },
     },
     garden: {
       start: 'Pinch your fingers over the bag to pick up a seed',

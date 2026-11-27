@@ -212,8 +212,8 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
 }
 
 /**
- * Exercises available in the app (with games). "Thumb opposition" (opposition) and
- * "Isolated finger movements" (isolatedFinger) remain in the model description and engine tests, but there are no games for them now.
+ * Exercises available in the app (with games). "Thumb opposition" (opposition) remains in the model description
+ * and engine tests, but there is no game for it now.
  */
 export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.pinch,
@@ -221,6 +221,7 @@ export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.openClose,
   EXERCISES.arkanoid,
   EXERCISES.arkade2,
+  EXERCISES.isolatedFinger,
 ]
 
 /** Control metrics of the exercise (for all possible fingers) */
@@ -230,7 +231,7 @@ export function exerciseMetrics(def: ExerciseDefinition): ControlMetric[] {
 
 /** Default settings until the specialist changes them (or the backend is unavailable) */
 export const DEFAULT_EXERCISE_SETTINGS: ExerciseSettings = {
-  exercises: ['pinch', 'keypad', 'openClose', 'arkanoid', 'arkade2'],
+  exercises: ['pinch', 'keypad', 'openClose', 'arkanoid', 'arkade2', 'isolatedFinger'],
   repetitionsPerSeries: 10,
   levels: { ...DEFAULT_MODEL_CONFIG.levels },
   isolationMin: { ...DEFAULT_MODEL_CONFIG.isolationMin },

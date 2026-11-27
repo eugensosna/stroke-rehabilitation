@@ -27,10 +27,12 @@ const props = withDefaults(
     initialTarget?: Finger | null
     /** Play the standard success sound (the piano plays its own notes) */
     successSound?: boolean
+    /** Play the standard goal-reached sound (the piano plays the key's note instead) */
+    goalSound?: boolean
     /** No calibration yet — default ranges are used */
     defaultRanges?: boolean
   }>(),
-  { initialTarget: undefined, successSound: true, defaultRanges: false },
+  { initialTarget: undefined, successSound: true, goalSound: true, defaultRanges: false },
 )
 
 const router = useRouter()
@@ -48,7 +50,9 @@ const audio = useExerciseAudio()
 type Screen = 'intro' | 'playing' | 'result'
 const screen = ref<Screen>('intro')
 
-exercise.on('goalReached', () => audio.goal())
+exercise.on('goalReached', () => {
+  if (props.goalSound) audio.goal()
+})
 exercise.on('success', () => {
   if (props.successSound) audio.success()
 })
@@ -178,6 +182,8 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           class="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-white/95 p-6 text-center dark:bg-gray-900/95"
         >
           <p class="max-w-2xl text-2xl leading-snug text-gray-900 dark:text-white">{{ definition.instruction }}</p>
+          <!-- exercise-specific options before the start (e.g. the piano melody) -->
+          <slot name="intro" :audio="audio" />
           <p v-if="exercise.target.value" class="text-2xl text-gray-800 dark:text-gray-200">
             {{ $t('exercise.finger') }}: <b>{{ FINGER_NAMES[exercise.target.value] }}</b>
           </p>

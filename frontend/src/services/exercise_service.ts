@@ -36,8 +36,8 @@ export const ExerciseService = {
         throw unexpectedResponse('/exercise-settings/my', response.data)
       }
       const s = (response.data ?? {}) as Partial<ExerciseSettings>
-      // exercises without a game are replaced: opposition → "Code Lock", isolated movements (piano) → "Arkanoid"
-      const replaced: Partial<Record<ExerciseId, ExerciseId>> = { opposition: 'keypad', isolatedFinger: 'arkanoid' }
+      // exercises without a game are replaced: opposition → "Code Lock"
+      const replaced: Partial<Record<ExerciseId, ExerciseId>> = { opposition: 'keypad' }
       if (s.exercises) s.exercises = [...new Set(s.exercises.map((e) => replaced[e] ?? e))]
       return {
         ...DEFAULT_EXERCISE_SETTINGS,

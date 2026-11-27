@@ -36,6 +36,7 @@ Browser. Die App misst jede Wiederholung und liefert Kennzahlen, mit denen eine 
 | Zahlenschloss | Zeigen mit gestrecktem Finger | Position der Fingerspitze, Drücken durch Halten auf einer Ziffer |
 | Heißluftballon | Öffnen und Schließen der Hand | Öffnungsgrad der Hand |
 | Arkanoid / Arkanoid mit Boni | Handbewegung nach links und rechts | Position der Handfläche |
+| Klavier | Isolierte Fingerbewegungen | nur den Finger der leuchtenden Taste beugen; jede Taste spielt ihre Note, einfache gemeinfreie Melodien (Ode an die Freude, Bruder Jakob, Hänschen klein …) zeigen die nächste Taste |
 
 | Kalibrierung | Garten | Ergebnis der Serie |
 | --- | --- | --- |

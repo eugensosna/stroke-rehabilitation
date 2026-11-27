@@ -162,7 +162,8 @@ const de = {
     isolatedFinger: {
       title: 'Isolierte Fingerbewegungen',
       gameTitle: 'Klavier',
-      instruction: 'Beugen Sie nur den leuchtenden Finger, um eine Taste zu drücken. Halten Sie die anderen Finger still.',
+      instruction:
+        'Beugen Sie nur den Finger der leuchtenden Taste, um sie zu drücken — die Note erklingt. Halten Sie die anderen Finger still. Wählen Sie eine Melodie: Die nächsten Noten werden oben angezeigt.',
     },
   },
   hints: {
@@ -331,6 +332,29 @@ const de = {
       balloon: 'Spiel „Heißluftballon“: Öffnen und Schließen der Hand',
       keypad: 'Spiel „Zahlenschloss“: Zeigen mit gestrecktem Finger',
       garden: 'Spiel „Garten“: Pinzettengriff',
+      piano: 'Spiel „Klavier“: isolierte Fingerbewegungen',
+    },
+    piano: {
+      hint: 'Beugen Sie nur den Finger der leuchtenden Taste',
+      hold: 'Gut! Taste kurz halten',
+      good: 'Richtig! Nächste Note',
+      keepStill: 'Halten Sie die anderen Finger still',
+      retry: 'Noch einmal: dieselbe Taste',
+      bravo: 'Bravo! Melodie gespielt — sie beginnt von vorn',
+      freePlay: 'Freies Spiel: Drücken Sie die leuchtende Taste',
+      melodyLabel: 'Melodie:',
+      free: 'Freies Spiel',
+      listen: 'Anhören',
+      rightHand: 'Rechte Hand',
+      leftHand: 'Linke Hand',
+      notes: { c: 'C', d: 'D', e: 'E', f: 'F', g: 'G' },
+      melodies: {
+        odeToJoy: 'Ode an die Freude',
+        maryLamb: 'Mary Had a Little Lamb',
+        frereJacques: 'Bruder Jakob',
+        jingleBells: 'Jingle Bells',
+        haenschenKlein: 'Hänschen klein',
+      },
     },
     garden: {
       start: 'Führen Sie die Finger über dem Beutel zusammen, um ein Samenkorn zu nehmen',

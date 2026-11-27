@@ -11,7 +11,7 @@ import { HandFilter } from '@/model/handFilter'
 import { isolationIndex, movedFingers } from '@/model/isolation'
 import { computeFrameMetrics, type FrameMetrics } from '@/model/metrics'
 import { amplitude, mean } from '@/model/temporal'
-import type { HandFrame, TrackingMode } from '@/types/landmarks'
+import type { HandFrame, Handedness, TrackingMode } from '@/types/landmarks'
 import type { CalibrationRanges, ControlMetric, ExerciseSettings } from '@/types/exercise'
 import { metricValue, type ExerciseDefinition } from './definitions'
 import { pointingFinger } from './pointer'
@@ -80,6 +80,14 @@ export interface EngineFeedback {
   wrongFinger: Finger | null
   /** Isolated movements: fingers that moved together with the target one */
   movedFingers: Finger[]
+  /** The patient's hand in the frame (left/right); null — no hand */
+  handedness?: Handedness | null
+  /**
+   * Side of the screen (mirroring applied) where the thumb is, from the knuckles of the index and little
+   * fingers; null — no hand or the hand is edge-on. Does not depend on whether the palm or the back of the
+   * hand faces the camera.
+   */
+  thumbSide?: 'left' | 'right' | null
   /** Pointing exercise: the pointing finger; null — no straight finger */
   pointer?: PointerFeedback | null
   /**
@@ -275,6 +283,8 @@ export class ExerciseEngine {
       handPos: P ? this.handPos(P, frame.width, frame.height) : null,
       wrongFinger: null,
       movedFingers: [],
+      handedness: P ? frame.handedness : null,
+      thumbSide: P ? this.thumbSide(P) : null,
     }
 
     let x: number | undefined
@@ -445,6 +455,21 @@ export class ExerciseEngine {
   private screenPoints(P: Vec3[], W: number, H: number): { x: number; y: number }[] {
     const mirrored = this.options.mirrored !== false
     return P.map((p) => ({ x: mirrored ? 1 - p.x / W : p.x / W, y: p.y / H }))
+  }
+
+  private thumbSide(P: Vec3[]): 'left' | 'right' | null {
+    // index MCP (5) is on the thumb side of the palm, little MCP (17) on the opposite side
+    const dx = P[5].x - P[17].x
+    // nearly edge-on: the side cannot be told reliably
+    if (Math.abs(dx) < 0.25 * this.scaleOf(P)) return null
+    const thumbOnRightInFrame = dx > 0
+    const mirrored = this.options.mirrored !== false
+    return thumbOnRightInFrame !== mirrored ? 'right' : 'left'
+  }
+
+  /** Hand scale s = ‖P9 − P0‖ in the image plane (isotropic pixels) */
+  private scaleOf(P: Vec3[]): number {
+    return Math.hypot(P[9].x - P[0].x, P[9].y - P[0].y)
   }
 
   private handPos(P: Vec3[], W: number, H: number): { x: number; y: number } {

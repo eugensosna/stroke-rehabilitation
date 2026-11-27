@@ -2,8 +2,9 @@
  * Demo frame source (dev only, `?demo=1` parameter): a synthetic hand performs the movement
  * required by the current calibration step or exercise. For UI development and checking
  * the full scenario without a webcam. Not used in the production build.
+ * `&hand=left` turns the synthetic hand into a left hand.
  */
-import type { Landmark } from '@/types/landmarks'
+import type { Handedness, Landmark } from '@/types/landmarks'
 import { syntheticHand, type SyntheticHandParams } from './syntheticHand'
 
 export interface DemoIntent {
@@ -17,6 +18,11 @@ const intent: DemoIntent = { kind: 'rest' }
 export function isDemoMode(): boolean {
   if (!import.meta.env.DEV) return false
   return new URLSearchParams(window.location.search).get('demo') === '1'
+}
+
+/** Hand of the synthetic patient: `?hand=left` — left, otherwise right */
+export function demoHandedness(): Handedness {
+  return new URLSearchParams(window.location.search).get('hand') === 'left' ? 'Left' : 'Right'
 }
 
 export function setDemoIntent(next: DemoIntent): void {
@@ -42,6 +48,8 @@ export function demoLandmarks(t: number, W: number, H: number): Landmark[] {
     cx: 0.5 + 0.18 * Math.sin(t * 0.5),
     cy: 0.78,
     noise: 0.5,
+    // a left hand is the mirror image of a right one in the (unmirrored) camera frame
+    mirror: demoHandedness() === 'Left',
   }
   switch (intent.kind) {
     case 'open': {
