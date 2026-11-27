@@ -4,7 +4,7 @@ import type { SaveStatus } from '@/types/game'
 interface Props {
   status: SaveStatus | null
   isAuthenticated: boolean
-  /** Куди повернутися після входу */
+  /** Where to return after signing in */
   redirectPath: string
 }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Банер згоди на cookies: з'являється, доки користувач не ухвалив рішення.
-// «Прийняти» і «Відхилити» однаково помітні (без «темних патернів»), необов'язкові категорії вимкнені.
+// Cookie consent banner: shown until the user has made a decision.
+// "Accept" and "Reject" are equally prominent (no dark patterns), optional categories are off.
 import { useConsent } from '@/services/consent'
 import CookiePreferencesModal from './CookiePreferencesModal.vue'
 

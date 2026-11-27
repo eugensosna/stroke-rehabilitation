@@ -65,7 +65,7 @@ describe('ізотропні координати', () => {
   it('однакове зміщення в пікселях по x і y дає однакову відстань при W ≠ H', () => {
     const W = 1280
     const H = 720
-    const shift = 64 // пікс.
+    const shift = 64 // px
     const [a, bx, by] = toIsotropic(
       [v(0.5, 0.5), v(0.5 + shift / W, 0.5), v(0.5, 0.5 + shift / H)],
       W,
@@ -119,7 +119,7 @@ describe('відстані та розкриття', () => {
     const W = 640
     const H = 480
     const flat = computeFrameMetrics(toIsotropic(syntheticHand({ W, H }), W, H))!
-    // поворот навколо вертикальної осі на 80°: x стискається, z зростає
+    // rotation around the vertical axis by 80°: x shrinks, z grows
     const P = handGeometry().map((p) => {
       const a = (80 * Math.PI) / 180
       return { x: p.x * Math.cos(a) * 100 + 320, y: p.y * 100 + 360, z: p.x * Math.sin(a) * 100 }

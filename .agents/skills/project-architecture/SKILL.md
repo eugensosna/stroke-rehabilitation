@@ -85,5 +85,6 @@ src/components/          ui/ primitives, layout/, icons/, forms/, charts/
 
 ## Language note
 
-Some source comments and UI strings are in **Ukrainian**. Preserve existing comment
-languages; match the surrounding file's style when adding comments.
+Code comments, log messages and API docs (Swagger summaries) are in **English**.
+User-facing texts are localised: German is the default and fallback language, English and Ukrainian are also
+supported (frontend `src/i18n/locales/*.ts`, backend `src/main/resources/messages*.properties`).

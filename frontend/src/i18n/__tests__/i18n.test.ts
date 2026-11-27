@@ -1,17 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, setLocale, SUPPORTED_LOCALES, t } from '@/i18n'
-import uk from '@/i18n/locales/uk'
-import en from '@/i18n/locales/en'
 import de from '@/i18n/locales/de'
+import en from '@/i18n/locales/en'
+import uk from '@/i18n/locales/uk'
 
-/** Усі шляхи до листків словника: 'a.b.c' */
+/** All paths to dictionary leaves: 'a.b.c' */
 function leafKeys(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
     v !== null && typeof v === 'object' ? leafKeys(v, `${prefix}${k}.`) : [`${prefix}${k}`],
   )
 }
 
-/** Значення для всіх іменованих параметрів, які трапляються в повідомленнях */
+/** Values for all named parameters that occur in the messages */
 const PARAMS = Object.fromEntries(
   ['n', 'x', 'y', 'h', 'm', 'date', 'v', 'link', 'health', 'version', 'steps', 'title', 's', 'total', 'successes',
     'attempts', 'level', 'time', 'pct', 'max', 'min', 'name', 'label', 'days', 'sessions', 'avg', 'months', 'speed',
@@ -22,21 +22,21 @@ afterEach(() => setLocale('uk'))
 
 describe('i18n', () => {
   it('усі мови мають однаковий набір ключів', () => {
-    const ukKeys = leafKeys(uk).sort()
-    expect(leafKeys(en).sort()).toEqual(ukKeys)
-    expect(leafKeys(de).sort()).toEqual(ukKeys)
+    const deKeys = leafKeys(de).sort()
+    expect(leafKeys(en).sort()).toEqual(deKeys)
+    expect(leafKeys(uk).sort()).toEqual(deKeys)
   })
 
   it.each(SUPPORTED_LOCALES)('повідомлення %s компілюються і підставляють параметри', (locale) => {
     setLocale(locale)
     const warn = vi.spyOn(console, 'warn')
     const error = vi.spyOn(console, 'error')
-    for (const key of leafKeys(uk)) {
+    for (const key of leafKeys(de)) {
       const text = t(key, PARAMS, 2)
       expect(text, key).not.toBe(key)
       expect(text, key).not.toMatch(/[{}]/)
     }
-    // синтаксичні помилки повідомлень vue-i18n повідомляє через console
+    // vue-i18n reports message syntax errors via console
     expect(warn).not.toHaveBeenCalled()
     expect(error).not.toHaveBeenCalled()
     warn.mockRestore()

@@ -5,15 +5,15 @@ import { H, W } from './config'
 
 const MODE_ORDER: CameraMode[] = ['off', 'canvas-bg', 'float']
 
-// Режим показу камери: вимкнено / напівпрозорий фон поля / плаваюче вікно
+// Camera display mode: off / semi-transparent field background / floating window
 export function useCameraMode(
   videoRef: Ref<HTMLVideoElement | null>,
   webcam: ReturnType<typeof useWebcamStream>,
-  /** true — потік ще потрібен іншим (керування рукою), не зупиняти його */
+  /** true — the stream is still needed elsewhere (hand control), do not stop it */
   keepStream: () => boolean,
 ) {
   const mode = ref<CameraMode>('off')
-  const opacity = ref(0.3) // прозорість фону канваса
+  const opacity = ref(0.3) // canvas background opacity
 
   async function setMode(next: CameraMode) {
     if (next !== 'off' && !webcam.stream.value) {
@@ -31,7 +31,7 @@ export function useCameraMode(
     await setMode(MODE_ORDER[(MODE_ORDER.indexOf(mode.value) + 1) % MODE_ORDER.length])
   }
 
-  /** Шар фону для канваса: cover-масштабування відео */
+  /** Canvas background layer: cover-scaled video */
   function drawBackground(c: CanvasRenderingContext2D) {
     if (mode.value !== 'canvas-bg') return
     const v = videoRef.value
@@ -43,7 +43,7 @@ export function useCameraMode(
     const dh = vh * scale
     c.save()
     c.globalAlpha = opacity.value
-    // дзеркально, як плаваюче вікно; x зап'ястка теж дзеркалиться (wristPoint) — маркер руки збігається з відео
+    // mirrored like the floating window; the wrist x is mirrored too (wristPoint) — the hand marker matches the video
     c.translate(W, 0)
     c.scale(-1, 1)
     c.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh)

@@ -18,7 +18,7 @@ import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
-/** Права суб'єкта даних (DSAR) для поточного користувача: стан згоди, експорт, запит на видалення. */
+/** Data subject rights (DSAR) for the current user: consent status, export, deletion request. */
 @Service
 @RequiredArgsConstructor
 public class PrivacyService {
@@ -34,7 +34,7 @@ public class PrivacyService {
 		return toStatus(user(email));
 	}
 
-	/** Повторна згода з поточною версією Політики (після її оновлення) */
+	/** Renewed consent to the current Policy version (after it was updated) */
 	@Transactional
 	public PrivacyStatusResponse acceptPolicy(String email) {
 		User user = user(email);
@@ -54,8 +54,8 @@ public class PrivacyService {
 	}
 
 	/**
-	 * Запит на видалення. За пільгового строку 0 акаунт видаляється одразу (повертає null), інакше — позначається
-	 * і видаляється плановим завданням {@link RetentionService}.
+	 * Deletion request. With a grace period of 0 the account is deleted immediately (returns null), otherwise it is marked
+	 * and deleted by the scheduled job {@link RetentionService}.
 	 */
 	@Transactional
 	public PrivacyStatusResponse requestDeletion(String email, DeletionRequest request) {

@@ -33,7 +33,7 @@ context.
   before creating new ones.
 - Shared types go in `src/types/`; keep physics/game state in composables
   (reactive classes), not in Pinia stores.
-- Preserve Ukrainian comments/strings where present; match each file's style.
+- Write comments in English; put UI strings into the i18n dictionaries (de/en/uk), never hard-code them.
 - No new `console.log` in production code paths.
 
 ## Verification (never skip)

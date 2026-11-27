@@ -3,7 +3,7 @@ import type { Directive } from 'vue'
 type OutsideHandler = (event: MouseEvent) => void
 type ClickOutsideElement = HTMLElement & { clickOutsideEvent?: (event: MouseEvent) => void }
 
-/** v-click-outside: викликає обробник, коли клацнули поза елементом */
+/** v-click-outside: calls the handler when a click happens outside the element */
 const clickOutside: Directive<ClickOutsideElement, OutsideHandler> = {
   created(el, binding) {
     el.clickOutsideEvent = (event: MouseEvent) => {

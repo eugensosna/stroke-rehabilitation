@@ -1,18 +1,18 @@
 /**
- * Миттєві кінематичні показники (підрозділ «Кінематичні показники руху кисті»).
- * Кути — у радіанах; у градуси переводяться лише для звітів (`toDegrees`).
+ * Instantaneous kinematic metrics (section "Kinematic metrics of hand movement").
+ * Angles are in radians; they are converted to degrees only for reports (`toDegrees`).
  */
 import { FINGERS, OPPOSED_FINGERS, type Finger, type OpposedFinger } from './config'
 import { dist, dist2d, dot, mcpIndex, norm, sub, tipIndex, WRIST, type Vec3 } from './coords'
 import { handScale } from './scale'
 
-/** Радіани → градуси (лише для звітів) */
+/** Radians → degrees (for reports only) */
 export const toDegrees = (rad: number): number => (rad * 180) / Math.PI
 
 /**
- * Кут згинання суглоба φ(a, b, c) = π − arccos(((P_a − P_b)·(P_c − P_b)) / (‖P_a − P_b‖·‖P_c − P_b‖))
- * (формула кута згинання). Аргумент arccos обмежується до [−1; 1].
- * Для вироджених векторів нульової довжини повертає 0 (суглоб вважається випрямленим).
+ * Joint flexion angle φ(a, b, c) = π − arccos(((P_a − P_b)·(P_c − P_b)) / (‖P_a − P_b‖·‖P_c − P_b‖))
+ * (flexion angle formula). The arccos argument is clamped to [−1; 1].
+ * For degenerate zero-length vectors it returns 0 (the joint is considered straight).
  */
 export function jointAngle(Pa: Vec3, Pb: Vec3, Pc: Vec3, eps = 1e-9): number {
   const u = sub(Pa, Pb)
@@ -25,9 +25,9 @@ export function jointAngle(Pa: Vec3, Pb: Vec3, Pc: Vec3, eps = 1e-9): number {
 }
 
 /**
- * Трійки точок для суглобів пальця (підрозділ «Кути згинання суглобів пальців»):
- * для k ≥ 2 — φ(0, 4k−3, 4k−2), φ(4k−3, 4k−2, 4k−1), φ(4k−2, 4k−1, 4k);
- * для великого пальця — φ(1, 2, 3), φ(2, 3, 4).
+ * Point triples for the finger joints (section "Flexion angles of finger joints"):
+ * for k ≥ 2 — φ(0, 4k−3, 4k−2), φ(4k−3, 4k−2, 4k−1), φ(4k−2, 4k−1, 4k);
+ * for the thumb — φ(1, 2, 3), φ(2, 3, 4).
  */
 export function jointTriples(k: Finger): [number, number, number][] {
   if (k === 1) {
@@ -44,58 +44,58 @@ export function jointTriples(k: Finger): [number, number, number][] {
   ]
 }
 
-/** Кути всіх суглобів k-го пальця, рад */
+/** Angles of all joints of the k-th finger, rad */
 export function fingerJointAngles(P: readonly Vec3[], k: Finger, eps?: number): number[] {
   return jointTriples(k).map(([a, b, c]) => jointAngle(P[a], P[b], P[c], eps))
 }
 
-/** Сумарне згинання пальця Φ_k = Σ_{j∈J_k} φ_j (формула сумарного згинання) */
+/** Total finger flexion Φ_k = Σ_{j∈J_k} φ_j (total flexion formula) */
 export function fingerFlexion(P: readonly Vec3[], k: Finger, eps?: number): number {
   return fingerJointAngles(P, k, eps).reduce((a, b) => a + b, 0)
 }
 
 /**
- * Нормована відстань між кінчиком великого пальця і кінчиком k-го пальця
- * d_k = ‖P4 − P4k‖ / s, k = 2..5 (формула відстані між кінчиками).
+ * Normalised distance between the thumb tip and the tip of the k-th finger
+ * d_k = ‖P4 − P4k‖ / s, k = 2..5 (tip distance formula).
  */
 export function tipDistance(P: readonly Vec3[], k: OpposedFinger, s: number): number {
   return dist(P[tipIndex(1)], P[tipIndex(k)]) / s
 }
 
-/** Ступінь розкриття кисті O = (1/5)·Σ_{k=1..5} ‖P4k − P0‖ / s (формула ступеня розкриття) */
+/** Hand openness O = (1/5)·Σ_{k=1..5} ‖P4k − P0‖ / s (openness formula) */
 export function openness(P: readonly Vec3[], s: number): number {
   return FINGERS.reduce((acc, k) => acc + dist(P[tipIndex(k)], P[WRIST]), 0) / (5 * s)
 }
 
 /**
- * Відношення ширини долоні в площині зображення ‖P5 − P17‖_xy до s.
- * Мале значення означає, що кисть повернуто ребром до камери (підказка пацієнтові).
+ * Ratio of the palm width in the image plane ‖P5 − P17‖_xy to s.
+ * A small value means the hand is turned edge-on to the camera (hint for the patient).
  */
 export function palmWidthRatio(P: readonly Vec3[], s: number): number {
   return dist2d(P[mcpIndex(2)], P[mcpIndex(5)]) / s
 }
 
-/** Миттєві показники одного кадру */
+/** Instantaneous metrics of one frame */
 export interface FrameMetrics {
-  /** s — масштабний множник кисті (ізотропні пікселі) */
+  /** s — hand scale factor (isotropic pixels) */
   s: number
-  /** Кути суглобів кожного пальця, рад */
+  /** Joint angles of each finger, rad */
   joints: Record<Finger, number[]>
-  /** Φ_k — сумарне згинання пальців, рад */
+  /** Φ_k — total finger flexion, rad */
   Phi: Record<Finger, number>
-  /** Φ̄ = (1/5)·ΣΦ_k, рад */
+  /** Φ̄ = (1/5)·ΣΦ_k, rad */
   PhiMean: number
-  /** d_k, k = 2..5, частки s */
+  /** d_k, k = 2..5, fractions of s */
   d: Record<OpposedFinger, number>
-  /** O — ступінь розкриття кисті, частки s */
+  /** O — hand openness, fractions of s */
   O: number
-  /** Ширина долоні в площині зображення / s */
+  /** Palm width in the image plane / s */
   palmWidthRatio: number
 }
 
 /**
- * Усі миттєві показники кадру за ізотропними (відфільтрованими) координатами.
- * @returns null, якщо масштабний множник вироджений (s ≈ 0)
+ * All instantaneous metrics of a frame from isotropic (filtered) coordinates.
+ * @returns null if the scale factor is degenerate (s ≈ 0)
  */
 export function computeFrameMetrics(P: readonly Vec3[], eps = 1e-9): FrameMetrics | null {
   const s = handScale(P)

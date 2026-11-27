@@ -25,14 +25,14 @@ class MessagesTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = { "messages_en.properties", "messages_de.properties" })
+	@ValueSource(strings = { "messages_en.properties", "messages_uk.properties" })
 	void allLanguagesHaveSameKeys(final String bundle) throws IOException {
 		assertThat(load(bundle).stringPropertyNames()).isEqualTo(load("messages.properties").stringPropertyNames());
 	}
 
 	@Test
-	void supportedLocale_matchesByLanguage_elseUkrainian() {
-		assertThat(Messages.supported(Locale.forLanguageTag("de-AT"))).isEqualTo(Locale.GERMAN);
+	void supportedLocale_matchesByLanguage_elseGerman() {
+		assertThat(Messages.supported(Locale.forLanguageTag("uk-UA"))).isEqualTo(Locale.forLanguageTag("uk"));
 		assertThat(Messages.supported(Locale.US)).isEqualTo(Locale.ENGLISH);
 		assertThat(Messages.supported(Locale.FRENCH)).isEqualTo(Messages.DEFAULT_LOCALE);
 		assertThat(Messages.supported(null)).isEqualTo(Messages.DEFAULT_LOCALE);
@@ -43,14 +43,14 @@ class MessagesTest {
 		assertThat(Messages.get(Locale.forLanguageTag("uk"), "rank.title.1")).isEqualTo("Новачок");
 		assertThat(Messages.get(Locale.ENGLISH, "rank.title.1")).isEqualTo("Newcomer");
 		assertThat(Messages.get(Locale.GERMAN, "rank.title.1")).isEqualTo("Neuling");
-		// невідома мова — українська, а не мова ОС
-		assertThat(Messages.get(Locale.JAPANESE, "error.privacy.wrongPassword")).isEqualTo("Невірний пароль");
-		// апостроф (’) і аргументи MessageFormat
+		// unknown language — German (the default), not the OS language
+		assertThat(Messages.get(Locale.JAPANESE, "error.privacy.wrongPassword")).isEqualTo("Falsches Passwort");
+		// apostrophe (’) and MessageFormat arguments
 		assertThat(Messages.get(Locale.forLanguageTag("uk"), "payload.fieldRequired", "ranges"))
 				.isEqualTo("Поле ranges обов’язкове");
 		assertThat(Messages.get(Locale.GERMAN, "payload.fieldRange", "attempts", "0", "100000"))
 				.isEqualTo("Das Feld attempts liegt außerhalb des Bereichs [0; 100000]");
-		// невідомий код повертається як є
+		// an unknown code is returned as is
 		assertThat(Messages.get(Locale.ENGLISH, "no.such.code")).isEqualTo("no.such.code");
 	}
 

@@ -1,6 +1,6 @@
 /**
- * Агрегування серії (підрозділ «Показники сеансу для фахівця», табл. 2.2 роботи).
- * Звіт містить лише числові показники — без координат ключових точок і зображень.
+ * Series aggregation (section "Session metrics for the specialist", table 2.2 of the thesis).
+ * The report contains only numerical metrics — no landmark coordinates or images.
  */
 import { FINGERS, type Finger } from '@/model/config'
 import { isolationIndex } from '@/model/isolation'
@@ -16,16 +16,16 @@ export interface SeriesReportInput {
   calibration: CalibrationRanges
   startLevel: number
   endLevel: number
-  /** Початок серії (дата для звіту) */
+  /** Series start (date for the report) */
   startedAt: Date
-  /** Часова мітка першого кадру серії, с — від неї відлічуються моменти повторень */
+  /** Timestamp of the first frame of the series, s — repetition times are counted from it */
   seriesStartT: number
   frameStats: FrameStatsSummary
-  /** ε для ΔΦ_k у формулі ізольованості */
+  /** ε for ΔΦ_k in the isolation formula */
   isolationEps?: number
 }
 
-/** Значення показника в одиницях звіту: кути — градуси, відстані — частки s */
+/** Metric value in report units: angles — degrees, distances — fractions of s */
 export function toReportUnits(metric: ControlMetric, value: number): number {
   return metricInfo(metric).kind === 'flexion' ? toDegrees(value) : value
 }
@@ -33,7 +33,7 @@ export function toReportUnits(metric: ControlMetric, value: number): number {
 const round = (v: number | null, digits = 4): number | null =>
   v === null || !Number.isFinite(v) ? null : Math.round(v * 10 ** digits) / 10 ** digits
 
-/** I_k повторення за розмахами ΔΦ_j */
+/** I_k of a repetition from the ranges ΔΦ_j */
 export function repetitionIsolation(rep: EngineRepetition, eps = 1e-6): number | null {
   if (!rep.Phi || !rep.target) return null
   const delta = {} as Record<Finger, number>
@@ -42,8 +42,8 @@ export function repetitionIsolation(rep: EngineRepetition, eps = 1e-6): number |
 }
 
 /**
- * Інтервали T_m між моментами досягнення цілі сусідніх повторень.
- * Інтервали з паузою, а також з невдалою спробою між ними, виключаються.
+ * Intervals T_m between the goal-reaching moments of adjacent repetitions.
+ * Intervals with a pause, as well as with a failed attempt between them, are excluded.
  */
 export function seriesIntervals(reps: readonly EngineRepetition[]): number[] {
   const moments: { t: number; pausedBefore: boolean }[] = []
@@ -52,7 +52,7 @@ export function seriesIntervals(reps: readonly EngineRepetition[]): number[] {
     const prev = reps[i - 1]
     moments.push({ t: r.tm, pausedBefore: r.pausedBefore || !prev || prev.tm === null })
   })
-  // перший момент не має попереднього — його ознака не використовується
+  // the first moment has no predecessor — its flag is not used
   return repetitionIntervals(moments)
 }
 

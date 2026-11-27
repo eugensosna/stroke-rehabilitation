@@ -30,7 +30,7 @@ describe('типові діапазони (без калібрування)', ()
       expect(u(`Phi${k}`, relaxed)).toBeLessThan(thetaR)
       expect(u(`Phi${k}`, { flex: { [k]: 1 } })).toBe(1)
     }
-    // розкриття: кулак — 0, розкрита долоня — 1
+    // openness: fist — 0, open palm — 1
     expect(u('O', { flex: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1 } })).toBe(0)
     expect(u('O', { flex: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } })).toBe(1)
   })

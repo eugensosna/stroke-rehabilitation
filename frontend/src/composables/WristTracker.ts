@@ -6,7 +6,7 @@ export class WristTracker {
   private motionStart: Point2D | null = null;
   private lastPoint: Point2D | null = null;
 
-  // Масив для збереження всіх завершених рухів
+  // Array storing all completed movements
   private motionsHistory: MotionResult[] = [];
 
   private moveThreshold: number;
@@ -62,7 +62,7 @@ export class WristTracker {
           const durationMs = current.timestamp - this.motionStart.timestamp;
           const totalDistance = this.calculateDistance(this.motionStart, this.lastPoint);
 
-          // Захист від ділення на нуль, якщо тривалість 0 мс
+          // Guard against division by zero if the duration is 0 ms
           const speed = durationMs > 0 ? totalDistance / durationMs : 0;
 
           const motionResult: MotionResult = {
@@ -73,10 +73,10 @@ export class WristTracker {
             speed
           };
 
-          // Зберігаємо в історію
+          // Save to history
           this.motionsHistory.push(motionResult);
 
-          // Викликаємо колбек
+          // Call the callback
           this.onMotionComplete(motionResult);
         }
 
@@ -90,20 +90,20 @@ export class WristTracker {
   }
 
   // ==========================================
-  // АНАЛІТИЧНІ МЕТОДИ ДЛЯ РОЗРАХУНКУ
+  // ANALYTICS METHODS
   // ==========================================
 
-  /** Повертає всі збережені рухи */
+  /** Returns all stored movements */
   public getHistory(): MotionResult[] {
     return this.motionsHistory;
   }
 
-  /** Очистити історію рухів */
+  /** Clear the movement history */
   public clearHistory(): void {
     this.motionsHistory = [];
   }
 
-  /** Найдовший рух (за дистанцією) */
+  /** Longest movement (by distance) */
   public getLongestMotion(): MotionResult | null {
     if (this.motionsHistory.length === 0) return null;
     return this.motionsHistory.reduce((max, current) =>
@@ -111,7 +111,7 @@ export class WristTracker {
     );
   }
 
-  /** Найшвидший рух */
+  /** Fastest movement */
   public getFastestMotion(): MotionResult | null {
     if (this.motionsHistory.length === 0) return null;
     return this.motionsHistory.reduce((max, current) =>
@@ -119,14 +119,14 @@ export class WristTracker {
     );
   }
 
-  /** Середня довжина всіх рухів */
+  /** Average length of all movements */
   public getAverageDistance(): number {
     if (this.motionsHistory.length === 0) return 0;
     const sum = this.motionsHistory.reduce((acc, curr) => acc + curr.distance, 0);
     return sum / this.motionsHistory.length;
   }
 
-  /** Середня швидкість руху */
+  /** Average movement speed */
   public getAverageSpeed(): number {
     if (this.motionsHistory.length === 0) return 0;
     const sum = this.motionsHistory.reduce((acc, curr) => acc + curr.speed, 0);

@@ -11,28 +11,28 @@ import tools.jackson.databind.JsonNode;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /**
- * Перевірка тіл запитів вправ і калібрування (контракт — docs/api-exercise.md).
+ * Validation of exercise and calibration request bodies (contract — docs/api-exercise.md).
  *
- * Звіти зберігаються як JSON, тому перевіряються ключові поля та обсяг. Окремо гарантується, що на
- * сервер не потрапляють координати ключових точок чи зображення: запит з такими полями відхиляється.
+ * Reports are stored as JSON, so key fields and size are checked. It is also guaranteed that hand
+ * landmark coordinates or images never reach the server: a request with such fields is rejected.
  */
 public final class ExercisePayloads {
 
-	/** Ідентифікатори вправ клієнта */
+	/** Client exercise identifiers */
 	public static final Set<String> EXERCISE_IDS = Set.of("pinch", "opposition", "keypad", "openClose",
 			"isolatedFinger", "arkanoid", "arkade2");
 
-	/** Керуючі показники */
+	/** Control metrics */
 	public static final Set<String> CONTROL_METRICS = Set.of("d2", "d3", "d4", "d5", "O", "Phi1", "Phi2", "Phi3",
 			"Phi4", "Phi5", "Z", "X");
 
 	public static final Set<String> CALIBRATION_KINDS = Set.of("full", "short");
 
-	/** Поля, яких не може бути в жодному звіті (координати точок, кадри) */
+	/** Fields that may not appear in any report (landmark coordinates, frames) */
 	static final Set<String> FORBIDDEN_FIELDS = Set.of("landmarks", "keypoints", "image", "images", "frame",
 			"frames", "video");
 
-	/** Межі обсягу */
+	/** Size limits */
 	static final int MAX_REPETITIONS = 1000;
 	static final int MAX_DEPTH = 8;
 	static final int MAX_LEVEL = 100;
@@ -40,7 +40,7 @@ public final class ExercisePayloads {
 	private ExercisePayloads() {
 	}
 
-	/** Звіт серії: обов'язкові поля, узгодженість і відсутність координат */
+	/** Series report: required fields, consistency and absence of coordinates */
 	public static void validateSeries(final JsonNode body) {
 		requireObject(body, "payload.what.series");
 		requireAllowed(body, 0);
@@ -64,7 +64,7 @@ public final class ExercisePayloads {
 		}
 	}
 
-	/** Калібрування: тип і діапазони відомих показників */
+	/** Calibration: type and ranges of known metrics */
 	public static void validateCalibration(final JsonNode body) {
 		requireObject(body, "payload.what.calibration");
 		requireAllowed(body, 0);
@@ -88,7 +88,7 @@ public final class ExercisePayloads {
 		}
 	}
 
-	/** Дата створення калібрування (необов'язкова; без неї — час сервера) */
+	/** Calibration creation date (optional; without it — server time) */
 	public static OffsetDateTime optionalDate(final JsonNode body, final String field) {
 		final JsonNode v = body.get(field);
 		return v == null || v.isNull() ? null : parseDate(v, field);
@@ -140,7 +140,7 @@ public final class ExercisePayloads {
 		}
 	}
 
-	/** Рекурсивно: немає заборонених полів і надмірної вкладеності */
+	/** Recursively: no forbidden fields and no excessive nesting */
 	private static void requireAllowed(final JsonNode node, final int depth) {
 		if (depth > MAX_DEPTH) {
 			throw bad("payload.tooDeep");
@@ -159,7 +159,7 @@ public final class ExercisePayloads {
 		}
 	}
 
-	/** 400 з повідомленням мовою запиту (код із messages*.properties) */
+	/** 400 with a message in the request language (code from messages*.properties) */
 	private static ResponseStatusException bad(final String code, final Object... args) {
 		return new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get(code, args));
 	}

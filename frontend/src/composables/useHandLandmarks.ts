@@ -1,9 +1,9 @@
 /**
- * Джерело ключових точок кисті (задача 1).
+ * Source of hand landmarks (task 1).
  *
- * Розпізнавання виконується лише локально в браузері (MediaPipe Hand Landmarker, WASM).
- * Серверний (резервний) режим тимчасово вимкнено.
- * Моделі передається кадр без відображення; дзеркалиться лише зображення на екрані (CSS).
+ * Recognition runs only locally in the browser (MediaPipe Hand Landmarker, WASM).
+ * The server-side (fallback) mode is temporarily disabled.
+ * The model receives the unmirrored frame; only the on-screen image is mirrored (CSS).
  */
 import { getCurrentInstance, onUnmounted, readonly, ref, shallowRef, type Ref } from 'vue'
 import { FilesetResolver, HandLandmarker, type HandLandmarkerResult } from '@mediapipe/tasks-vision'
@@ -15,13 +15,13 @@ import { t } from '@/i18n'
 
 export interface HandLandmarksOptions {
   config?: Partial<TrackingConfig>
-  /** Запитати вебкамеру, якщо у <video> ще немає потоку (типово true) */
+  /** Request the webcam if the <video> has no stream yet (default true) */
   autoCamera?: boolean
 }
 
 type FrameListener = (frame: HandFrame) => void
 
-// Модель завантажується один раз і використовується всіма сторінками
+// The model is loaded once and shared by all pages
 let landmarkerPromise: Promise<HandLandmarker> | null = null
 
 function loadLandmarker(cfg: TrackingConfig): Promise<HandLandmarker> {
@@ -40,7 +40,7 @@ function loadLandmarker(cfg: TrackingConfig): Promise<HandLandmarker> {
       return await create(cfg.delegate)
     } catch (err) {
       if (cfg.delegate === 'CPU') throw err
-      console.warn('GPU-делегат недоступний, використовується CPU', err)
+      console.warn('GPU delegate unavailable, falling back to CPU', err)
       return create('CPU')
     }
   })().catch((err) => {
@@ -85,7 +85,7 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
   let lastVideoTime = -1
   let demoTimer: ReturnType<typeof setInterval> | null = null
 
-  /** Підписка на кожен оброблений кадр; повертає функцію відписки */
+  /** Subscribe to every processed frame; returns an unsubscribe function */
   function onFrame(cb: FrameListener): () => void {
     frameListeners.add(cb)
     return () => frameListeners.delete(cb)
@@ -132,14 +132,14 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     }
   }
 
-  // Цикл передавання кадрів (розділ 3, лістинг «Цикл передавання кадрів»):
-  // кадри подаються в циклі requestAnimationFrame; поки модель зайнята, кадр пропускається
+  // Frame submission loop (chapter 3, listing "Frame submission loop"):
+  // frames are submitted in a requestAnimationFrame loop; while the model is busy, the frame is skipped
   const pump = async () => {
     pumpId = requestAnimationFrame(pump)
     const video = videoRef.value
     if (isSending || !video) return
     if (video.readyState < 2) return
-    // той самий кадр відео вже оброблено (rAF частіший за камеру)
+    // the same video frame has already been processed (rAF is faster than the camera)
     if (video.currentTime === lastVideoTime) return
     lastVideoTime = video.currentTime
     const t = performance.now()
@@ -159,7 +159,7 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
   async function start(): Promise<boolean> {
     if (running.value) return true
     if (isDemoMode()) {
-      // dev: синтетична кисть замість вебкамери і моделі
+      // dev: synthetic hand instead of the webcam and the model
       const t0 = performance.now()
       demoTimer = setInterval(() => {
         const t = performance.now()

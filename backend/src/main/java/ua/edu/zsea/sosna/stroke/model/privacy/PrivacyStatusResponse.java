@@ -3,10 +3,10 @@ package ua.edu.zsea.sosna.stroke.model.privacy;
 import java.time.OffsetDateTime;
 
 /**
- * Стан згоди та запиту на видалення поточного користувача (GET /api/user/me/privacy).
+ * Consent and deletion request status of the current user (GET /api/user/me/privacy).
  *
- * @param consentUpToDate   користувач погодився з поточною версією Політики конфіденційності
- * @param deletionScheduledAt коли акаунт буде видалено (null — запиту немає)
+ * @param consentUpToDate   the user has accepted the current Privacy Policy version
+ * @param deletionScheduledAt when the account will be deleted (null — no request)
  */
 public record PrivacyStatusResponse(OffsetDateTime privacyAcceptedAt, String privacyPolicyVersion,
 		String currentPolicyVersion, boolean consentUpToDate, OffsetDateTime deletionRequestedAt,

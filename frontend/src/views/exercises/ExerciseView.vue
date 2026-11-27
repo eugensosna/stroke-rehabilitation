@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Сторінка вправи: завантажує налаштування і калібрування, показує оболонку з відповідною грою
+// Exercise page: loads the settings and calibration, shows the shell with the matching game
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
@@ -23,7 +23,7 @@ const ready = ref(false)
 const id = computed(() => route.params.id as ExerciseId)
 const definition = computed(() => EXERCISES[id.value])
 
-/** Пальці з достатнім діапазоном калібрування */
+/** Fingers with a sufficient calibration range */
 const availableFingers = computed<Finger[]>(() => {
   const def = definition.value
   const ranges = store.ranges
@@ -41,7 +41,7 @@ const available = computed(() => {
 })
 
 onMounted(async () => {
-  // лише вправи, для яких є гра
+  // only exercises that have a game
   if (!definition.value || !EXERCISE_LIST.includes(definition.value)) {
     void router.replace('/exercises')
     return

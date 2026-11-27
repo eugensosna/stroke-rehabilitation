@@ -22,7 +22,7 @@ const router = createRouter({
       path: '/exercises/:id',
       name: 'Exercise',
       component: () => import('../views/exercises/ExerciseView.vue'),
-      // калібрування не обов'язкове: без нього використовуються типові діапазони
+      // calibration is optional: without it default ranges are used
       meta: { titleKey: 'nav.exercise' },
     },
     {
@@ -48,7 +48,7 @@ const router = createRouter({
       },
     },
     {
-      // :id необов'язковий — старі посилання /profile/<id> ведуть на профіль поточного користувача
+      // :id is optional — old /profile/<id> links lead to the current user's profile
       path: '/profile/:id?',
       name: 'Profile',
       component: () => import('../views/Others/UserProfile.vue'),
@@ -188,21 +188,21 @@ export default router
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** Заголовок сторінки (демо-сторінки шаблону) */
+    /** Page title (template demo pages) */
     title?: string
-    /** Ключ перекладу заголовка сторінки */
+    /** Translation key of the page title */
     titleKey?: string
   }
 }
 
-/** Заголовок вкладки мовою інтерфейсу */
+/** Tab title in the UI language */
 function updateTitle(meta: RouteMeta) {
   const page = meta.titleKey ? t(meta.titleKey) : meta.title
   document.title = page ? `${page} | ${t('app.title')}` : t('app.title')
 }
 
 router.afterEach((to) => updateTitle(to.meta))
-// мову змінено — оновити заголовок поточної сторінки
+// the language changed — update the title of the current page
 watch(
   () => i18n.global.locale.value,
   () => updateTitle(router.currentRoute.value.meta),

@@ -1,9 +1,7 @@
-/**
- * Українська — основна мова інтерфейсу і джерело структури словника.
- * Синтаксис vue-i18n: {name} — підстановка, «a | b | c» — форми множини (1 / 2–4 / 5+),
- * символи { } @ $ | у звичайному тексті не використовувати.
- */
-const uk = {
+/** Ukrainian. Structure must match de.ts (checked by the Messages type); plurals: 1 / 2–4 / 5+. */
+import type { Messages } from './de'
+
+const uk: Messages = {
   app: {
     title: 'Реабілітація кисті',
   },
@@ -698,6 +696,3 @@ const uk = {
 }
 
 export default uk
-
-/** Структура словника: en і de мають містити ті самі ключі */
-export type Messages = typeof uk

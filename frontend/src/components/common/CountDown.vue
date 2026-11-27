@@ -54,7 +54,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
 
-/** Цифра таймера; remainingPercentage — частка, що лишилася від одиниці часу */
+/** Timer digit; remainingPercentage is the remaining fraction of the time unit */
 interface TimeDigit {
   value: string
   visible: boolean

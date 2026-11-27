@@ -1,5 +1,5 @@
-// Мокові дані профілю для mock-режиму (VITE_USE_MOCKS=true) і тестів. Формат — docs/api-profile.md.
-// Статистика будується з детермінованого набору сесій так само, як на бекенді (ProfileService).
+// Mock profile data for mock mode (VITE_USE_MOCKS=true) and tests. Format — docs/api-profile.md.
+// Statistics are built from a deterministic set of sessions in the same way as in the backend (ProfileService).
 import type { ProfileRank, StatsGame, StatsPeriod, UserProfile, UserStats } from '@/types/profile'
 
 export interface MockSession {
@@ -43,7 +43,7 @@ const GAMES: { gameId: string; kind: 'exercise' | 'arcade'; rate: number }[] = [
   { gameId: 'arkade', kind: 'arcade', rate: 0 },
 ]
 
-/** Генератор псевдовипадкових чисел із зерном (mulberry32) */
+/** Seeded pseudo-random number generator (mulberry32) */
 function rng(seed: number) {
   let a = seed
   return () => {
@@ -54,20 +54,20 @@ function rng(seed: number) {
   }
 }
 
-/** Сесії за останні `days` днів до `today` включно; частина днів — без занять */
+/** Sessions for the last `days` days up to and including `today`; some days have no training */
 export function mockSessions(today: Date, days = 120, seed = 42): MockSession[] {
   const r = rng(seed)
   const sessions: MockSession[] = []
   for (let back = days - 1; back >= 0; back--) {
     const date = addDays(today, -back)
-    // ймовірність занять зростає з часом: звичка формується
+    // the probability of training grows over time: a habit forms
     if (r() > 0.45 + 0.4 * (1 - back / days)) continue
     const count = 1 + Math.floor(r() * 3)
     for (let i = 0; i < count; i++) {
       const g = GAMES[Math.floor(r() * GAMES.length)]!
       const minutes = round1(4 + r() * 12)
       const attempts = g.kind === 'exercise' ? 15 + Math.floor(r() * 25) : 0
-      // успішність поступово зростає
+      // the success rate gradually increases
       const rate = Math.min(0.97, g.rate - 0.12 * (back / days) + (r() - 0.5) * 0.1)
       sessions.push({ gameId: g.gameId, kind: g.kind, date: isoDate(date), minutes, attempts, successes: Math.round(attempts * rate) })
     }
@@ -75,7 +75,7 @@ export function mockSessions(today: Date, days = 120, seed = 42): MockSession[] 
   return sessions
 }
 
-/** Агрегування сесій у відповідь GET /api/user/stats */
+/** Aggregation of sessions into the GET /api/user/stats response */
 export function aggregateStats(sessions: MockSession[], period: StatsPeriod, today: Date, timezone = 'UTC'): UserStats {
   const todayIso = isoDate(today)
   const dates = [...new Set(sessions.map((s) => s.date))].sort()
@@ -143,7 +143,7 @@ export function aggregateStats(sessions: MockSession[], period: StatsPeriod, tod
   }
 }
 
-/** [поточна, найдовша] серії днів поспіль; поточна жива до кінця наступного дня */
+/** [current, longest] streaks of consecutive days; the current one stays alive until the end of the next day */
 export function streaks(dates: Set<string>, today: Date): [number, number] {
   let longest = 0
   let run = 0
@@ -162,7 +162,7 @@ export function streaks(dates: Set<string>, today: Date): [number, number] {
   return [current, longest]
 }
 
-// ── дати в UTC, щоб результат не залежав від часового поясу машини
+// ── dates in UTC so that the result does not depend on the machine time zone
 export function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10)
 }

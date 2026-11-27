@@ -1,10 +1,10 @@
 import { onUnmounted, ref, watch } from 'vue'
 
-// Фонова музика: короткий аркадний цикл на басі + арпеджіо
+// Background music: a short arcade loop on bass + arpeggio
 const BASS = [110, 110, 146.8, 110, 130.8, 130.8, 98, 98]
 const ARP = [440, 554.4, 659.3, 880, 659.3, 554.4, 587.3, 740]
 
-// Web Audio API — генератор звуків і музики
+// Web Audio API — sound and music generator
 export function useArkanoidAudio(canPlayMusic: () => boolean) {
   const sfxOn = ref(true)
   const musicOn = ref(true)
@@ -13,7 +13,7 @@ export function useArkanoidAudio(canPlayMusic: () => boolean) {
   let musicTimer: number | null = null
   let musicStep = 0
 
-  // Виклик ensureAudio реагує на user gesture (кнопки/клік по канвасу)
+  // ensureAudio reacts to a user gesture (buttons/click on the canvas)
   function ensureAudio(): AudioContext | null {
     if (!audioCtx) {
       try {
@@ -95,7 +95,7 @@ export function useArkanoidAudio(canPlayMusic: () => boolean) {
     const ac = ensureAudio()
     if (!ac) return
     const step = musicStep % 8
-    // Бас
+    // Bass
     const osc = ac.createOscillator()
     const gain = ac.createGain()
     osc.type = 'square'
@@ -105,7 +105,7 @@ export function useArkanoidAudio(canPlayMusic: () => boolean) {
     osc.connect(gain).connect(ac.destination)
     osc.start()
     osc.stop(ac.currentTime + 0.24)
-    // Арпеджіо через раз
+    // Arpeggio every other step
     if (step % 2 === 0) {
       const o2 = ac.createOscillator()
       const g2 = ac.createGain()

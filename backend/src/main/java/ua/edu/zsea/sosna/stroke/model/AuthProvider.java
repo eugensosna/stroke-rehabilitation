@@ -1,6 +1,6 @@
 package ua.edu.zsea.sosna.stroke.model;
 
-/** Спосіб, яким користувача зареєстровано: власний пароль або обліковий запис Google */
+/** How the user was registered: own password or a Google account */
 public enum AuthProvider {
 
     LOCAL,

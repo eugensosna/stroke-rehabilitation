@@ -6,19 +6,19 @@ import { useWristMotion } from '@/composables/useWristMotion'
 import type { useWebcamStream } from '@/composables/useWebcamStream'
 import { H, W } from './config'
 
-const HAND_LOST_MS = 500 // руки немає в кадрі довше — керують миша/клавіші
+const HAND_LOST_MS = 500 // no hand in the frame for longer — mouse/keys take control
 
 export interface WristPaddleOptions {
   gameName: string
-  /** Рухи записуються лише під час гри */
+  /** Movements are recorded only during the game */
   isPlaying: () => boolean
-  /** true — потік камери ще потрібен (показ камери), не зупиняти при вимкненні */
+  /** true — the camera stream is still needed (camera view), do not stop it when disabling */
   keepStream: () => boolean
-  /** Увімкнути керування рукою одразу після завантаження сторінки */
+  /** Enable hand control right after the page loads */
   enabledDetection?: boolean
 }
 
-// Керування ракеткою зап'ястком (MediaPipe Hand Landmarker, як у GameArcade1) + статистика рухів
+// Paddle control with the wrist (MediaPipe Hand Landmarker, as in GameArcade1) + movement statistics
 export function useWristPaddle(
   videoRef: Ref<HTMLVideoElement | null>,
   webcam: ReturnType<typeof useWebcamStream>,
@@ -29,14 +29,14 @@ export function useWristPaddle(
   let handY = 0
   let handSeenAt = 0
 
-  // Ракетка рухається щокадру в рушії; трекер лише збирає статистику рухів
+  // The paddle moves every frame in the engine; the tracker only collects movement statistics
   const { tracker, printStatistics } = useWristMotion(() => {})
   const session = useGameSession(options.gameName, () => tracker.getHistory())
 
-  // потоком камери керує useWebcamStream, тому власну камеру не запитуємо
+  // the camera stream is managed by useWebcamStream, so we do not request our own camera
   const hands = useHandLandmarks(videoRef, { autoCamera: false })
   hands.onFrame((frame) => {
-    // кадр моделі не дзеркальний; екран і поле — дзеркальні
+    // the model frame is not mirrored; the screen and the field are mirrored
     const point = wristPoint(frame)
     if (!point) return
     handX = point.x * W
@@ -47,7 +47,7 @@ export function useWristPaddle(
 
   const isActive = () => enabled.value && performance.now() - handSeenAt < HAND_LOST_MS
 
-  /** Центр ракетки за зап'ястком або null, якщо руки немає */
+  /** Paddle centre following the wrist, or null if there is no hand */
   const targetX = () => (isActive() ? handX : null)
 
   function disable() {
@@ -75,14 +75,14 @@ export function useWristPaddle(
     if (options.enabledDetection) void enable()
   })
 
-  // камеру вимкнули — керування рукою теж
+  // the camera was turned off — hand control too
   watch(webcam.stream, (stream) => {
     if (!stream && enabled.value) disable()
   })
 
   onUnmounted(() => hands.stop())
 
-  /** Маркер зап'ястка — зворотний зв'язок, куди «дивиться» рука */
+  /** Wrist marker — feedback showing where the hand "points" */
   function drawMarker(c: CanvasRenderingContext2D) {
     if (!isActive()) return
     c.save()
@@ -94,11 +94,11 @@ export function useWristPaddle(
     c.restore()
   }
 
-  /** Попередню сесію зберігаємо; нову починаємо, лише якщо керує рука */
+  /** Save the previous session; start a new one only if the hand is in control */
   function beginSession() {
     endSession()
     if (!enabled.value) return
-    // рахуємо лише рухи, зроблені під час гри
+    // count only movements made during the game
     tracker.clearHistory()
     session.begin()
   }

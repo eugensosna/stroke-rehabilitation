@@ -21,12 +21,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	Optional<User> findByName(String name);
 
 
-	/** Акаунти, для яких минув пільговий строк після запиту на видалення */
+	/** Accounts whose grace period after a deletion request has expired */
 	List<User> findByDeletionRequestedAtBefore(OffsetDateTime before);
 
 	/**
-	 * Неактивні, ще не знеособлені профілі без прав адміністратора: останній вхід (або реєстрація, якщо входів
-	 * не було) раніше за межу.
+	 * Inactive, not yet anonymised profiles without administrator rights: last sign-in (or registration if there
+	 * were no sign-ins) before the threshold.
 	 */
 	@Query("select u from User u where u.anonymizedAt is null and (u.role is null or u.role <> ua.edu.zsea.sosna.stroke.model.Roles.ADMIN) "
 			+ "and coalesce(u.lastLoginAt, u.dateCreated) < :before")

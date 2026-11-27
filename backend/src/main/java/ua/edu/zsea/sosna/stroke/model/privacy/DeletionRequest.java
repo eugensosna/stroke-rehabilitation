@@ -4,10 +4,10 @@ import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Запит на видалення акаунта.
+ * Account deletion request.
  *
- * @param password поточний пароль — обов'язковий для акаунтів з паролем (не для входу через Google)
- * @param confirm  явне підтвердження
+ * @param password current password — required for password accounts (not for Google sign-in)
+ * @param confirm  explicit confirmation
  */
 public record DeletionRequest(String password,
 		@NotNull @AssertTrue(message = "{validation.deletion.confirm}") Boolean confirm) {

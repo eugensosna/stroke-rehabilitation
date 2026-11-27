@@ -1,8 +1,8 @@
 /**
- * Оцінка розміщення кисті в кадрі та підказки пацієнтові, що зробити далі
- * («посуньте праворуч», «ближче до камери», «поверніть долоню»…).
- * Чиста логіка без Vue/DOM; працює з сирими (недзеркальними) ключовими точками,
- * а напрямки формулює так, як пацієнт бачить себе на дзеркальному екрані.
+ * Assessment of hand placement in the frame and hints for the patient on what to do next
+ * ("move to the right", "closer to the camera", "turn your palm"…).
+ * Pure logic without Vue/DOM; works with raw (unmirrored) landmarks,
+ * and phrases directions the way the patient sees themselves on the mirrored screen.
  */
 import type { HintParams } from '@/model/config'
 import { toIsotropic, type Vec3 } from '@/model/coords'
@@ -20,10 +20,10 @@ export type PlacementIssue =
   | 'farther'
   | 'edgeOn'
 
-/** Порядок важливості: першою показується найважливіша проблема */
+/** Order of importance: the most important problem is shown first */
 const PRIORITY: PlacementIssue[] = ['noHand', 'farther', 'moveRight', 'moveLeft', 'moveUp', 'moveDown', 'closer', 'edgeOn']
 
-/** Тексти підказок мовою інтерфейсу */
+/** Hint texts in the UI language */
 export const PLACEMENT_TEXTS = localizedRecord<PlacementIssue | 'ok'>([...PRIORITY, 'ok'], 'placement')
 
 export type PlacementParams = Pick<
@@ -32,19 +32,19 @@ export type PlacementParams = Pick<
 >
 
 export interface PlacementAssessment {
-  /** Усі виявлені проблеми в порядку важливості (порожньо — все добре) */
+  /** All detected problems in order of importance (empty — all good) */
   issues: PlacementIssue[]
-  /** Центр долоні на екрані (дзеркально), частки 0..1 */
+  /** Palm centre on screen (mirrored), fractions 0..1 */
   center: { x: number; y: number } | null
-  /** s / min(W, H) — відносний розмір кисті */
+  /** s / min(W, H) — relative hand size */
   scale: number | null
   /** ‖P5 − P17‖_xy / s */
   palmRatio: number | null
 }
 
 /**
- * @param landmarks нормовані ключові точки (0..1) або null
- * @param mirrored чи екран показує дзеркальне зображення (тоді «праворуч» для пацієнта = менший x кадру)
+ * @param landmarks normalised landmarks (0..1) or null
+ * @param mirrored whether the screen shows a mirrored image (then "right" for the patient = smaller frame x)
  */
 export function assessPlacement(
   landmarks: readonly Vec3[] | null,
@@ -71,12 +71,12 @@ export function assessPlacement(
 
   const found = new Set<PlacementIssue>()
   const m = params.edgeMargin
-  // обрізано краєм кадру або центр долоні надто близько до краю
+  // cut off by the frame edge or the palm centre is too close to the edge
   if (Math.min(...xs) < m || center.x < params.centerMin) found.add('moveRight')
   if (Math.max(...xs) > 1 - m || center.x > params.centerMax) found.add('moveLeft')
   if (Math.min(...ys) < m || center.y < params.centerMin) found.add('moveDown')
   if (Math.max(...ys) > 1 - m || center.y > params.centerMax) found.add('moveUp')
-  // кисть обрізано з протилежних боків — вона просто завелика
+  // the hand is cut off on opposite sides — it is simply too large
   if ((found.has('moveRight') && found.has('moveLeft')) || (found.has('moveUp') && found.has('moveDown'))) {
     found.delete('moveRight')
     found.delete('moveLeft')
@@ -92,15 +92,15 @@ export function assessPlacement(
 }
 
 export interface PlacementLogEntry {
-  /** Час, с (часова мітка кадру) */
+  /** Time, s (frame timestamp) */
   t: number
   issue: PlacementIssue | 'ok'
   text: string
 }
 
 /**
- * Стабілізує підказку (проблема має триматися holdS секунд) і веде журнал змін:
- * новий запис з'являється лише тоді, коли змінюється головна підказка.
+ * Stabilises the hint (a problem must persist for holdS seconds) and keeps a change log:
+ * a new entry appears only when the main hint changes.
  */
 export class PlacementGuide {
   private candidate: PlacementIssue | 'ok' | null = null
@@ -115,7 +115,7 @@ export class PlacementGuide {
     private readonly mirrored = true,
   ) {}
 
-  /** Повертає новий запис журналу, якщо підказка змінилася */
+  /** Returns a new log entry if the hint has changed */
   update(landmarks: readonly Vec3[] | null, W: number, H: number, t: number): PlacementLogEntry | null {
     const a = assessPlacement(landmarks, W, H, this.params, this.mirrored)
     this.last = a
@@ -124,7 +124,7 @@ export class PlacementGuide {
       this.candidate = issue
       this.candidateSince = t
     }
-    // перша оцінка показується одразу; далі — після утримання
+    // the first assessment is shown immediately; afterwards — after the hold time
     const stable = this.current === null || t - this.candidateSince >= this.params.placementHoldS
     if (!stable || issue === this.current) return null
     this.current = issue

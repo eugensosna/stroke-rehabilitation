@@ -32,7 +32,7 @@ export interface GameState {
 export interface Point2D {
   x: number;
   y: number;
-  timestamp: number; // у мілісекундах
+  timestamp: number; // in milliseconds
 }
 
 
@@ -40,7 +40,7 @@ export interface Point3D {
   x: number;
   y: number;
   z: number;
-  timestamp: number; // у мілісекундах
+  timestamp: number; // in milliseconds
 }
 
 
@@ -48,13 +48,13 @@ export interface MotionResult {
   startPoint: Point2D;
   endPoint: Point2D;
   durationMs: number;
-  distance: number;       // довжина руху
-  speed: number;          // швидкість (distance / durationMs)
+  distance: number;       // movement length
+  speed: number;          // speed (distance / durationMs)
 }
 
-// Рух, що відправляється на сервер. Координати нормалізовані (0..1).
+// Movement sent to the server. Coordinates are normalised (0..1).
 export interface GameMotionRecord {
-  startOffsetMs: number; // зсув від початку сесії
+  startOffsetMs: number; // offset from the session start
   durationMs: number;
   startX: number;
   startY: number;
@@ -73,7 +73,7 @@ export interface GameSessionResponse {
   id: number;
   gameName: string;
   start: string;
-  duration: number; // секунди
+  duration: number; // seconds
   motionsCount: number;
   totalDistance: number;
   averageDistance: number;
@@ -82,7 +82,7 @@ export interface GameSessionResponse {
   maxSpeed: number;
 }
 
-// Статус збереження статистики ігрової сесії, що показується користувачу
+// Save status of the game session statistics shown to the user
 export interface SaveStatus {
   type: 'info' | 'success' | 'error';
   text: string;

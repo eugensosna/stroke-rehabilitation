@@ -42,8 +42,8 @@ import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /**
- * Профіль користувача і зведена статистика занять. Сесія — серія ігрової вправи (exercise_series) або
- * сеанс аркадної гри (game_stats). Контракт — docs/api-profile.md.
+ * User profile and aggregated training statistics. A session is a game exercise series (exercise_series) or
+ * an arcade game session (game_stats). Contract — docs/api-profile.md.
  */
 @Slf4j
 @Service
@@ -51,15 +51,15 @@ import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 @RequiredArgsConstructor
 public class ProfileService {
 
-	/** Набір готових аватарів (id збігаються з фронтендом) */
+	/** Set of preset avatars (ids match the frontend) */
 	public static final Set<String> AVATAR_PRESETS = Set.of("fox", "owl", "cat", "bear", "panda", "rabbit", "turtle",
 			"lion");
 
 	private static final Pattern DATA_URL = Pattern.compile("^data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$");
 
 	/**
-	 * Рівні статусу за загальним часом тренувань: поріг, хв. Назви — rank.title.1 … rank.title.6 у
-	 * messages*.properties (мовою запиту)
+	 * Status levels by total training time: threshold, min. Names — rank.title.1 … rank.title.6 in
+	 * messages*.properties (in the request language)
 	 */
 	private static final int[] RANK_MIN = { 0, 60, 300, 900, 1800, 3600 };
 
@@ -70,7 +70,7 @@ public class ProfileService {
 
 	private Clock clock = Clock.systemUTC();
 
-	/** Для тестів */
+	/** For tests */
 	void setClock(Clock clock) {
 		this.clock = clock;
 	}
@@ -96,11 +96,11 @@ public class ProfileService {
 		}
 	}
 
-	/** Одна сесія, зведена до спільного вигляду */
+	/** One session reduced to a common shape */
 	record Session(String gameId, String kind, Instant start, double minutes, int attempts, int successes) {
 	}
 
-	// ───────────────────────── профіль ─────────────────────────
+	// ───────────────────────── profile ─────────────────────────
 
 	public ProfileResponse getProfile(String email) {
 		User user = user(email);
@@ -139,8 +139,8 @@ public class ProfileService {
 	}
 
 	/**
-	 * Аватар: "preset:{id}" з набору або data URL PNG/JPEG/WebP, вміст якого справді є зображенням цього типу.
-	 * Порожній рядок — прибрати аватар.
+	 * Avatar: "preset:{id}" from the set, or a PNG/JPEG/WebP data URL whose content really is an image of that type.
+	 * An empty string — remove the avatar.
 	 */
 	static String validateAvatar(String avatar) {
 		if (avatar.isEmpty()) {
@@ -198,7 +198,7 @@ public class ProfileService {
 		return new ProfileResponse.Rank(i + 1, Messages.get("rank.title." + (i + 1)), round1(playTimeMin), next, Math.max(0, Math.min(100, progress)));
 	}
 
-	// ───────────────────────── статистика ─────────────────────────
+	// ───────────────────────── statistics ─────────────────────────
 
 	public StatsResponse stats(String email, String periodCode, String timezone) {
 		Period period = Period.parse(periodCode == null ? "30d" : periodCode);
@@ -206,7 +206,7 @@ public class ProfileService {
 		List<Session> all = sessions(user(email).getId());
 		LocalDate today = LocalDate.now(clock.withZone(zone));
 
-		// ── за весь час
+		// ── for all time
 		TreeSet<LocalDate> activeDates = new TreeSet<>();
 		int attempts = 0;
 		int successes = 0;
@@ -219,7 +219,7 @@ public class ProfileService {
 		var totals = new StatsResponse.Totals(round1(totalMinutes(all)), all.size(), activeDates.size(), streaks[0],
 				streaks[1], attempts, successes, rate(successes, attempts));
 
-		// ── за період
+		// ── for the period
 		LocalDate from = switch (period) {
 		case ALL -> activeDates.isEmpty() ? today : activeDates.first();
 		default -> today.minusDays(period.days - 1L);
@@ -279,8 +279,8 @@ public class ProfileService {
 	}
 
 	/**
-	 * Поточна і найдовша серії днів поспіль. Поточна не переривається, якщо сьогодні ще не займалися, але
-	 * займалися вчора.
+	 * Current and longest streaks of consecutive days. The current one is not broken if there was no training today yet
+	 * but there was training yesterday.
 	 *
 	 * @return [current, longest]
 	 */
@@ -302,7 +302,7 @@ public class ProfileService {
 		return new int[] { current, longest };
 	}
 
-	// ───────────────────────── дані ─────────────────────────
+	// ───────────────────────── data ─────────────────────────
 
 	List<Session> sessions(Long userId) {
 		List<Session> result = new ArrayList<>();
@@ -320,7 +320,7 @@ public class ProfileService {
 		return result;
 	}
 
-	/** Активний час серії зі звіту (activeDurationMin), інакше — від початку до збереження */
+	/** Active time of the series from the report (activeDurationMin), otherwise — from the start until saving */
 	private double seriesMinutes(ExerciseSeries s) {
 		try {
 			JsonNode active = objectMapper.readTree(s.getReport()).get("activeDurationMin");

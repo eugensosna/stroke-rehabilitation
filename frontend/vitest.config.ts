@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
-// Окрема конфігурація для модульних тестів: без плагінів Vue DevTools
+// Separate configuration for unit tests: without the Vue DevTools plugins
 export default defineConfig({
   resolve: {
     alias: {

@@ -29,7 +29,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import ua.edu.zsea.sosna.stroke.StrokeApplication;
 
 /**
- * WebSocket резервного режиму з заглушкою сервісу розпізнавання.
+ * Fallback-mode WebSocket with the recognition service stub.
  */
 @SpringBootTest(classes = StrokeApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = "stroke.landmarks.remote-enabled=true")
@@ -41,7 +41,7 @@ class LandmarksWebSocketIT {
 
 	private final JsonParser json = JsonParserFactory.getJsonParser();
 
-	/** Клієнт, що складає текстові відповіді й код закриття */
+	/** Client that collects text replies and the close code */
 	static class Client extends TextWebSocketHandler {
 		final BlockingQueue<String> messages = new LinkedBlockingQueue<>();
 		final CompletableFuture<CloseStatus> closed = new CompletableFuture<>();

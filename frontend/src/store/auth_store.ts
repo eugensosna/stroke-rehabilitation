@@ -36,7 +36,7 @@ export const AuthStore = defineStore("auth", () => {
 
   async function login(credentials: LoginCredentials): Promise<void> {
     const response = await AuthService.login(credentials);
-    // профіль попереднього користувача більше не актуальний
+    // the previous user's profile is no longer relevant
     sessionStorage.removeItem('userInfo')
     await saveAuthToken(response)
   }

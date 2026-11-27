@@ -11,7 +11,7 @@ public record AuthResponse(String tokenType, String accessToken, String refreshT
 
 	}
 
-	/** Токени не потрапляють у логи через toString() */
+	/** Tokens do not end up in logs via toString() */
 	@Override
 	public String toString() {
 		return "AuthResponse[tokenType=" + tokenType + ", accessToken=***, refreshToken=***, expiresIn=" + expiresIn + "]";

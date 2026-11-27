@@ -1,6 +1,6 @@
-// Згода на cookies і подібні технології (GDPR ст. 7, ePrivacy ст. 5(3)).
-// Необов'язкові трекери (аналітика, маркетинг) не завантажуються, доки користувач явно не погодився;
-// рішення можна будь-коли змінити або відкликати — тоді трекери вимикаються, а їхні cookies видаляються.
+// Consent to cookies and similar technologies (GDPR Art. 7, ePrivacy Art. 5(3)).
+// Optional trackers (analytics, marketing) are not loaded until the user has explicitly consented;
+// the decision can be changed or withdrawn at any time — then the trackers are disabled and their cookies deleted.
 import { computed, readonly, ref } from 'vue'
 import { COOKIE_CONSENT_VERSION, CONSENT_MAX_AGE_DAYS } from '@/config/privacy'
 
@@ -15,13 +15,13 @@ export interface ConsentRecord {
 
 export const CONSENT_STORAGE_KEY = 'cookie-consent'
 
-/** Трекер, що завантажується лише за згоди своєї категорії */
+/** A tracker that is loaded only with consent for its category */
 export interface TrackerDefinition {
   id: string
   category: OptionalCategory
   src: string
   attrs?: Record<string, string>
-  /** Шаблони назв cookies, які трекер встановлює (видаляються при відкликанні згоди) */
+  /** Patterns of cookie names set by the tracker (deleted when consent is withdrawn) */
   cookies: RegExp[]
 }
 
@@ -33,9 +33,9 @@ function envTracker(id: string, category: OptionalCategory, src: unknown, domain
 }
 
 /**
- * Реєстр трекерів. За замовчуванням порожній: застосунок не використовує аналітику чи рекламу.
- * Щоб підключити, задайте VITE_ANALYTICS_SCRIPT_URL (і за потреби VITE_ANALYTICS_DOMAIN) або
- * VITE_MARKETING_SCRIPT_URL — скрипт буде завантажено лише після згоди.
+ * Tracker registry. Empty by default: the app does not use analytics or advertising.
+ * To connect one, set VITE_ANALYTICS_SCRIPT_URL (and VITE_ANALYTICS_DOMAIN if needed) or
+ * VITE_MARKETING_SCRIPT_URL — the script will be loaded only after consent.
  */
 export const TRACKERS: TrackerDefinition[] = [
   envTracker(
@@ -54,7 +54,7 @@ export const TRACKERS: TrackerDefinition[] = [
 ].filter((t): t is NonNullable<typeof t> => t !== null)
 
 function defaults(): Record<ConsentCategory, boolean> {
-  // «конфіденційність за замовчуванням»: усе необов'язкове вимкнено
+  // "privacy by default": everything optional is disabled
   return { necessary: true, analytics: false, marketing: false }
 }
 
@@ -75,7 +75,7 @@ function readStored(): ConsentRecord | null {
 const record = ref<ConsentRecord | null>(readStored())
 const preferencesOpen = ref(false)
 
-/** Чи дозволено категорію (до рішення користувача — лише necessary) */
+/** Whether a category is allowed (before the user decides — only necessary) */
 export function hasConsent(category: ConsentCategory): boolean {
   if (category === 'necessary') return true
   return record.value?.categories[category] === true
@@ -92,7 +92,7 @@ function loadTracker(t: TrackerDefinition) {
   document.head.appendChild(script)
 }
 
-/** Видалити cookies за шаблонами для поточного домену та його батьківських доменів */
+/** Delete cookies matching the patterns for the current domain and its parent domains */
 export function deleteCookies(patterns: RegExp[]) {
   const names = document.cookie
     .split(';')
@@ -108,9 +108,9 @@ export function deleteCookies(patterns: RegExp[]) {
 }
 
 /**
- * Застосувати поточне рішення: завантажити дозволені трекери; для відкликаних — прибрати скрипти й
- * cookies. Уже виконаний сторонній код вивантажити неможливо, тож після відкликання сторінка
- * перезавантажується.
+ * Apply the current decision: load the allowed trackers; for withdrawn ones remove scripts and
+ * cookies. Third-party code that has already run cannot be unloaded, so the page is reloaded
+ * after a withdrawal.
  */
 export function applyConsent(previous: ConsentRecord | null = null): boolean {
   let needsReload = false
@@ -130,7 +130,7 @@ export function applyConsent(previous: ConsentRecord | null = null): boolean {
 
 const listeners = new Set<() => void>()
 
-/** Підписка на зміну згоди (для вбудованого вмісту, наприклад відео) */
+/** Subscription to consent changes (for embedded content such as videos) */
 export function onConsentChange(fn: () => void): () => void {
   listeners.add(fn)
   return () => listeners.delete(fn)
@@ -146,7 +146,7 @@ export function saveConsent(choice: Partial<Record<OptionalCategory, boolean>>) 
   try {
     localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(next))
   } catch {
-    // сховище недоступне — рішення діє до кінця сеансу
+    // storage unavailable — the decision is valid until the end of the session
   }
   record.value = next
   preferencesOpen.value = false
@@ -156,7 +156,7 @@ export function saveConsent(choice: Partial<Record<OptionalCategory, boolean>>) 
 export const acceptAll = () => saveConsent({ analytics: true, marketing: true })
 export const rejectOptional = () => saveConsent({ analytics: false, marketing: false })
 
-/** Відкликати рішення повністю: трекери вимикаються, банер з'являється знову */
+/** Withdraw the decision completely: trackers are disabled, the banner appears again */
 export function withdrawConsent() {
   const previous = record.value
   try {

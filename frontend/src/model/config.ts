@@ -1,111 +1,111 @@
 /**
- * Параметри моделі кінематичних показників (розділ 2 роботи).
+ * Parameters of the kinematic metrics model (chapter 2 of the thesis).
  *
- * Усі числові параметри зібрано в одному об'єкті з типовими значеннями, бо їх
- * підбирають експериментально (розділ 3). Модуль не залежить від Vue і DOM.
+ * All numerical parameters are collected in one object with default values because they
+ * are tuned experimentally (chapter 3). The module does not depend on Vue or the DOM.
  */
 
-/** Номер пальця: 1 — великий, 2 — вказівний, 3 — середній, 4 — безіменний, 5 — мізинець */
+/** Finger number: 1 — thumb, 2 — index, 3 — middle, 4 — ring, 5 — little finger */
 export type Finger = 1 | 2 | 3 | 4 | 5
-/** Пальці, до яких торкається великий палець (формула d_k) */
+/** Fingers touched by the thumb (d_k formula) */
 export type OpposedFinger = 2 | 3 | 4 | 5
 
 export const FINGERS: readonly Finger[] = [1, 2, 3, 4, 5]
 export const OPPOSED_FINGERS: readonly OpposedFinger[] = [2, 3, 4, 5]
 
-/** Рід керуючого показника — визначає одиниці і типовий Δx_min */
+/** Kind of the control metric — determines the units and the default Δx_min */
 export type MetricKind = 'distance' | 'openness' | 'flexion' | 'depth' | 'position'
 
-/** Параметри фільтра 1€ (формули «Фільтрація координат») */
+/** 1€ filter parameters ("Coordinate filtering" formulas) */
 export interface OneEuroParams {
-  /** f_c,min — мінімальна частота зрізу, Гц */
+  /** f_c,min — minimum cutoff frequency, Hz */
   fcMin: number
-  /** β — зростання частоти зрізу зі швидкістю, 1/(пікс/с) для ізотропних координат */
+  /** β — cutoff frequency increase with speed, 1/(px/s) for isotropic coordinates */
   beta: number
-  /** Фіксована частота зрізу для згладжування похідної, Гц */
+  /** Fixed cutoff frequency for smoothing the derivative, Hz */
   dCutoff: number
 }
 
-/** Параметри рівнів складності (формула θ_g(L), правило «два вгору — один вниз») */
+/** Difficulty level parameters (θ_g(L) formula, "two up — one down" rule) */
 export interface LevelParams {
-  /** L_min, L_max — межі рівня */
+  /** L_min, L_max — level bounds */
   Lmin: number
   Lmax: number
-  /** θ_g,1 — цільовий поріг першого рівня */
+  /** θ_g,1 — goal threshold of the first level */
   thetaG1: number
-  /** Δθ — крок цільового порога між рівнями */
+  /** Δθ — goal threshold step between levels */
   dTheta: number
-  /** t_h на першому рівні, с, і крок Δt_h */
+  /** t_h at the first level, s, and step Δt_h */
   tHold1: number
   dTHold: number
-  /** T_max на першому рівні, с, і крок ΔT (T_max зменшується з рівнем) */
+  /** T_max at the first level, s, and step ΔT (T_max decreases with the level) */
   tMax1: number
   dTMax: number
-  /** Нижня межа T_max, с, щоб спроба не ставала нездійсненною */
+  /** Lower bound of T_max, s, so that an attempt does not become impossible */
   tMaxMin: number
 }
 
-/** Параметри скінченного автомата вправи */
+/** Parameters of the exercise finite state machine */
 export interface FsmParams {
-  /** θ_r — поріг вихідного положення (частка діапазону) */
+  /** θ_r — starting position threshold (fraction of the range) */
   thetaR: number
-  /** h — ширина гістерезису біля θ_g */
+  /** h — hysteresis width near θ_g */
   hysteresis: number
-  /** t_lost — тривалість відсутності кисті до паузи, с */
+  /** t_lost — duration of hand absence before a pause, s */
   tLost: number
 }
 
-/** Параметри калібрування */
+/** Calibration parameters */
 export interface CalibrationParams {
-  /** Процентилі для x_r і x_g (для зростаючих показників; для спадних — навпаки) */
+  /** Percentiles for x_r and x_g (for increasing metrics; reversed for decreasing ones) */
   pLow: number
   pHigh: number
-  /** Δx_min — мінімально допустимий діапазон за родом показника (частки s або радіани) */
+  /** Δx_min — minimum allowed range by metric kind (fractions of s or radians) */
   dxMin: Record<MetricKind, number>
-  /** Тривалість підготовки (відлік) і запису кроку, с */
+  /** Duration of the preparation (countdown) and the recording of a step, s */
   prepS: number
   recordS: number
 }
 
-/** Пороги підказок пацієнтові */
+/** Thresholds of hints for the patient */
 export interface HintParams {
-  /** Кисті немає довше — підказка «кисть поза кадром», с */
+  /** Hand absent for longer — "hand out of frame" hint, s */
   handLostHintS: number
   /**
-   * Кисть ребром до камери: ширина долоні в площині зображення ‖P5 − P17‖_xy,
-   * поділена на s, нижче порогу протягом edgeOnHoldS секунд.
+   * Hand edge-on to the camera: palm width in the image plane ‖P5 − P17‖_xy,
+   * divided by s, below the threshold for edgeOnHoldS seconds.
    */
   palmWidthRatioMin: number
   edgeOnHoldS: number
-  /** Ознаки втоми: порівнюються перші та останні fatigueWindow повторень серії */
+  /** Signs of fatigue: the first and last fatigueWindow repetitions of the series are compared */
   fatigueWindow: number
-  /** Зниження частки успішних спроб (абсолютне, 0..1), що вважається помітним */
+  /** Drop in the share of successful attempts (absolute, 0..1) considered noticeable */
   fatigueSuccessDrop: number
-  /** Відносне зниження середньої амплітуди (0..1), що вважається помітним */
+  /** Relative drop in the mean amplitude (0..1) considered noticeable */
   fatigueAmplitudeDrop: number
   /**
-   * Розміщення кисті в кадрі (підказки «ближче / далі / праворуч…»).
-   * Відстань від будь-якої ключової точки до краю кадру, нижче якої кисть вважається обрізаною
-   * (частка сторони кадру).
+   * Hand placement in the frame ("closer / further / to the right…" hints).
+   * Distance from any landmark to the frame edge below which the hand is considered cut off
+   * (fraction of the frame side).
    */
   edgeMargin: number
-  /** Допустимі межі центру долоні по горизонталі та вертикалі (частка сторони кадру) */
+  /** Allowed bounds of the palm centre horizontally and vertically (fraction of the frame side) */
   centerMin: number
   centerMax: number
-  /** Межі s / min(W, H): менше — кисть задалеко, більше — заблизько */
+  /** Bounds of s / min(W, H): smaller — hand too far, larger — too close */
   scaleMin: number
   scaleMax: number
-  /** Скільки секунд проблема має триматися, щоб змінити підказку (проти мерехтіння) */
+  /** How many seconds a problem must persist to change the hint (against flicker) */
   placementHoldS: number
 }
 
-/** Вказування прямим пальцем (гра «Кодовий замок») */
+/** Pointing with a straight finger ("Code Lock" game) */
 export interface PointerParams {
-  /** Палець вважається прямим, якщо сумарне згинання Φ_k менше за поріг, рад */
+  /** A finger is considered straight if the total flexion Φ_k is below the threshold, rad */
   straightMax: number
   /**
-   * Час утримання кінчика пальця на наступній правильній цифрі до натискання, с.
-   * Палець увесь цей час має лишатися в межах клавіші, інакше відлік починається спочатку.
+   * Time the fingertip is held on the next correct digit before the press, s.
+   * The finger must stay within the key all this time, otherwise the countdown restarts.
    */
   dwellS: number
 }
@@ -115,18 +115,18 @@ export interface ModelConfig {
   fsm: FsmParams
   levels: LevelParams
   calibration: CalibrationParams
-  /** I_min,k — мінімально допустима ізольованість для кожного пальця (підрозділ «Ізольованість») */
+  /** I_min,k — minimum allowed isolation for each finger (section "Isolation") */
   isolationMin: Record<Finger, number>
   /**
-   * Відношення ΔΦ_j/ΔΦ_k, за якого незадіяний палець вважається таким, що «зрушив»
-   * (для підказки у вправі на ізольовані рухи).
+   * Ratio ΔΦ_j/ΔΦ_k at which an uninvolved finger is considered to have "moved"
+   * (for the hint in the isolated movements exercise).
    */
   movedFingerRatio: number
-  /** ΔΦ_k, нижче якого рух заданого пальця вважається відсутнім (I_k = 0), рад */
+  /** ΔΦ_k below which the target finger movement is considered absent (I_k = 0), rad */
   isolationEps: number
   hints: HintParams
   pointer: PointerParams
-  /** Числовий нуль для довжин векторів (ізотропні пікселі) */
+  /** Numerical zero for vector lengths (isotropic pixels) */
   eps: number
 }
 
@@ -172,7 +172,7 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   eps: 1e-9,
 }
 
-/** Глибоке злиття часткових налаштувань з типовими значеннями */
+/** Deep merge of partial settings with default values */
 export function mergeConfig(overrides: DeepPartial<ModelConfig> = {}): ModelConfig {
   return deepMerge(DEFAULT_MODEL_CONFIG, overrides) as ModelConfig
 }

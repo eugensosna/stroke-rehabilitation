@@ -10,14 +10,14 @@ import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /**
- * Мова відповідей API: з заголовка {@code Accept-Language} (фронтенд передає мову інтерфейсу), підтримуються
- * uk, en, de; без заголовка або для іншої мови — українська.
+ * Language of API responses: from the {@code Accept-Language} header (the frontend sends the UI language); supported:
+ * de, en, uk; without the header or for any other language — German.
  */
 @Configuration
 public class I18nConfig {
 
 	public I18nConfig() {
-		// поза HTTP-запитом (планові завдання, WebSocket) — українська, а не мова ОС сервера
+		// outside an HTTP request (scheduled jobs, WebSocket) — German, not the server OS language
 		LocaleContextHolder.setDefaultLocale(Messages.DEFAULT_LOCALE);
 	}
 
@@ -29,7 +29,7 @@ public class I18nConfig {
 		return resolver;
 	}
 
-	/** Спільний із {@link Messages} MessageSource: його використовують і повідомлення Bean Validation */
+	/** MessageSource shared with {@link Messages}: Bean Validation messages use it as well */
 	@Bean
 	public MessageSource messageSource() {
 		return Messages.source();

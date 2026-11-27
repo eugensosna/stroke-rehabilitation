@@ -4,9 +4,9 @@ import { DEFAULT_EXERCISE_SETTINGS } from '@/exercises/definitions'
 import type { ExerciseId, ExerciseSettings, SeriesRecord, SeriesReport } from '@/types/exercise'
 import { isRecord, unexpectedResponse } from './response_guard'
 
-/** Звіти серій і налаштування вправ. Контракт — docs/api-exercise.md */
+/** Series reports and exercise settings. Contract — docs/api-exercise.md */
 export const ExerciseService = {
-  /** POST /api/exercise-series — збереження звіту серії (лише числові показники) */
+  /** POST /api/exercise-series — saving a series report (numerical metrics only) */
   async saveSeries(report: SeriesReport): Promise<SeriesRecord> {
     const response = await api.post<unknown>('/exercise-series', report)
     if (!isRecord(response.data) || typeof response.data.id === 'undefined') {
@@ -15,7 +15,7 @@ export const ExerciseService = {
     return response.data as unknown as SeriesRecord
   },
 
-  /** GET /api/exercise-series/my — серії поточного пацієнта, від нових до старих */
+  /** GET /api/exercise-series/my — series of the current patient, from newest to oldest */
   async mySeries(): Promise<SeriesRecord[]> {
     try {
       const response = await api.get<unknown>('/exercise-series/my')
@@ -28,7 +28,7 @@ export const ExerciseService = {
     }
   },
 
-  /** GET /api/exercise-settings/my — налаштування, задані фахівцем; типові, якщо їх ще немає */
+  /** GET /api/exercise-settings/my — settings set by the specialist; defaults if there are none yet */
   async mySettings(): Promise<ExerciseSettings> {
     try {
       const response = await api.get<unknown>('/exercise-settings/my')
@@ -36,7 +36,7 @@ export const ExerciseService = {
         throw unexpectedResponse('/exercise-settings/my', response.data)
       }
       const s = (response.data ?? {}) as Partial<ExerciseSettings>
-      // вправи без гри замінено: протиставлення → «Кодовий замок», ізольовані рухи (піаніно) → «Арканоїд»
+      // exercises without a game are replaced: opposition → "Code Lock", isolated movements (piano) → "Arkanoid"
       const replaced: Partial<Record<ExerciseId, ExerciseId>> = { opposition: 'keypad', isolatedFinger: 'arkanoid' }
       if (s.exercises) s.exercises = [...new Set(s.exercises.map((e) => replaced[e] ?? e))]
       return {
@@ -47,7 +47,7 @@ export const ExerciseService = {
         dxMin: { ...DEFAULT_EXERCISE_SETTINGS.dxMin, ...s.dxMin },
       }
     } catch (error) {
-      console.warn('Налаштування вправ недоступні, використано типові', error)
+      console.warn('Exercise settings unavailable, using defaults', error)
       return structuredClone(DEFAULT_EXERCISE_SETTINGS)
     }
   },

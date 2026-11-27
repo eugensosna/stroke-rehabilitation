@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<Props>(), {
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const { position, startDrag } = useDraggable(props.initialPosition)
 
-// Дзеркальний кадр відео + маркер зап'ястка
+// Mirrored video frame + wrist marker
 const drawFrame = (video: HTMLVideoElement, wrist: Point2D | null): void => {
   const canvas = canvasRef.value
   const ctx = canvas?.getContext('2d')
@@ -45,7 +45,7 @@ defineExpose({ drawFrame })
 
 <template>
   <div class="floating-window" :style="{ top: position.y + 'px', left: position.x + 'px' }">
-    <!-- Шапка вікна, за яку можна перетягувати -->
+    <!-- Window header used for dragging -->
     <div class="window-header" @mousedown="startDrag">
       <div v-if="visible">
         <canvas ref="canvasRef" class="webcam-canvas"></canvas>

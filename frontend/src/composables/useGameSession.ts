@@ -3,15 +3,15 @@ import { AuthStore } from '@/store/auth_store'
 import { GameSessionService } from '@/services/game_session_service'
 import type { GameMotionRecord, GameSessionRequest, MotionResult, SaveStatus } from '@/types/game'
 
-// MediaPipe може повернути координати трохи за межами кадру
+// MediaPipe may return coordinates slightly outside the frame
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 
-// Ігрова сесія: час початку, рухи, збереження статистики на сервері
+// Game session: start time, movements, saving statistics on the server
 export function useGameSession(gameName: string, getMotions: () => MotionResult[]) {
   const authStore = AuthStore()
   const saveStatus = ref<SaveStatus | null>(null)
 
-  // wall-clock для сервера і performance.now() для зсувів рухів
+  // wall-clock for the server and performance.now() for movement offsets
   let sessionStart: Date | null = null
   let sessionStartPerf = 0
 

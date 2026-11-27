@@ -1,7 +1,7 @@
-// Google Identity Services (GIS): кнопка "Sign in with Google", що повертає ID token (credential).
-// Client ID береться з бекенда (GET /api/auth/google/config, змінна GOOGLE_CLIENT_ID),
-// тож зібраний фронтенд не залежить від середовища. VITE_GOOGLE_CLIENT_ID, якщо задано,
-// має пріоритет (зручно для локальної розробки).
+// Google Identity Services (GIS): the "Sign in with Google" button that returns an ID token (credential).
+// The Client ID comes from the backend (GET /api/auth/google/config, GOOGLE_CLIENT_ID variable),
+// so the built frontend does not depend on the environment. VITE_GOOGLE_CLIENT_ID, if set,
+// takes priority (handy for local development).
 
 import { api } from './api'
 import { currentLocale } from '@/i18n'
@@ -29,7 +29,7 @@ const GIS_SRC = 'https://accounts.google.com/gsi/client'
 
 function buildTimeClientId(): string | null {
   const id = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
-  // незамінений плейсхолдер __VITE_...__ вважаємо "не задано"
+  // an unreplaced __VITE_...__ placeholder is treated as "not set"
   if (!id || id.startsWith('__')) return null
   return id
 }
@@ -93,7 +93,7 @@ export async function renderGoogleButton(
     text: 'signin_with',
     shape: 'rectangular',
     width: parent.clientWidth || 300,
-    // мова кнопки Google — як в інтерфейсі
+    // language of the Google button — same as the UI
     locale: currentLocale(),
   })
   return true

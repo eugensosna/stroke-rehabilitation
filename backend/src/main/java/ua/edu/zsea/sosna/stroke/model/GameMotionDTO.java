@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
 /**
- * Рух зап'ястка з клієнта. Координати нормалізовані відносно кадру камери (0..1).
+ * Wrist movement from the client. Coordinates are normalised to the camera frame (0..1).
  */
 public record GameMotionDTO(
 		@NotNull @PositiveOrZero Long startOffsetMs,

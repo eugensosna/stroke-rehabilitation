@@ -26,7 +26,7 @@ describe('форматування профілю', () => {
     expect(formatPercent(null)).toBe('—')
     expect(formatPercent(76.1)).toBe('76,1%')
     expect(gameTitle({ gameId: 'pinch', kind: 'exercise' })).toBe('Город')
-    // «Кодовий замок» спільний для двох вправ — показуємо назву вправи
+    // "Code Lock" is shared by two exercises — the exercise name is shown
     expect(gameTitle({ gameId: 'keypad', kind: 'exercise' })).toBe('Вказування прямим пальцем')
     expect(gameTitle({ gameId: 'arkade', kind: 'arcade' })).toBe('Аркада')
     expect(gameTitle({ gameId: 'unknown', kind: 'arcade' })).toBe('unknown')
@@ -100,14 +100,14 @@ describe('мокова статистика (як на бекенді)', () => {
     expect(week.summary.sessions).toBe(2)
     expect(week.summary.successRatePct).toBe(65)
     expect(week.totals.sessions).toBe(3)
-    expect(week.weekday[5]!.sessions).toBe(1) // субота
+    expect(week.weekday[5]!.sessions).toBe(1) // Saturday
     expect(aggregateStats(sessions, '30d', today).daily).toHaveLength(30)
     expect(aggregateStats(sessions, 'all', today).from).toBe('2026-10-01')
   })
 
   it('серії днів поспіль', () => {
     const dates = new Set(['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-12', '2026-11-13'])
-    expect(streaks(dates, today)).toEqual([2, 3]) // вчора займалися — серія жива
+    expect(streaks(dates, today)).toEqual([2, 3]) // trained yesterday — the streak is alive
     expect(streaks(dates, new Date('2026-11-16T00:00:00Z'))).toEqual([0, 3])
   })
 

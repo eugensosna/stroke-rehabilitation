@@ -1,5 +1,5 @@
-/** English. Structure must match uk.ts (checked by the Messages type). */
-import type { Messages } from './uk'
+/** English. Structure must match de.ts (checked by the Messages type). */
+import type { Messages } from './de'
 
 const en: Messages = {
   app: {

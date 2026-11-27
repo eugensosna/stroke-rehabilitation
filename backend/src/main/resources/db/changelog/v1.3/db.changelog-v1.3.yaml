@@ -1,5 +1,5 @@
-# Версія 1.3 — вимоги GDPR: облік згоди з Політикою конфіденційності, активності (для строків
-# зберігання), запиту на видалення акаунта й анонімізації; токени більше не зберігаються відкрито.
+# Version 1.3 — GDPR requirements: recording consent to the Privacy Policy, activity (for retention
+# periods), account deletion requests and anonymisation; tokens are no longer stored in plain text.
 databaseChangeLog:
   - changeSet:
       id: 1.3-01-users-privacy
@@ -8,22 +8,22 @@ databaseChangeLog:
         - addColumn:
             tableName: users
             columns:
-              # момент і версія Політики конфіденційності, з якою погодився користувач (ст. 7(1) GDPR)
+              # time and version of the Privacy Policy accepted by the user (GDPR Art. 7(1))
               - column:
                   name: privacy_accepted_at
                   type: timestamp with time zone
               - column:
                   name: privacy_policy_version
                   type: varchar(16)
-              # останній вхід — основа для строку зберігання неактивних профілів
+              # last sign-in — the basis for the retention period of inactive profiles
               - column:
                   name: last_login_at
                   type: timestamp with time zone
-              # запит на видалення: акаунт видаляється після пільгового строку
+              # deletion request: the account is deleted after the grace period
               - column:
                   name: deletion_requested_at
                   type: timestamp with time zone
-              # профіль знеособлено (персональні дані видалено, лишилась числова статистика)
+              # profile anonymised (personal data deleted, only numerical statistics remain)
               - column:
                   name: anonymized_at
                   type: timestamp with time zone
@@ -31,8 +31,8 @@ databaseChangeLog:
       id: 1.3-02-access-tokens-hash-only
       author: yevhen.sosna
       comment: >-
-        Відтепер у БД зберігається лише SHA-256 refresh-токена, access-токен не зберігається.
-        Наявні записи містять токени відкрито, тож їх видаляємо (користувачі увійдуть знову).
+        From now on only the SHA-256 of the refresh token is stored in the DB; the access token is not stored.
+        Existing records contain tokens in plain text, so they are deleted (users will sign in again).
       changes:
         - delete:
             tableName: access_tokens

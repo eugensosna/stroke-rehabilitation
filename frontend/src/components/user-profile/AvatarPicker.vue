@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Вибір аватара: завантаження власного зображення (перевірка формату й розміру, обрізання до 256 × 256)
-// або один із пресетів. v-model — рядок аватара ("preset:<id>", data URL або "" — без аватара).
+// Avatar picker: upload an own image (format and size check, crop to 256 × 256)
+// or one of the presets. v-model is the avatar string ("preset:<id>", data URL or "" — no avatar).
 import { ref } from 'vue'
 import UserAvatar from './UserAvatar.vue'
 import { AVATAR_PRESETS, AVATAR_TYPES, resizeAvatar, validateAvatarFile } from '@/utils/avatar'
@@ -17,7 +17,7 @@ const processing = ref(false)
 
 async function onFile(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
-  ;(event.target as HTMLInputElement).value = '' // той самий файл можна обрати ще раз
+  ;(event.target as HTMLInputElement).value = '' // the same file can be selected again
   if (!file) return
   error.value = validateAvatarFile(file)
   if (error.value) return

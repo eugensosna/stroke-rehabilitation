@@ -23,7 +23,7 @@ import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /**
- * Звіти серій, калібрування і налаштування вправ поточного пацієнта (користувач — з JWT).
+ * Series reports, calibration and exercise settings of the current patient (user — from the JWT).
  */
 @Service
 @Slf4j
@@ -39,7 +39,7 @@ public class ExerciseService {
 	private final UserEntityService userEntityService;
 	private final ObjectMapper objectMapper;
 
-	/** Збереження звіту серії; відповідь — звіт з id і savedAt */
+	/** Saving a series report; the response is the report with id and savedAt */
 	@Transactional
 	public JsonNode saveSeries(final String userEmail, final JsonNode body) {
 		ExercisePayloads.validateSeries(body);
@@ -63,7 +63,7 @@ public class ExerciseService {
 		return toRecord(saved);
 	}
 
-	/** Серії пацієнта від нових до старих */
+	/** Patient series from newest to oldest */
 	@Transactional(readOnly = true)
 	public List<JsonNode> mySeries(final String userEmail, final Integer limit, final OffsetDateTime from) {
 		final User user = userEntityService.findByEmail(userEmail);
@@ -76,7 +76,7 @@ public class ExerciseService {
 		return list.stream().map(this::toRecord).toList();
 	}
 
-	/** Збереження калібрування (новий запис історії) */
+	/** Saving a calibration (a new history record) */
 	@Transactional
 	public JsonNode saveCalibration(final String userEmail, final JsonNode body) {
 		ExercisePayloads.validateCalibration(body);
@@ -93,7 +93,7 @@ public class ExerciseService {
 		return toRecord(saved);
 	}
 
-	/** Останнє калібрування; 404, якщо його ще не було */
+	/** Latest calibration; 404 if there has been none yet */
 	@Transactional(readOnly = true)
 	public JsonNode latestCalibration(final String userEmail) {
 		final User user = userEntityService.findByEmail(userEmail);
@@ -101,7 +101,7 @@ public class ExerciseService {
 				.orElseThrow(() -> new NotFoundException(Messages.get("error.calibration.notFound")));
 	}
 
-	/** Налаштування, задані фахівцем; 404 — клієнт бере типові */
+	/** Settings set by the specialist; 404 — the client uses the defaults */
 	@Transactional(readOnly = true)
 	public JsonNode mySettings(final String userEmail) {
 		final User user = userEntityService.findByEmail(userEmail);

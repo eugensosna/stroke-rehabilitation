@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Відвідуваність: кількість сесій за датами або сумарно за днями тижня
+// Attendance: number of sessions by date or summed by weekday
 import { computed, ref } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
 import type { ApexOptions } from 'apexcharts'

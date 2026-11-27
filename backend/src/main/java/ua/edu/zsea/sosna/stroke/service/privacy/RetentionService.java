@@ -15,8 +15,8 @@ import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.repos.accessTokenRepository;
 
 /**
- * Строки зберігання (ст. 5(1)(e) GDPR): щоденне очищення прострочених токенів, виконання запитів на
- * видалення після пільгового строку та анонімізація/видалення неактивних профілів. Налаштування —
+ * Retention periods (GDPR Art. 5(1)(e)): daily cleanup of expired tokens, execution of deletion requests
+ * after the grace period and anonymisation/deletion of inactive profiles. Settings —
  * {@code stroke.privacy.*}.
  */
 @Slf4j
@@ -31,7 +31,7 @@ public class RetentionService {
 
 	private Clock clock = Clock.systemUTC();
 
-	/** Для тестів */
+	/** For tests */
 	void setClock(Clock clock) {
 		this.clock = clock;
 	}
@@ -71,7 +71,7 @@ public class RetentionService {
 		return new Report(tokens, requests, inactive);
 	}
 
-	/** Помилка з одним акаунтом не зупиняє обробку решти */
+	/** An error with one account does not stop processing the others */
 	private static int safely(Runnable action, Long userId) {
 		try {
 			action.run();

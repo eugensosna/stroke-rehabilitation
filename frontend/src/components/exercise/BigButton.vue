@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Велика кнопка (≥ 48 px заввишки, шрифт ≥ 20 px, контраст за WCAG AA)
+// Large button (≥ 48 px high, font ≥ 20 px, WCAG AA contrast)
 withDefaults(defineProps<{ variant?: 'primary' | 'secondary' | 'success' | 'danger'; disabled?: boolean }>(), {
   variant: 'primary',
   disabled: false,

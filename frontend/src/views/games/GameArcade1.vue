@@ -41,7 +41,7 @@ hands.onFrame((frame) => {
 
 const startGame = () => {
   if (!game.start()) return
-  // рахуємо лише рухи, зроблені під час гри
+  // count only movements made during the game
   tracker.clearHistory()
   session.begin()
 }
@@ -58,7 +58,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  // користувач пішов зі сторінки посеред гри — не втрачаємо статистику
+  // the user left the page in the middle of a game — do not lose the statistics
   if (game.isGameRunning.value) {
     game.isGameRunning.value = false
     session.save()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Обгортка графіка: заголовок, skeleton під час завантаження, порожній стан
+// Chart wrapper: title, skeleton while loading, empty state
 import SkeletonBlock from './SkeletonBlock.vue'
 import EmptyState from './EmptyState.vue'
 

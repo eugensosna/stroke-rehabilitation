@@ -24,7 +24,7 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const videoEl = ref<HTMLVideoElement | null>(null)
 const authStore = AuthStore()
 
-// Камера: потік, режим показу, керування зап'ястком; налаштування відновлюються з localStorage
+// Camera: stream, display mode, wrist control; settings are restored from localStorage
 const savedSettings = loadArkanoidSettings()
 const webcam = useWebcamStream(videoEl)
 const camera = useCameraMode(videoEl, webcam, () => wrist.enabled.value)
@@ -36,10 +36,10 @@ const wrist = useWristPaddle(videoEl, webcam, {
 })
 useArkanoidSettings(savedSettings, camera, wrist.enabled)
 
-// Гра і введення
+// Game and input
 const engine = useArkanoidEngine(canvas, {
   keyDirection: () => input.keyDirection(),
-  // зап'ясток має пріоритет над мишею, поки рука в кадрі
+  // the wrist takes priority over the mouse while the hand is in the frame
   paddleTarget: () => wrist.targetX() ?? input.pointerX(),
   layers: { background: camera.drawBackground, afterPaddle: wrist.drawMarker },
   onGameStart: wrist.beginSession,
@@ -61,7 +61,7 @@ const { enabled: handControl, saveStatus } = wrist
   <AdminLayout>
     <PageBreadcrumb :pageTitle="currentPageTitle" />
     <div class="game-wrapper">
-      <!-- Прихований video-елемент: джерело кадрів для canvas-фону і MediaPipe -->
+      <!-- Hidden video element: frame source for the canvas background and MediaPipe -->
       <video ref="videoEl" class="cam-video-src" muted playsinline autoplay />
 
       <Transition name="fade" mode="out-in">
@@ -112,7 +112,7 @@ const { enabled: handControl, saveStatus } = wrist
   user-select: none;
 }
 
-/* Приховане джерело відео для канвас-фону */
+/* Hidden video source for the canvas background */
 .cam-video-src {
   position: absolute;
   width: 1px;
@@ -153,7 +153,7 @@ const { enabled: handControl, saveStatus } = wrist
   font-size: 13px;
 }
 
-/* ------------------------------------------ Анімації */
+/* ------------------------------------------ Animations */
 .fade-enter-active,
 .fade-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; }
 .fade-enter-from,

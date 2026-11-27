@@ -1,5 +1,5 @@
 /**
- * Опис чотирьох ігрових вправ (табл. 2.1 роботи): керуючий показник, напрям, додаткова умова.
+ * Description of the four game exercises (table 2.1 of the thesis): control metric, direction, extra condition.
  */
 import { DEFAULT_MODEL_CONFIG, type DeepPartial, type Finger, type MetricKind, type ModelConfig, type OpposedFinger } from '@/model/config'
 import type { MetricDirection } from '@/model/calibration'
@@ -9,37 +9,37 @@ import { t } from '@/i18n'
 
 export interface ExerciseDefinition {
   id: ExerciseId
-  /** Назва вправи і гри для пацієнта */
+  /** Name of the exercise and the game for the patient */
   title: string
   gameTitle: string
-  /** Коротка інструкція великим шрифтом */
+  /** Short instruction in a large font */
   instruction: string
-  /** Рід керуючого показника і напрям його зміни під час руху */
+  /** Kind of the control metric and its direction of change during the movement */
   kind: MetricKind
   direction: MetricDirection
-  /** Пальці, які може задавати гра (null — без заданого пальця) */
+  /** Fingers the game may set (null — no target finger) */
   targets: Finger[] | null
-  /** Палець за замовчуванням */
+  /** Default finger */
   defaultTarget: Finger | null
-  /** Керуючий показник для заданого пальця */
+  /** Control metric for the given finger */
   metric(target: Finger | null): ControlMetric
   /**
-   * Спосіб керування: 'pointer' — вказування прямим пальцем і натискання наближенням до камери;
-   * 'position' — положення долоні, а повторення зараховує гра (відбитий / пропущений м'яч)
+   * Control mode: 'pointer' — pointing with a straight finger and pressing by approaching the camera;
+   * 'position' — palm position, and the game counts the repetition (ball hit / missed)
    */
   control?: 'pointer' | 'position'
-  /** Параметри моделі, що відрізняються для цієї вправи (мають пріоритет над налаштуваннями) */
+  /** Model parameters that differ for this exercise (take priority over the settings) */
   config?: DeepPartial<ModelConfig>
 }
 
-/** Значення керуючого показника в кадрі */
+/** Value of the control metric in a frame */
 export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
   switch (metric) {
     case 'O':
       return m.O
     case 'Z':
     case 'X':
-      // Z залежить від базової відстані s₀ (стан рушія), X — від розміру кадру; обчислює рушій
+      // Z depends on the base distance s₀ (engine state), X on the frame size; computed by the engine
       return 0
     case 'd2':
     case 'd3':
@@ -51,7 +51,7 @@ export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
   }
 }
 
-/** Рід і напрям показника */
+/** Kind and direction of the metric */
 export function metricInfo(metric: ControlMetric): { kind: MetricKind; direction: MetricDirection } {
   if (metric === 'O') return { kind: 'openness', direction: 'increasing' }
   if (metric === 'Z') return { kind: 'depth', direction: 'increasing' }
@@ -60,7 +60,7 @@ export function metricInfo(metric: ControlMetric): { kind: MetricKind; direction
   return { kind: 'flexion', direction: 'increasing' }
 }
 
-/** Назви пальців мовою інтерфейсу */
+/** Finger names in the UI language */
 export const FINGER_NAMES: Record<Finger, string> = {
   get 1() {
     return t('fingers.1')
@@ -132,9 +132,9 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     metric: () => 'Z',
     control: 'pointer',
     config: {
-      // u — частка часу утримання пальця на правильній цифрі (рушій); спроба починається одразу,
-      // натискання — повне заповнення (u = 1) без додаткового утримання; спроба не обмежена в часі
-      // (палець зійшов з клавіші — скасування); рівень змінює розмір робочої зони (гра)
+      // u — share of time the finger is held on the correct digit (engine); the attempt starts immediately,
+      // the press is a full fill (u = 1) without extra holding; the attempt is not time-limited
+      // (finger left the key — cancellation); the level changes the size of the working area (game)
       fsm: { thetaR: 0.02, hysteresis: 0.01 },
       levels: { thetaG1: 1, dTheta: 0, tHold1: 0, dTHold: 0, tMax1: 600, dTMax: 0, tMaxMin: 600 },
     },
@@ -212,8 +212,8 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
 }
 
 /**
- * Вправи, що є в застосунку (з іграми). «Протиставлення великого пальця» (opposition) та
- * «Ізольовані рухи пальців» (isolatedFinger) лишаються в описі моделі й тестах рушія, але ігор для них зараз немає.
+ * Exercises available in the app (with games). "Thumb opposition" (opposition) and
+ * "Isolated finger movements" (isolatedFinger) remain in the model description and engine tests, but there are no games for them now.
  */
 export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.pinch,
@@ -223,12 +223,12 @@ export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.arkade2,
 ]
 
-/** Керуючі показники вправи (для всіх можливих пальців) */
+/** Control metrics of the exercise (for all possible fingers) */
 export function exerciseMetrics(def: ExerciseDefinition): ControlMetric[] {
   return def.targets ? def.targets.map((k) => def.metric(k)) : [def.metric(null)]
 }
 
-/** Типові налаштування, поки фахівець їх не змінив (або бекенд недоступний) */
+/** Default settings until the specialist changes them (or the backend is unavailable) */
 export const DEFAULT_EXERCISE_SETTINGS: ExerciseSettings = {
   exercises: ['pinch', 'keypad', 'openClose', 'arkanoid', 'arkade2'],
   repetitionsPerSeries: 10,

@@ -1,14 +1,14 @@
 /**
- * Демонстраційне джерело кадрів (лише dev, параметр `?demo=1`): синтетична кисть виконує рух,
- * потрібний поточному кроку калібрування або вправі. Для розробки інтерфейсу і перевірки
- * повного сценарію без вебкамери. У робочій збірці не використовується.
+ * Demo frame source (dev only, `?demo=1` parameter): a synthetic hand performs the movement
+ * required by the current calibration step or exercise. For UI development and checking
+ * the full scenario without a webcam. Not used in the production build.
  */
 import type { Landmark } from '@/types/landmarks'
 import { syntheticHand, type SyntheticHandParams } from './syntheticHand'
 
 export interface DemoIntent {
   kind: 'rest' | 'open' | 'pinch' | 'touch' | 'flex' | 'point' | 'sweep'
-  /** Палець для touch/flex */
+  /** Finger for touch/flex */
   k?: number
 }
 
@@ -24,7 +24,7 @@ export function setDemoIntent(next: DemoIntent): void {
   intent.k = next.k
 }
 
-/** Фаза руху: 0 — вихідне положення, 1 — максимальний рух (цикл 3,2 с) */
+/** Movement phase: 0 — starting position, 1 — maximum movement (3.2 s cycle) */
 function phase(t: number): number {
   const c = t % 3.2
   if (c < 0.8) return 0
@@ -59,12 +59,12 @@ export function demoLandmarks(t: number, W: number, H: number): Landmark[] {
       p.flex = { [intent.k ?? 2]: a }
       break
     case 'sweep':
-      // розслаблена кисть ходить ліворуч-праворуч
+      // a relaxed hand moves left and right
       p.flex = { 1: 0.1, 2: 0.1, 3: 0.1, 4: 0.1, 5: 0.1 }
       p.cx = 0.5 + 0.28 * Math.sin(t * 1.1)
       break
     case 'point':
-      // прямий вказівний, інші зігнуті; кисть водить пальцем і «натискає» наближенням (+35 % розміру)
+      // straight index finger, the others bent; the hand moves the finger and "presses" by approaching (+35 % size)
       p.flex = { 1: 0.6, 2: 0, 3: 1, 4: 1, 5: 1 }
       p.cx = 0.5 + 0.1 * Math.sin(t * 0.7)
       p.cy = 0.85 + 0.06 * Math.sin(t * 0.43)

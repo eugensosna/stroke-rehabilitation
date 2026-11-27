@@ -68,11 +68,11 @@ public class User {
     @Column(columnDefinition = "text")
     private String fullName;
 
-    /** Коротка інформація про себе */
+    /** Short bio */
     @Column(length = 300)
     private String bio;
 
-    /** Аватар: "preset:{id}" або data URL зменшеного зображення */
+    /** Avatar: "preset:{id}" or a data URL of a downscaled image */
     @Column(columnDefinition = "text")
     private String avatar;
 
@@ -92,22 +92,22 @@ public class User {
     @Builder.Default
     private AuthProvider authProvider = AuthProvider.LOCAL;
 
-    /** Коли і з якою версією Політики конфіденційності погодився користувач */
+    /** When and with which Privacy Policy version the user gave consent */
     @Column
     private OffsetDateTime privacyAcceptedAt;
 
     @Column(length = 16)
     private String privacyPolicyVersion;
 
-    /** Останній вхід — основа для строку зберігання неактивних профілів */
+    /** Last sign-in — the basis for the retention period of inactive profiles */
     @Column
     private OffsetDateTime lastLoginAt;
 
-    /** Запит на видалення акаунта; після пільгового строку акаунт видаляється */
+    /** Account deletion request; the account is deleted after the grace period */
     @Column
     private OffsetDateTime deletionRequestedAt;
 
-    /** Профіль знеособлено: персональні дані видалено, лишилась числова статистика */
+    /** Profile anonymised: personal data deleted, only numerical statistics remain */
     @Column
     private OffsetDateTime anonymizedAt;
 

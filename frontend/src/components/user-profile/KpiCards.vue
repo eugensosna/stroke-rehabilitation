@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Ключові показники за весь час: час у вправах, сесії, серія днів поспіль, успішність
+// Key metrics for all time: exercise time, sessions, day streak, success rate
 import { computed } from 'vue'
 import SkeletonBlock from './SkeletonBlock.vue'
 import { useI18n } from 'vue-i18n'

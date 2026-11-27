@@ -1,21 +1,21 @@
 /**
- * Типи вправ, калібрування і звітів серії (задача 3). Контракт API — docs/api-exercise.md.
- * На сервер передаються лише числові показники, без координат ключових точок і зображень.
+ * Types of exercises, calibration and series reports (task 3). API contract — docs/api-exercise.md.
+ * Only numerical metrics are sent to the server, without landmark coordinates or images.
  */
 import type { Finger, LevelParams, MetricKind } from '@/model/config'
 import type { TrackingMode } from './landmarks'
 
-/** Вправи з табл. 2.1 роботи */
+/** Exercises from table 2.1 of the thesis */
 export type ExerciseId = 'pinch' | 'opposition' | 'keypad' | 'openClose' | 'isolatedFinger' | 'arkanoid' | 'arkade2'
 
 /**
- * Керуючі показники: d_2..d_5 (частки s), O (частки s), Φ_1..Φ_5 (рад у моделі, градуси у звітах),
- * Z — наближення кисті до камери, частка початкової відстані: Z = 1 − s₀/s;
- * X — горизонтальне положення центру долоні на екрані, частка ширини кадру (0 — ліворуч).
+ * Control metrics: d_2..d_5 (fractions of s), O (fractions of s), Φ_1..Φ_5 (rad in the model, degrees in reports),
+ * Z — approach of the hand to the camera, fraction of the initial distance: Z = 1 − s₀/s;
+ * X — horizontal position of the palm centre on screen, fraction of the frame width (0 — left).
  */
 export type ControlMetric = 'd2' | 'd3' | 'd4' | 'd5' | 'O' | 'Phi1' | 'Phi2' | 'Phi3' | 'Phi4' | 'Phi5' | 'Z' | 'X'
 
-/** Діапазон калібрування в одиницях моделі (радіани для кутів, частки s для відстаней) */
+/** Calibration range in model units (radians for angles, fractions of s for distances) */
 export interface StoredRange {
   xr: number
   xg: number
@@ -24,107 +24,107 @@ export interface StoredRange {
 
 export type CalibrationRanges = Partial<Record<ControlMetric, StoredRange>>
 
-/** Результат калібрування, що зберігається на сервері */
+/** Calibration result stored on the server */
 export interface CalibrationRecord {
   id?: number
   /** ISO-8601 */
   createdAt: string
-  /** Повне чи скорочене калібрування */
+  /** Full or short calibration */
   kind: 'full' | 'short'
-  /** Діапазони керуючих показників, одиниці моделі */
+  /** Ranges of the control metrics, model units */
   ranges: CalibrationRanges
 }
 
-/** Налаштування вправ пацієнта, які задає фахівець з реабілітації */
+/** Patient exercise settings set by the rehabilitation specialist */
 export interface ExerciseSettings {
-  /** Призначені вправи */
+  /** Assigned exercises */
   exercises: ExerciseId[]
-  /** Кількість повторень у серії */
+  /** Number of repetitions per series */
   repetitionsPerSeries: number
-  /** Межі рівнів і кроки параметрів */
+  /** Level bounds and parameter steps */
   levels: LevelParams
-  /** I_min,k для кожного пальця */
+  /** I_min,k for each finger */
   isolationMin: Record<Finger, number>
-  /** Δx_min за родом показника (частки s; радіани для кутів) */
+  /** Δx_min by metric kind (fractions of s; radians for angles) */
   dxMin: Record<MetricKind, number>
-  /** Бажана частота повторень для вправи «Повітряна куля», Гц */
+  /** Desired repetition frequency for the "Hot-Air Balloon" exercise, Hz */
   targetFrequencyHz: number
 }
 
-/** Деталізація одного повторення (без координат ключових точок) */
+/** Details of one repetition (without landmark coordinates) */
 export interface RepetitionReport {
   index: number
-  /** Заданий палець (для протиставлення та ізольованих рухів) */
+  /** Target finger (for opposition and isolated movements) */
   target: Finger | null
-  /** Керуючий показник повторення */
+  /** Control metric of the repetition */
   metric: ControlMetric
-  /** Моменти t_s, t_m, t_e відносно початку серії, с */
+  /** Times t_s, t_m, t_e relative to the series start, s */
   startS: number
   goalS: number | null
   endS: number
   success: boolean
   level: number
-  /** A_m у градусах (кути) або частках s (відстані) */
+  /** A_m in degrees (angles) or fractions of s (distances) */
   amplitude: number | null
-  /** Час утримання, с */
+  /** Hold time, s */
   holdTimeS: number
-  /** I_k для ізольованих рухів */
+  /** I_k for isolated movements */
   isolation: number | null
-  /** Перед повторенням була пауза через втрату кисті */
+  /** There was a pause before the repetition because the hand was lost */
   pausedBefore: boolean
   /**
-   * Кути суглобів (градуси) у момент найбільшого u: для кожного пальця 1..5 —
-   * МФС, ПМФС, ДМФС (для великого — МФС, МФ).
+   * Joint angles (degrees) at the moment of maximum u: for each finger 1..5 —
+   * MCP, PIP, DIP (for the thumb — MCP, IP).
    */
   jointAnglesDeg: number[][] | null
 }
 
-/** Діапазон калібрування в одиницях звіту */
+/** Calibration range in report units */
 export interface ReportRange {
   metric: ControlMetric
-  /** x_r, x_g — градуси для кутів, частки s для відстаней */
+  /** x_r, x_g — degrees for angles, fractions of s for distances */
   xr: number
   xg: number
 }
 
-/** Звіт серії за табл. 2.2 роботи */
+/** Series report as in table 2.2 of the thesis */
 export interface SeriesReport {
   exerciseId: ExerciseId
-  /** ISO-8601 початку серії */
+  /** ISO-8601 of the series start */
   startedAt: string
   /** N, N_s */
   attempts: number
   successes: number
-  /** N_s/N, % (null, якщо спроб не було) */
+  /** N_s/N, % (null if there were no attempts) */
   successRatePct: number | null
-  /** Ā, A_max — градуси або частки s */
+  /** Ā, A_max — degrees or fractions of s */
   meanAmplitude: number | null
   maxAmplitude: number | null
   amplitudeUnit: 'deg' | 's' | 'depth' | 'frame'
-  /** f, Гц; null при M < 3 */
+  /** f, Hz; null when M < 3 */
   frequencyHz: number | null
-  /** V, %; null при M < 3 */
+  /** V, %; null when M < 3 */
   rhythmCvPct: number | null
-  /** t̄_h, с */
+  /** t̄_h, s */
   meanHoldTimeS: number | null
-  /** Ī_k (лише для ізольованих рухів) */
+  /** Ī_k (isolated movements only) */
   meanIsolation: number | null
-  /** x_r, x_g керуючих показників */
+  /** x_r, x_g of the control metrics */
   ranges: ReportRange[]
-  /** L початковий і кінцевий */
+  /** Initial and final L */
   startLevel: number
   endLevel: number
-  /** Тривалість активної роботи, хв */
+  /** Active working time, min */
   activeDurationMin: number
-  /** Частка кадрів з кистю, % */
+  /** Share of frames with a hand, % */
   detectionRatePct: number
-  /** Режим обробки і середня частота обробки, кадр/с */
+  /** Processing mode and mean processing rate, frames/s */
   trackingMode: TrackingMode
   meanFps: number
   repetitions: RepetitionReport[]
 }
 
-/** Збережена серія (відповідь сервера) */
+/** Saved series (server response) */
 export interface SeriesRecord extends SeriesReport {
   id: number
   savedAt: string

@@ -1,10 +1,10 @@
 /**
- * Часові показники (підрозділ «Амплітуда, частота і ритм повторень»).
+ * Temporal metrics (section "Amplitude, frequency and rhythm of repetitions").
  */
 
 /**
- * Амплітуда повторення A_m = max x(t) − min x(t) на [t_m^s; t_m^e] (формула амплітуди).
- * @returns null для порожньої послідовності
+ * Repetition amplitude A_m = max x(t) − min x(t) on [t_m^s; t_m^e] (amplitude formula).
+ * @returns null for an empty sequence
  */
 export function amplitude(values: readonly number[]): number | null {
   if (values.length === 0) return null
@@ -17,16 +17,16 @@ export function amplitude(values: readonly number[]): number | null {
   return max - min
 }
 
-/** Момент повторення для обчислення інтервалів */
+/** Repetition moment for computing intervals */
 export interface RepetitionMoment {
-  /** t_m — момент досягнення цілі, с */
+  /** t_m — time the goal was reached, s */
   t: number
-  /** Між попереднім і цим повторенням була пауза через втрату кисті */
+  /** There was a pause between the previous and this repetition because the hand was lost */
   pausedBefore?: boolean
 }
 
 /**
- * Інтервали T_m = t_m − t_{m−1}. Інтервали, що містять паузу, виключаються.
+ * Intervals T_m = t_m − t_{m−1}. Intervals that contain a pause are excluded.
  */
 export function repetitionIntervals(moments: readonly RepetitionMoment[]): number[] {
   const out: number[] = []
@@ -37,15 +37,15 @@ export function repetitionIntervals(moments: readonly RepetitionMoment[]): numbe
   return out
 }
 
-/** Середнє значення */
+/** Mean value */
 export function mean(values: readonly number[]): number | null {
   return values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length
 }
 
 /**
- * Частота повторень f = 1/T̄, T̄ = (1/(M−1))·ΣT_m (формула частоти), Гц.
- * @param intervals інтервали T_m, с (без інтервалів з паузою)
- * @returns null, якщо інтервалів менше двох (M < 3)
+ * Repetition frequency f = 1/T̄, T̄ = (1/(M−1))·ΣT_m (frequency formula), Hz.
+ * @param intervals intervals T_m, s (without intervals with a pause)
+ * @returns null if there are fewer than two intervals (M < 3)
  */
 export function repetitionFrequency(intervals: readonly number[]): number | null {
   if (intervals.length < 2) return null
@@ -54,9 +54,9 @@ export function repetitionFrequency(intervals: readonly number[]): number | null
 }
 
 /**
- * Коефіцієнт варіації інтервалів V = σ_T/T̄·100 %,
- * σ_T = sqrt(Σ(T_m − T̄)² / (M − 2)) (формула коефіцієнта варіації).
- * @returns null, якщо інтервалів менше двох (M < 3)
+ * Coefficient of variation of the intervals V = σ_T/T̄·100 %,
+ * σ_T = sqrt(Σ(T_m − T̄)² / (M − 2)) (coefficient of variation formula).
+ * @returns null if there are fewer than two intervals (M < 3)
  */
 export function intervalVariation(intervals: readonly number[]): number | null {
   const n = intervals.length // n = M − 1

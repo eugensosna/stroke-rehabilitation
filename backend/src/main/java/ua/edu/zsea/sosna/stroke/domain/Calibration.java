@@ -16,8 +16,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Результат калібрування: діапазони x_r, x_g керуючих показників (JSON, одиниці моделі).
- * Кожне калібрування — новий запис історії; клієнт бере останнє.
+ * Calibration result: ranges x_r, x_g of the control metrics (JSON, model units).
+ * Each calibration is a new history record; the client uses the latest one.
  */
 @Entity
 @Table(name = "calibrations")

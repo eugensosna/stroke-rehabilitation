@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// «Арканоїд» — рух кисті ліворуч і праворуч; ракетку веде центр долоні, кисть видно на полі.
+// "Arkanoid" — moving the hand left and right; the paddle follows the palm centre, the hand is visible on the field.
 import { ref, watch } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
 import { useGameScene } from '@/composables/useGameScene'
@@ -7,7 +7,7 @@ import { ArkanoidScene } from '@/games/arkanoid'
 
 const props = defineProps<{ exercise: ExerciseApi }>()
 const canvas = ref<HTMLCanvasElement | null>(null)
-// відбитий м'яч — успішне повторення, пропущений — невдале
+// a hit ball is a successful repetition, a missed one is a failed one
 const scene = new ArkanoidScene({
   onHit: () => props.exercise.reportOutcome(true),
   onMiss: () => props.exercise.reportOutcome(false),

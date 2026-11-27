@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Політика конфіденційності українською (GDPR ст. 13–14). Реквізити й строки — src/config/privacy.ts.
+// Privacy Policy in Ukrainian (GDPR Art. 13–14). Details and periods — src/config/privacy.ts.
 import { CONTROLLER, RETENTION } from '@/config/privacy'
 import { useConsent } from '@/services/consent'
 

@@ -1,4 +1,4 @@
-// Профіль користувача і зведена статистика. Контракт — docs/api-profile.md.
+// User profile and aggregated statistics. Contract — docs/api-profile.md.
 
 export type StatsPeriod = '7d' | '30d' | 'all'
 
@@ -6,7 +6,7 @@ export interface ProfileRank {
   level: number
   title: string
   playTimeMin: number
-  /** Поріг наступного рівня, хв; null — найвищий рівень */
+  /** Threshold of the next level, min; null — highest level */
   nextLevelMin: number | null
   progressPct: number
 }
@@ -14,11 +14,11 @@ export interface ProfileRank {
 export interface UserProfile {
   id: number
   email: string
-  /** Нікнейм */
+  /** Nickname */
   name: string | null
   fullName: string
   bio: string | null
-  /** "preset:<id>", data URL зображення або null */
+  /** "preset:<id>", image data URL or null */
   avatar: string | null
   authProvider: 'LOCAL' | 'GOOGLE' | null
   role: string | null
@@ -26,7 +26,7 @@ export interface UserProfile {
   rank: ProfileRank
 }
 
-/** PATCH /api/user/profile: лише змінені поля; "" у bio/avatar — очистити */
+/** PATCH /api/user/profile: only the changed fields; "" in bio/avatar — clear it */
 export interface ProfileUpdate {
   name?: string
   fullName?: string
@@ -55,7 +55,7 @@ export interface StatsSummary {
 }
 
 export interface StatsDay {
-  /** YYYY-MM-DD у часовому поясі запиту */
+  /** YYYY-MM-DD in the time zone of the request */
   date: string
   sessions: number
   playTimeMin: number
@@ -64,7 +64,7 @@ export interface StatsDay {
 }
 
 export interface StatsWeekday {
-  /** 1 — понеділок … 7 — неділя */
+  /** 1 — Monday … 7 — Sunday */
   weekday: number
   sessions: number
 }

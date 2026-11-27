@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Сторінка «Профіль користувача»: картка профілю з редагуванням, KPI за весь час і графіки за період.
+// "User profile" page: profile card with editing, all-time KPIs and charts for a period.
 import { computed, onMounted } from 'vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
@@ -15,7 +15,7 @@ import { useProfile } from '@/composables/useProfile'
 import { AuthStore } from '@/store/auth_store'
 import { useMocks } from '@/services/mock_adapter'
 
-// /profile/:id лишився для старих посилань; сторінка завжди показує поточного користувача
+// /profile/:id is kept for old links; the page always shows the current user
 defineProps<{ id?: string }>()
 
 const signedIn = computed(() => useMocks || AuthStore().isAuthenticated)
@@ -33,7 +33,7 @@ const {
   save,
 } = useProfile()
 
-/** Новачок: жодної сесії за весь час */
+/** Newcomer: no sessions at all */
 const isNewcomer = computed(() => stats.value !== null && stats.value.totals.sessions === 0)
 
 onMounted(() => {
@@ -59,7 +59,7 @@ onMounted(() => {
     />
 
     <div v-else class="space-y-4 sm:space-y-6">
-      <!-- KPI за весь час -->
+      <!-- all-time KPIs -->
       <EmptyState
         v-if="statsError && !stats"
         class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
@@ -72,7 +72,7 @@ onMounted(() => {
       <KpiCards v-else :totals="stats?.totals ?? null" :loading="statsLoading" />
 
       <div class="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-3">
-        <!-- профіль -->
+        <!-- profile -->
         <div class="min-w-0 space-y-4 xl:col-span-1">
           <EmptyState
             v-if="profileError && !profile"
@@ -100,7 +100,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- графіки -->
+        <!-- charts -->
         <div class="min-w-0 space-y-4 sm:space-y-6 xl:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ $t('profile.activity') }}</h2>

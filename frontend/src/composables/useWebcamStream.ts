@@ -9,23 +9,23 @@ function describeError(err: unknown): string {
   return t('camera.game.unavailable')
 }
 
-/** Підключає потік до video-елемента і запускає відтворення */
+/** Attaches the stream to the video element and starts playback */
 export function playStream(video: HTMLVideoElement | null, stream: MediaStream | null) {
   if (!video || !stream) return
   video.srcObject = stream
   void video.play().catch(() => {})
 }
 
-// Потік веб-камери (getUserMedia), що відтворюється у videoRef
+// Webcam stream (getUserMedia) played in videoRef
 export function useWebcamStream(videoRef: Ref<HTMLVideoElement | null>) {
   const stream = shallowRef<MediaStream | null>(null)
   const loading = ref(false)
   const error = ref('')
   let pending: Promise<boolean> | null = null
 
-  /** true — потік активний; повторно використовує вже ввімкнену камеру */
+  /** true — the stream is active; reuses an already enabled camera */
   function enable(): Promise<boolean> {
-    // одночасні виклики (напр. відновлення налаштувань) чекають один запит до камери
+    // concurrent calls (e.g. restoring settings) wait for a single camera request
     pending ??= requestStream().finally(() => {
       pending = null
     })

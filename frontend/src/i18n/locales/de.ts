@@ -1,7 +1,9 @@
-/** Deutsch. Die Struktur muss uk.ts entsprechen (geprüft durch den Typ Messages). */
-import type { Messages } from './uk'
-
-const de: Messages = {
+/**
+ * German — default language and source of the dictionary structure.
+ * vue-i18n syntax: {name} is a placeholder, "a | b" are plural forms (1 / other);
+ * do not use the characters { } @ $ | in plain text.
+ */
+const de = {
   app: {
     title: 'Handrehabilitation',
   },
@@ -710,3 +712,6 @@ const de: Messages = {
 }
 
 export default de
+
+/** Dictionary structure: en and uk must contain the same keys */
+export type Messages = typeof de

@@ -28,20 +28,20 @@ import ua.edu.zsea.sosna.stroke.service.auth.jwtService;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /**
- * Резервний режим розпізнавання кисті: WebSocket {@code /ws/landmarks} (протокол —
+ * Fallback hand recognition mode: WebSocket {@code /ws/landmarks} (protocol —
  * docs/protocol-landmarks-ws.md).
  *
- * Перше текстове повідомлення — {@code {"type":"auth","token":"<JWT>"}}; далі бінарні кадри
- * (заголовок 16 байт LE + WebP/JPEG), на кожен — JSON із 21 ключовою точкою. Кадри обробляються в
- * пам'яті, не зберігаються і не потрапляють у журнали.
+ * The first text message is {@code {"type":"auth","token":"<JWT>"}}; then binary frames
+ * (16-byte LE header + WebP/JPEG), each answered with JSON containing 21 landmarks. Frames are processed in
+ * memory, are not stored and do not end up in logs.
  */
 @Component
 @Slf4j
 public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 
-	/** Закриття: недійсний маркер */
+	/** Close code: invalid token */
 	public static final CloseStatus UNAUTHORIZED = new CloseStatus(4401, "unauthorized");
-	/** Розмір заголовка кадру: seq u32, timestamp f64, width u16, height u16 */
+	/** Frame header size: seq u32, timestamp f64, width u16, height u16 */
 	static final int HEADER_BYTES = 16;
 
 	private static final String ATTR_USER = "landmarks.user";
@@ -74,7 +74,7 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 			sendError(session, "bad_frame", "ws.unknownMessage");
 			return;
 		}
-		// мова повідомлень про помилки: поле lang (мова інтерфейсу), інакше Accept-Language рукостискання
+		// language of error messages: the lang field (UI language), otherwise the handshake Accept-Language
 		final String lang = msg.path("lang").asString("");
 		if (!lang.isBlank()) {
 			session.getAttributes().put(ATTR_LOCALE, Messages.supported(Locale.forLanguageTag(lang)));
@@ -127,7 +127,7 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 		session.sendMessage(new TextMessage(objectMapper.writeValueAsString(response(seq, timestamp, result))));
 	}
 
-	/** Ковзне вікно 1 с: не більше maxFps кадрів */
+	/** Sliding 1 s window: at most maxFps frames */
 	private boolean allowFrame(final Deque<Long> times) {
 		final long now = System.nanoTime();
 		while (!times.isEmpty() && now - times.peekFirst() > 1_000_000_000L) {
@@ -162,7 +162,7 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 		session.close(UNAUTHORIZED);
 	}
 
-	/** Мова сесії: з auth-повідомлення або заголовка Accept-Language під час рукостискання */
+	/** Session language: from the auth message or the Accept-Language header of the handshake */
 	private static Locale locale(final WebSocketSession session) {
 		if (session.getAttributes().get(ATTR_LOCALE) instanceof Locale l) {
 			return l;
@@ -171,7 +171,7 @@ public class LandmarksWebSocketHandler extends AbstractWebSocketHandler {
 		return Messages.supported(accepted.isEmpty() ? null : accepted.get(0));
 	}
 
-	/** Помилка клієнтові: машинний код і текст мовою сесії ({@code messageCode} — ключ messages*.properties) */
+	/** Error for the client: a machine code and a text in the session language ({@code messageCode} is a messages*.properties key) */
 	private void sendError(final WebSocketSession session, final String code, final String messageCode)
 			throws IOException {
 		if (!session.isOpen()) {

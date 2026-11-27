@@ -1,10 +1,10 @@
-// Права суб'єкта даних: стан згоди, експорт даних, запит на видалення акаунта. Контракт — docs/api-privacy.md.
+// Data subject rights: consent status, data export, account deletion request. Contract — docs/api-privacy.md.
 import { api } from './api'
 import { GUEST_KEY } from './mock_adapter'
 import { CONSENT_STORAGE_KEY } from './consent'
 import type { ExportFormat, PrivacyStatus } from '@/types/privacy'
 
-/** Ключі localStorage, які застосунок створює в браузері (див. Політику cookies) */
+/** localStorage keys the app creates in the browser (see the Cookie Policy) */
 export const LOCAL_DATA_KEYS = [GUEST_KEY, 'mock-api', 'mock-profile', 'theme', 'exerciseSoundOn', 'arkanoid.settings']
 
 function filenameFrom(disposition: unknown, fallback: string): string {
@@ -32,7 +32,7 @@ export const PrivacyService = {
     return (await api.post<PrivacyStatus>('/user/me/privacy/consent')).data
   },
 
-  /** Завантажити файл з усіма даними: JSON або ZIP-архів із CSV */
+  /** Download a file with all data: JSON or a ZIP archive with CSV */
   async exportData(format: ExportFormat): Promise<void> {
     const response = await api.get<Blob>('/user/me/export', {
       params: { format },
@@ -43,7 +43,7 @@ export const PrivacyService = {
     saveBlob(response.data, filenameFrom(response.headers['content-disposition'], fallback))
   },
 
-  /** @returns стан із датою видалення або null, якщо акаунт видалено одразу */
+  /** @returns the status with the deletion date or null if the account was deleted immediately */
   async requestDeletion(password: string | null): Promise<PrivacyStatus | null> {
     const response = await api.post<PrivacyStatus | ''>('/user/me/deletion-request', { password, confirm: true })
     return response.status === 204 || !response.data ? null : response.data
@@ -53,13 +53,13 @@ export const PrivacyService = {
     return (await api.delete<PrivacyStatus>('/user/me/deletion-request')).data
   },
 
-  /** Видалити дані застосунку з цього браузера (результати гостя, налаштування, рішення щодо cookies) */
+  /** Delete the app data from this browser (guest results, settings, cookie decision) */
   clearLocalData(): void {
     for (const key of [...LOCAL_DATA_KEYS, CONSENT_STORAGE_KEY]) {
       try {
         localStorage.removeItem(key)
       } catch {
-        // сховище недоступне
+        // storage unavailable
       }
     }
   },

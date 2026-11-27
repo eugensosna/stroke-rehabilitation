@@ -1,4 +1,4 @@
-// Валідація форми профілю — ті самі правила, що й на бекенді (ProfileUpdateRequest).
+// Profile form validation — the same rules as in the backend (ProfileUpdateRequest).
 import { t } from '@/i18n'
 
 export const NAME_MIN = 3

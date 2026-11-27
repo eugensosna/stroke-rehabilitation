@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Аватар: завантажене зображення, пресет (емодзі на кольоровому тлі) або ініціали
+// Avatar: uploaded image, preset (emoji on a coloured background) or initials
 import { computed } from 'vue'
 import { initials, parseAvatar } from '@/utils/avatar'
 

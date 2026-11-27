@@ -81,15 +81,15 @@ class UserProfileResourceTest {
 	void validationMessage_followsAcceptLanguage() throws Exception {
 		final String body = "{\"name\":\"ab\"}";
 		mockMvc.perform(patch("/api/user/profile").principal(principal).contentType(MediaType.APPLICATION_JSON)
-				.header(HttpHeaders.ACCEPT_LANGUAGE, "de-DE,de;q=0.9").content(body)).andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.fieldErrors[0].message").value("Der Spitzname muss zwischen 3 und 30 Zeichen lang sein"));
+				.header(HttpHeaders.ACCEPT_LANGUAGE, "uk-UA,uk;q=0.9").content(body)).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.fieldErrors[0].message").value("Нікнейм має містити від 3 до 30 символів"));
 		mockMvc.perform(patch("/api/user/profile").principal(principal).contentType(MediaType.APPLICATION_JSON)
 				.header(HttpHeaders.ACCEPT_LANGUAGE, "en").content(body)).andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.fieldErrors[0].message").value("Nickname must be between 3 and 30 characters"));
-		// без заголовка — українська
+		// no header — German (the default)
 		mockMvc.perform(patch("/api/user/profile").principal(principal).contentType(MediaType.APPLICATION_JSON)
 				.content(body)).andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.fieldErrors[0].message").value("Нікнейм має містити від 3 до 30 символів"));
+				.andExpect(jsonPath("$.fieldErrors[0].message").value("Der Spitzname muss zwischen 3 und 30 Zeichen lang sein"));
 	}
 
 	@Test

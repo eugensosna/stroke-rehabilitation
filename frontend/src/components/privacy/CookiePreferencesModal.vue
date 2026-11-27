@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Детальні налаштування згоди по категоріях; відкривається з банера, профілю, бічного меню
-// і сторінки Політики cookies.
+// Detailed per-category consent settings; opened from the banner, the profile, the side menu
+// and the Cookie Policy page.
 import { ref, watch } from 'vue'
 import { useConsent, type OptionalCategory } from '@/services/consent'
 

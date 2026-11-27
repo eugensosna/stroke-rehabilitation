@@ -46,7 +46,7 @@ public class UserService {
 	private final GoogleTokenVerifier googleTokenVerifier;
 	private final PrivacyProperties privacyProperties;
 
-	/** Код відповіді, якщо новий акаунт через Google створюється без згоди з Політикою конфіденційності */
+	/** Response code when a new Google account is created without consent to the Privacy Policy */
 	public static final String PRIVACY_CONSENT_REQUIRED = "PRIVACY_CONSENT_REQUIRED";
 
 	/*
@@ -75,8 +75,8 @@ public class UserService {
 	}
 
 	/**
-	 * Вхід через Google: перевіряємо ID token, знаходимо користувача за email або
-	 * створюємо нового (з випадковим паролем, яким увійти неможливо).
+	 * Google sign-in: verify the ID token, find the user by email or
+	 * create a new one (with a random password that cannot be used to sign in).
 	 */
 	@Transactional
 	public AuthResponse loginWithGoogle(String credential) {
@@ -84,7 +84,7 @@ public class UserService {
 	}
 
 	/**
-	 * @param acceptPrivacy явна згода з Політикою конфіденційності; без неї новий акаунт не створюється (428
+	 * @param acceptPrivacy explicit consent to the Privacy Policy; without it no new account is created (428
 	 *                      {@value #PRIVACY_CONSENT_REQUIRED})
 	 */
 	@Transactional
@@ -148,7 +148,7 @@ public class UserService {
 		String refreshToken = jwtService.generateRefreshToken(userDetails);
 		Long expiresIn = jwtService.getAccessTokenExpiration();
 
-		// У БД — лише хеш refresh-токена; access-токен не зберігається (Privacy by Design)
+		// Only the refresh token hash is stored in the DB; the access token is not stored (privacy by design)
 		AccessToken rt = AccessToken.builder().user(user).refreshToken(TokenHasher.sha256(refreshToken))
 				.dateCreated(OffsetDateTime.now()).endTime(OffsetDateTime.now().plusDays(30)).build();
 
@@ -169,7 +169,7 @@ public class UserService {
 		}
 
 		var user = token.getUser();
-		// ротація: використаний refresh-токен відкликається
+		// rotation: the used refresh token is revoked
 		accessTokenRepository.delete(token);
 		return buildAuthResponse(user, user.getEmail(), user.getRole().name(), false);
 	}

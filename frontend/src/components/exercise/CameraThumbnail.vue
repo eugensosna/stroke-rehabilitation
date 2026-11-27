@@ -3,12 +3,12 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { coverRect, drawHandSkeleton } from '@/utils/drawHandSkeleton'
 import type { HandFrame } from '@/types/landmarks'
 
-// Мініатюра вебкамери: дзеркальне відео (CSS) і скелет кисті поверх нього.
-// Відео є джерелом кадрів для моделі — кадр моделі не дзеркальний.
+// Webcam thumbnail: mirrored video (CSS) with the hand skeleton on top.
+// The video is the frame source for the model — the model frame is not mirrored.
 const props = withDefaults(
   defineProps<{
     frame: HandFrame | null
-    /** Точки, які треба виділити на скелеті */
+    /** Points to highlight on the skeleton */
     highlight?: number[]
     label?: string
   }>(),
@@ -83,7 +83,7 @@ defineExpose({ video })
 }
 .cam-video {
   object-fit: cover;
-  /* дзеркальне зображення лише на екрані; модель отримує кадр без відображення */
+  /* the image is mirrored only on screen; the model receives the frame unmirrored */
   transform: scaleX(-1);
 }
 </style>

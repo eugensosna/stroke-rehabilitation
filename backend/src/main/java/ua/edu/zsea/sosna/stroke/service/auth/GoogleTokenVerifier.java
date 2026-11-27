@@ -20,8 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 
 /**
- * Перевіряє Google ID token: підпис (ключі Google JWKS), термін дії, issuer і
- * audience (наш client id).
+ * Verifies a Google ID token: signature (Google JWKS keys), expiry, issuer and
+ * audience (our client id).
  */
 @Slf4j
 @Component
@@ -49,7 +49,7 @@ public class GoogleTokenVerifier {
 		this.decoder = nimbus;
 	}
 
-	/** Client ID для фронтенду; порожній рядок — вхід через Google вимкнено */
+	/** Client ID for the frontend; an empty string — Google sign-in is disabled */
 	public String getClientId() {
 		return clientId == null ? "" : clientId;
 	}

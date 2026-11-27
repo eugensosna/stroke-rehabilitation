@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClient;
 import ua.edu.zsea.sosna.stroke.StrokeApplication;
 
 /**
- * Наскрізний сценарій вправ: звіт серії, калібрування, налаштування (docs/api-exercise.md).
+ * End-to-end exercise scenario: series report, calibration, settings (docs/api-exercise.md).
  */
 @SpringBootTest(classes = StrokeApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")

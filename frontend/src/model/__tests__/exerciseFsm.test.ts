@@ -6,7 +6,7 @@ const params = { thetaR: 0.2, hysteresis: 0.08, tLost: 1 }
 const th: LevelThresholds = { level: 1, thetaG: 0.7, tHold: 0.5, tMax: 5 }
 const DT = 1 / 30
 
-/** Прогін послідовності u з кроком 1/30 с */
+/** Run a sequence of u with a step of 1/30 s */
 function drive(us: (number | null)[], opts: { thresholds?: LevelThresholds; extra?: (i: number) => Partial<FsmInput> } = {}) {
   const fsm = new ExerciseFsm(params, () => opts.thresholds ?? th)
   const events: FsmEvent[] = []
@@ -31,9 +31,9 @@ describe('скінченний автомат вправи', () => {
     expect(rec.tm).not.toBeNull()
     expect(rec.ts).toBeLessThan(rec.tm!)
     expect(rec.tm!).toBeLessThan(rec.te)
-    // утримання триває до виходу за гістерезис під час повернення
+    // holding continues until leaving the hysteresis band while returning
     expect(rec.holdTime).toBeGreaterThanOrEqual(th.tHold)
-    // x записується від t_s (u > θ_r) до t_e (u ≤ θ_r)
+    // x is recorded from t_s (u > θ_r) to t_e (u ≤ θ_r)
     expect(Math.max(...rec.x)).toBeCloseTo(0.9, 6)
     expect(Math.min(...rec.x)).toBeGreaterThan(0.1)
     expect(Math.min(...rec.x)).toBeLessThanOrEqual(params.thetaR + 0.1)
@@ -50,7 +50,7 @@ describe('скінченний автомат вправи', () => {
 
   it('шум біля порога після зарахування не дає повторного зарахування без повернення', () => {
     const rng = seededRng(5)
-    const noisy = Array.from({ length: 120 }, () => th.thetaG + (rng() - 0.5) * 0.3) // виходить за гістерезис
+    const noisy = Array.from({ length: 120 }, () => th.thetaG + (rng() - 0.5) * 0.3) // leaves the hysteresis band
     const { types } = drive([...repeat(0, 3), ...repeat(0.9, 20), ...noisy])
     expect(types.filter((t) => t === 'success')).toHaveLength(1)
     expect(types).not.toContain('repetitionEnd')

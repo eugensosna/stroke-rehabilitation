@@ -1,4 +1,4 @@
-// Модульні тести перевіряють українські тексти — фіксуємо мову незалежно від локалі середовища.
+// Unit tests check Ukrainian texts — pin the language regardless of the environment locale.
 import { setLocale } from '@/i18n'
 
 setLocale('uk')

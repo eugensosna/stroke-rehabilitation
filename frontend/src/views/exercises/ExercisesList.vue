@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Список вправ пацієнта: доступність за калібруванням, останній результат, перехід до вправи
+// Patient exercise list: availability after calibration, last result, navigation to the exercise
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AdminLayout from '@/components/layout/AdminLayout.vue'

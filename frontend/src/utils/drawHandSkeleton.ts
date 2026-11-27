@@ -1,6 +1,6 @@
 import type { HandFrame } from '@/types/landmarks'
 
-/** З'єднання ключових точок кисті MediaPipe (пари індексів) */
+/** Connections between MediaPipe hand landmarks (index pairs) */
 export const HAND_CONNECTIONS: readonly [number, number][] = [
   [0, 1], [1, 2], [2, 3], [3, 4],
   [0, 5], [5, 6], [6, 7], [7, 8],
@@ -10,13 +10,13 @@ export const HAND_CONNECTIONS: readonly [number, number][] = [
 ]
 
 export interface SkeletonStyle {
-  /** Відображати дзеркально (як відео на екрані) */
+  /** Draw mirrored (like the video on screen) */
   mirrored?: boolean
-  /** Область полотна, у яку вписано кадр; типово — усе полотно */
+  /** Canvas area into which the frame is fitted; the whole canvas by default */
   rect?: { x: number; y: number; width: number; height: number }
   lineColor?: string
   pointColor?: string
-  /** Точки, які треба виділити (наприклад, кінчик заданого пальця) */
+  /** Points to highlight (e.g. the tip of the target finger) */
   highlight?: number[]
   highlightColor?: string
   lineWidth?: number
@@ -24,8 +24,8 @@ export interface SkeletonStyle {
 }
 
 /**
- * Скелет кисті поверх мініатюри камери.
- * Координати кадру — без дзеркалення; при `mirrored` x відображається, як і відео в CSS.
+ * Hand skeleton over the camera thumbnail.
+ * Frame coordinates are unmirrored; with `mirrored` x is flipped, like the video in CSS.
  */
 export function drawHandSkeleton(ctx: CanvasRenderingContext2D, frame: HandFrame | null, style: SkeletonStyle = {}): void {
   const pts = frame?.landmarks
@@ -59,15 +59,15 @@ export function drawHandSkeleton(ctx: CanvasRenderingContext2D, frame: HandFrame
   ctx.restore()
 }
 
-/** Прямокутник, у який вписано кадр vw×vh у полотно cw×ch за правилом object-fit: cover */
+/** Rectangle into which a vw×vh frame is fitted in a cw×ch canvas following object-fit: cover */
 export function coverRect(cw: number, ch: number, vw: number, vh: number) {
   const k = Math.max(cw / vw, ch / vh)
   return { x: (cw - vw * k) / 2, y: (ch - vh * k) / 2, width: vw * k, height: vh * k }
 }
 
 /**
- * Відео з кадру камери у прямокутник полотна (cover) з дзеркаленням; повертає прямокутник,
- * у який вписано кадр, — його ж треба передати в drawHandSkeleton, щоб скелет збігся з відео.
+ * Draws the camera frame video into the canvas rectangle (cover) mirrored; returns the rectangle
+ * the frame was fitted into — pass the same one to drawHandSkeleton so the skeleton matches the video.
  */
 export function drawVideoCover(
   ctx: CanvasRenderingContext2D,

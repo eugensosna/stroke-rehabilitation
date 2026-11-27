@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Політика cookies: перелік усього, що застосунок зберігає в браузері, за категоріями згоди.
+// Cookie Policy: a list of everything the app stores in the browser, by consent category.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LegalPage from '@/components/privacy/LegalPage.vue'
@@ -10,7 +10,7 @@ import { GUEST_KEY } from '@/services/mock_adapter'
 const { t } = useI18n()
 const { openPreferences, record, trackers } = useConsent()
 
-/** Рядки таблиці: назва запису, де зберігається, ключ перекладу призначення і строку */
+/** Table rows: record name, where it is stored, translation key of the purpose and duration */
 const NECESSARY_ROWS = [
   { name: 'token, refreshToken, authToken', where: 'sessionStorage', id: 'auth' },
   { name: 'userInfo, calibratedThisSession', where: 'sessionStorage', id: 'cache' },

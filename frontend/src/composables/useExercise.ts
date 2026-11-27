@@ -1,6 +1,6 @@
 /**
- * Композиційна функція вправи (задача 3.3): джерело кадрів → фільтр → показники → u → автомат → рівень.
- * Гра отримує лише u, стан автомата, підказки і події — без ключових точок.
+ * Exercise composable (task 3.3): frame source → filter → metrics → u → state machine → level.
+ * The game receives only u, the state machine state, hints and events — no landmarks.
  */
 import { computed, getCurrentInstance, onUnmounted, readonly, ref, shallowRef } from 'vue'
 import { ExerciseEngine, HINT_TEXTS, type EngineFeedback, type HintId, type PointerJudge } from '@/exercises/engine'
@@ -17,7 +17,7 @@ import { isGuest } from '@/services/mock_adapter'
 import { t } from '@/i18n'
 
 
-/** Події для гри: події автомата і завершення серії */
+/** Events for the game: state machine events and series completion */
 export type ExerciseEventType = FsmEventType | 'seriesComplete'
 export type ExerciseEvent = FsmEvent | { type: 'seriesComplete'; t: number }
 
@@ -28,7 +28,7 @@ export interface ExerciseSource {
 export interface UseExerciseOptions {
   startLevel: number
   target?: Finger | null
-  /** Бали за успішне повторення: base + bonus·L */
+  /** Points for a successful repetition: base + bonus·L */
   scoreBase?: number
   scoreLevelBonus?: number
 }
@@ -42,7 +42,7 @@ export function useExercise(
 ) {
   const engine = shallowRef(createEngine())
   const u = ref(0)
-  /** Момент (performance.now(), мс) останнього значення u — для інтерполяції в грі */
+  /** Time (performance.now(), ms) of the latest u value — for interpolation in the game */
   const uTime = ref(0)
   const state = ref<FsmState>('Waiting')
   const level = ref(engine.value.level)
@@ -73,7 +73,7 @@ export function useExercise(
     })
   }
 
-  /** Підписка на подію; повертає функцію відписки */
+  /** Subscribe to an event; returns an unsubscribe function */
   function on(type: ExerciseEventType, cb: (e: ExerciseEvent) => void): () => void {
     if (!listeners.has(type)) listeners.set(type, new Set())
     listeners.get(type)!.add(cb)
@@ -97,12 +97,12 @@ export function useExercise(
     applyEvents(upd.events, upd.t)
   }
 
-  /** Бали, лічильники і події для гри; завершення серії */
+  /** Points, counters and events for the game; series completion */
   function applyEvents(events: FsmEvent[], t: number) {
     for (const e of events) {
       if (e.type === 'success') {
         successes.value++
-        // невдала спроба не зменшує бали; бал — за рівнем, на якому виконано спробу
+        // a failed attempt does not reduce points; points depend on the level at which the attempt was made
         score.value += (options.scoreBase ?? 10) + (options.scoreLevelBonus ?? 2) * level.value
       }
       if (e.type === 'repetitionEnd') repetitions.value = engine.value.repetitions.length
@@ -116,7 +116,7 @@ export function useExercise(
     }
   }
 
-  /** Керування положенням: гра повідомляє результат повторення (м'яч відбито / пропущено) */
+  /** Position control: the game reports the repetition result (ball hit / missed) */
   function reportOutcome(success: boolean) {
     if (!running.value || finished.value) return
     const events = engine.value.gameOutcome(success)
@@ -130,7 +130,7 @@ export function useExercise(
     running.value = true
   }
 
-  /** Нова серія з поточного рівня */
+  /** New series from the current level */
   function restart() {
     const lastLevel = engine.value.level
     engine.value = new ExerciseEngine(definition, calibration, { settings, startLevel: lastLevel, target: target.value })
@@ -149,7 +149,7 @@ export function useExercise(
     start()
   }
 
-  /** Достроково завершити серію (кнопка «Завершити») */
+  /** Finish the series early (the "Finish" button) */
   function finish() {
     if (finished.value) return
     engine.value.fsm.cancelAttempt()
@@ -158,7 +158,7 @@ export function useExercise(
     emit({ type: 'seriesComplete', t: performance.now() / 1000 })
   }
 
-  /** Гра з вказуванням: визначення клавіші під пальцем і її правильності */
+  /** Pointing game: which key is under the finger and whether it is correct */
   function setPointerJudge(judge: PointerJudge | null) {
     pointerJudge = judge
     engine.value.setPointerJudge(judge)
@@ -169,7 +169,7 @@ export function useExercise(
     target.value = engine.value.target
   }
 
-  /** Звіт серії за табл. 2.2 */
+  /** Series report as in table 2.2 */
   function report(): SeriesReport {
     const e = engine.value
     return buildSeriesReport({
@@ -185,7 +185,7 @@ export function useExercise(
     })
   }
 
-  /** Збереження звіту на сервері з локалізованими повідомленнями статусу */
+  /** Saving the report on the server with localised status messages */
   async function save(): Promise<SeriesRecord | null> {
     const r = report()
     if (r.attempts === 0) {
@@ -201,7 +201,7 @@ export function useExercise(
         : { type: 'success', text: t('exercise.save.saved') }
       return saved
     } catch (err) {
-      console.error('Не вдалося зберегти серію', err)
+      console.error('Failed to save the series', err)
       saveStatus.value = { type: 'error', text: t('exercise.save.error') }
       return null
     }
@@ -235,7 +235,7 @@ export function useExercise(
     reportOutcome,
     report,
     save,
-    /** Порог цілі поточного рівня (для відображення цілі в грі) */
+    /** Goal threshold of the current level (to display the goal in the game) */
     thetaG: computed(() => thetaG(level.value, engine.value.config.levels)),
     thetaR: computed(() => engine.value.config.fsm.thetaR),
   }

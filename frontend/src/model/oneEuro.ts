@@ -1,23 +1,23 @@
 /**
- * Фільтр 1€ (Casiez, Roussel, Vogel, 2012) — підрозділ «Фільтрація координат».
+ * 1€ filter (Casiez, Roussel, Vogel, 2012) — section "Coordinate filtering".
  */
 import type { OneEuroParams } from './config'
 
 /**
- * Коефіцієнт згладжування α = 1 / (1 + 1/(2π·f_c·Δt)) (формула фільтра 1€).
- * @param fc частота зрізу, Гц
- * @param dt інтервал між кадрами, с
+ * Smoothing factor α = 1 / (1 + 1/(2π·f_c·Δt)) (1€ filter formula).
+ * @param fc cutoff frequency, Hz
+ * @param dt interval between frames, s
  */
 export function smoothingFactor(fc: number, dt: number): number {
   return 1 / (1 + 1 / (2 * Math.PI * fc * dt))
 }
 
 /**
- * Фільтр 1€ для однієї координати.
+ * 1€ filter for a single coordinate.
  *
- * x̂_n = α_n·x_n + (1 − α_n)·x̂_{n−1}, f_c,n = f_c,min + β·|dx̂_n| (формули фільтра 1€ і частоти зрізу).
- * Похідна згладжується фільтром з фіксованою частотою зрізу `dCutoff`.
- * Δt береться з часових міток кадрів, а не з номінальної частоти.
+ * x̂_n = α_n·x_n + (1 − α_n)·x̂_{n−1}, f_c,n = f_c,min + β·|dx̂_n| (1€ filter and cutoff frequency formulas).
+ * The derivative is smoothed by a filter with the fixed cutoff frequency `dCutoff`.
+ * Δt is taken from the frame timestamps, not from the nominal rate.
  */
 export class OneEuroFilter {
   private xPrev: number | null = null
@@ -27,9 +27,9 @@ export class OneEuroFilter {
   constructor(private readonly params: OneEuroParams) {}
 
   /**
-   * Відфільтроване значення.
-   * @param x вхідне значення x_n
-   * @param t часова мітка кадру, с
+   * Filtered value.
+   * @param x input value x_n
+   * @param t frame timestamp, s
    */
   filter(x: number, t: number): number {
     if (this.xPrev === null) {
@@ -39,7 +39,7 @@ export class OneEuroFilter {
       return x
     }
     const dt = t - this.tPrev
-    // кадр з тією самою або меншою міткою не несе нової інформації про час
+    // a frame with the same or a smaller timestamp carries no new time information
     if (!(dt > 0)) return this.xPrev
 
     const { fcMin, beta, dCutoff } = this.params
@@ -56,7 +56,7 @@ export class OneEuroFilter {
     return xHat
   }
 
-  /** Скидання стану: наступне значення пройде без згладжування */
+  /** Reset the state: the next value passes without smoothing */
   reset(): void {
     this.xPrev = null
     this.dxPrev = 0

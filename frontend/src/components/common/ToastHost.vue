@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Контейнер toast-сповіщень: угорі праворуч на десктопі, знизу на всю ширину на телефоні.
+// Toast container: top right on desktop, full width at the bottom on phones.
 import { useToast } from '@/composables/useToast'
 
 const { toasts, dismiss } = useToast()

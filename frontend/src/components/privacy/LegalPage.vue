@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Обгортка юридичних сторінок: читабельна ширина рядка, дата оновлення, посилання між політиками.
+// Wrapper of legal pages: readable line width, update date, links between the policies.
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import PageBreadcrumb from '@/components/common/PageBreadcrumb.vue'
 

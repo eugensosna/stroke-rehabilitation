@@ -48,7 +48,7 @@ export const userStore = defineStore('user', () => {
 
     return result
   })
-  // Аватар для меню користувача: "preset:<id>", data URL або null (дані з /user/profile)
+  // Avatar for the user menu: "preset:<id>", data URL or null (data from /user/profile)
   const avatar = ref<string | null>(null)
   const avatarLoaded = ref(false)
 

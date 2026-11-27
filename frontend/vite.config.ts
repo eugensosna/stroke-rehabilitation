@@ -6,7 +6,7 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
 const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || 'http://localhost:8080'
-// Резервний режим (WebSocket); для mock-сервера: VITE_WS_PROXY_TARGET=http://localhost:8090
+// Fallback mode (WebSocket); for the mock server: VITE_WS_PROXY_TARGET=http://localhost:8090
 const wsProxyTarget = process.env.VITE_WS_PROXY_TARGET || apiProxyTarget
 
 // https://vite.dev/config/

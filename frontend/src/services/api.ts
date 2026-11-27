@@ -14,13 +14,13 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
-// Ресурси вправ і калібрування обслуговує локальний адаптер у mock-режимі (VITE_USE_MOCKS=true)
-// і для гостя без входу; решта запитів іде на бекенд
+// Exercise and calibration resources are served by a local adapter in mock mode (VITE_USE_MOCKS=true)
+// and for a guest without sign-in; all other requests go to the backend
 installMockAdapter(api)
 
 // Attach JWT token to every request
 api.interceptors.request.use((config) => {
-  // мова інтерфейсу — бекенд повертає повідомлення про помилки цією мовою (uk, en, de)
+  // UI language — the backend returns error messages in this language (de, en, uk)
   config.headers['Accept-Language'] = currentLocale()
   const token = sessionStorage.getItem('token')
   if (token) {
@@ -48,7 +48,7 @@ api.interceptors.request.use(
   },
 )
 
-// Один спільний refresh для паралельних запитів, що отримали 401
+// One shared refresh for parallel requests that received 401
 let refreshPromise: Promise<void> | null = null
 
 function redirectToSignIn() {
@@ -86,9 +86,9 @@ api.interceptors.response.use(
       )
     }
     const original = error.config
-    // помилки login/register/refresh обробляє сам виклик
+    // login/register/refresh errors are handled by the call itself
     const isAuthCall = typeof original?.url === 'string' && original.url.startsWith('/auth/')
-    // запит гостя без токена — без перенаправлення на вхід (гостьовий режим)
+    // a guest request without a token — no redirect to sign-in (guest mode)
     const hadToken = !!original?.headers?.Authorization
     if (error.response?.status === 401 && original && !isAuthCall && !original._retry && hadToken) {
       original._retry = true

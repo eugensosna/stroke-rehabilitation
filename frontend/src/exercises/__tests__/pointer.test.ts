@@ -19,7 +19,7 @@ describe('палець-вказівник', () => {
   })
 })
 
-/** Кисть із прямим вказівним (інші зігнуті): розмір змінюється для «натискання» */
+/** Hand with a straight index finger (others bent): the size changes for "pressing" */
 function pointFrames(size: (t: number) => number, duration: number, flexIndex = 0): HandFrame[] {
   const rng = seededRng(3)
   const frames: HandFrame[] = []
@@ -57,7 +57,7 @@ function run(judge: PointerJudge | null, frames: HandFrame[]) {
   return { engine, updates, events }
 }
 
-/** Гра з однією клавішею під пальцем; key(t) — що під пальцем у момент t (с від початку) */
+/** Game with one key under the finger; key(t) — what is under the finger at time t (s from the start) */
 function judgeAt(key: (t: number) => string | null, correct = (k: string) => k === '5'): PointerJudge & { t: number } {
   const j = {
     t: 0,
@@ -67,7 +67,7 @@ function judgeAt(key: (t: number) => string | null, correct = (k: string) => k =
   return j
 }
 
-/** Прогін із підстановкою часу кадру в гру */
+/** Run with the frame time passed into the game */
 function runTimed(judge: ReturnType<typeof judgeAt>, duration: number) {
   const engine = new ExerciseEngine(EXERCISES.keypad, effectiveRanges(null), {
     settings: DEFAULT_EXERCISE_SETTINGS,
@@ -91,7 +91,7 @@ describe('вправа «Кодовий замок» (утримання пал�
     expect(engine.repetitions).toHaveLength(1)
     expect(engine.repetitions[0].success).toBe(true)
     expect(engine.repetitions[0].target).toBe(2)
-    // перший кадр з пальцем — t = 1 с (час кадру); натискання через 2 с утримання
+    // first frame with a finger — t = 1 s (frame time); the press happens after 2 s of holding
     expect(successAt! - 1).toBeGreaterThanOrEqual(2 - 1e-6)
     expect(successAt! - 1).toBeLessThan(2 + 0.05)
     const p = updates[30].feedback.pointer!
@@ -102,12 +102,12 @@ describe('вправа «Кодовий замок» (утримання пал�
   })
 
   it('палець зійшов з цифри — заповнення скидається, відлік починається спочатку', () => {
-    // 1,5 с на цифрі, 0,2 с поза нею, далі знову на цифрі
+    // 1.5 s on the digit, 0.2 s off it, then on the digit again
     const { engine, updates, successAt } = runTimed(judgeAt((t) => (t >= 1.5 && t < 1.7 ? null : '5')), 4.5)
     const off = updates.find((u) => u.t - 1 >= 1.55 && u.t - 1 < 1.7)!
     expect(off.feedback.pointer!.progress).toBe(0)
     expect(engine.repetitions.filter((r) => r.success)).toHaveLength(1)
-    // натискання лише через 2 с після повернення (≈ 1,7 + 2)
+    // press only 2 s after returning (≈ 1.7 + 2)
     expect(successAt! - 1).toBeGreaterThanOrEqual(3.7 - 0.05)
   })
 

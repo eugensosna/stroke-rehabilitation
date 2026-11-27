@@ -16,8 +16,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Налаштування вправ пацієнта, які задає фахівець з реабілітації (задача 5), — JSON
- * у форматі ExerciseSettings клієнта. Поки фахівець їх не задав, запису немає.
+ * Patient exercise settings set by the rehabilitation specialist (task 5) — JSON
+ * in the client ExerciseSettings format. Until the specialist sets them, there is no record.
  */
 @Entity
 @Table(name = "exercise_settings")

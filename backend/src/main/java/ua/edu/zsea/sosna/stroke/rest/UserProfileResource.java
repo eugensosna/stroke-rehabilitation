@@ -19,7 +19,7 @@ import ua.edu.zsea.sosna.stroke.model.profile.ProfileUpdateRequest;
 import ua.edu.zsea.sosna.stroke.model.profile.StatsResponse;
 import ua.edu.zsea.sosna.stroke.service.ProfileService;
 
-/** Профіль і статистика поточного користувача. Контракт — docs/api-profile.md. */
+/** Profile and statistics of the current user. Contract — docs/api-profile.md. */
 @RestController
 @RequestMapping(value = "/api/user", produces = MediaType.APPLICATION_JSON_VALUE)
 @SecurityRequirement(name = "bearer-jwt")
@@ -29,20 +29,20 @@ public class UserProfileResource {
 	private final ProfileService profileService;
 
 	@GetMapping("/profile")
-	@Operation(summary = "Профіль поточного користувача")
+	@Operation(summary = "Profile of the current user")
 	public ResponseEntity<ProfileResponse> getProfile(final Authentication authentication) {
 		return ResponseEntity.ok(profileService.getProfile(authentication.getName()));
 	}
 
 	@PatchMapping(value = "/profile", consumes = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Часткове оновлення профілю (нікнейм, ім'я, bio, аватар)")
+	@Operation(summary = "Partial profile update (nickname, name, bio, avatar)")
 	public ResponseEntity<ProfileResponse> updateProfile(final Authentication authentication,
 			@RequestBody @Valid final ProfileUpdateRequest request) {
 		return ResponseEntity.ok(profileService.updateProfile(authentication.getName(), request));
 	}
 
 	@GetMapping("/stats")
-	@Operation(summary = "Зведена статистика: KPI за весь час і графіки за період 7d / 30d / all")
+	@Operation(summary = "Aggregated statistics: all-time KPIs and charts for the period 7d / 30d / all")
 	public ResponseEntity<StatsResponse> stats(final Authentication authentication,
 			@RequestParam(defaultValue = "30d") final String period,
 			@RequestParam(required = false) final String tz) {

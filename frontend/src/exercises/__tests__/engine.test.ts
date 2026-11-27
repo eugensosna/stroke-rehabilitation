@@ -18,7 +18,7 @@ import { seededRng, syntheticHand, type SyntheticHandParams } from '@/dev/synthe
 const W = 640
 const H = 480
 
-/** Записаний сеанс: кадри з нерівномірними інтервалами, шумом і пропусками кисті */
+/** Recorded session: frames with uneven intervals, noise and missing hands */
 function recordSession(
   pose: (t: number) => Omit<SyntheticHandParams, 'W' | 'H' | 'rng' | 'noise'> | null,
   duration: number,
@@ -26,7 +26,7 @@ function recordSession(
 ): HandFrame[] {
   const rng = seededRng(seed)
   const frames: HandFrame[] = []
-  let t = 1000 // мс
+  let t = 1000 // ms
   while (t < 1000 + duration * 1000) {
     const p = pose((t - 1000) / 1000)
     frames.push({
@@ -37,12 +37,12 @@ function recordSession(
       timestamp: t,
       source: 'local',
     })
-    t += 28 + rng() * 14 // ≈ 24..36 кадр/с
+    t += 28 + rng() * 14 // ≈ 24..36 frames/s
   }
   return frames
 }
 
-/** Щипок: цикл 4 с — 1 с відкрито, 1 с зведення, 1,2 с утримання, 0,8 с розведення */
+/** Pinch: 4 s cycle — 1 s open, 1 s closing, 1.2 s holding, 0.8 s opening */
 const pinchPose = (t: number) => {
   const c = t % 4
   const a = c < 1 ? 0 : c < 2 ? c - 1 : c < 3.2 ? 1 : Math.max(0, 1 - (c - 3.2) / 0.8)
@@ -80,7 +80,7 @@ function play(def: ExerciseDefinition, frames: HandFrame[], calibration: Calibra
 }
 
 describe('рушій вправи на записаному сеансі', () => {
-  // 10 циклів щипка; на 6-му циклі кисть зникає на 2 с (пауза)
+  // 10 pinch cycles; in the 6th cycle the hand disappears for 2 s (pause)
   const session = recordSession((t) => (t > 21.5 && t < 23.5 ? null : pinchPose(t)), 40, 11)
   const calib = calibrate(recordSession(pinchPose, 8, 99), 'd2')
 
@@ -98,7 +98,7 @@ describe('рушій вправи на записаному сеансі', () =>
     expect(updates.some((u) => u.events.some((e) => e.type === 'paused'))).toBe(true)
     expect(updates.some((u) => u.hint === 'handLost')).toBe(true)
     expect(engine.repetitions.some((r) => r.pausedBefore)).toBe(true)
-    // цикл 4 с → f ≈ 0,25 Гц, ритм рівномірний
+    // 4 s cycle → f ≈ 0.25 Hz, even rhythm
     expect(report.frequencyHz).toBeCloseTo(0.25, 1)
     expect(report.rhythmCvPct!).toBeLessThan(10)
     expect(seriesIntervals(engine.repetitions).length).toBeLessThan(report.successes - 1)
@@ -201,7 +201,7 @@ describe('додаткові умови вправ', () => {
 
 describe('калібрування', () => {
   it('скорочене калібрування — вихідне положення і рухи обраних вправ', () => {
-    // повне — кроки для вправ застосунку (дотики і згинання лише для вправ без гри)
+    // full — steps for the app exercises (touches and flexion only for exercises without a game)
     expect(calibrationSteps('full').map((s) => s.id)).toEqual(['rest', 'openClose', 'pinch'])
     expect(CALIBRATION_STEPS).toHaveLength(11)
     expect(calibrationSteps('short', ['keypad']).map((s) => s.id)).toEqual(['rest'])
@@ -219,7 +219,7 @@ describe('калібрування', () => {
     expect(O.unavailable).toBe(false)
     const d2 = stepRange('d2', rest, rest, DEFAULT_MODEL_CONFIG.calibration)!
     expect(d2.unavailable).toBe(true)
-    expect(availableExercises({ O, d2 })).toEqual(['keypad', 'openClose', 'arkanoid', 'arkade2']) // вказування і положення не калібруються
+    expect(availableExercises({ O, d2 })).toEqual(['keypad', 'openClose', 'arkanoid', 'arkade2']) // pointing and position are not calibrated
     expect(sampleMetrics(rest, ['O']).O).toHaveLength(rest.length)
     expect(stepRange('O', [], [], DEFAULT_MODEL_CONFIG.calibration)).toBeNull()
   })

@@ -20,7 +20,7 @@ import org.springframework.web.client.RestClient;
 import ua.edu.zsea.sosna.stroke.StrokeApplication;
 
 /**
- * Наскрізний сценарій: реєстрація -> збереження статистики рухів -> читання -> refresh токена.
+ * End-to-end scenario: registration -> saving movement statistics -> reading -> token refresh.
  */
 @SpringBootTest(classes = StrokeApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -80,17 +80,17 @@ class AuthAndGameSessionFlowIT {
 		final String refreshToken = (String) tokens.get("refreshToken");
 		assertThat(accessToken).isNotBlank();
 
-		// повторна реєстрація з тим самим email
+		// repeated registration with the same email
 		assertThat(post("/auth/register", register, null).status()).isEqualTo(409);
 
-		// без токена -> 401 (фронтенд на це оновлює токен)
+		// no token -> 401 (the frontend refreshes the token on this)
 		assertThat(post("/game-sessions", SESSION_JSON, null).status()).isEqualTo(401);
 
 		final Result saved = post("/game-sessions", SESSION_JSON, accessToken);
 		assertThat(saved.status()).isEqualTo(201);
 		final Map<String, Object> savedBody = json.parseMap(saved.body());
 		assertThat(((Number) savedBody.get("motionsCount")).intValue()).isEqualTo(2);
-		// 0.5 (3-4-5 трикутник * 0.1) і 0.1
+		// 0.5 (3-4-5 triangle * 0.1) and 0.1
 		assertThat(((Number) savedBody.get("maxDistance")).doubleValue()).isCloseTo(0.5, offset(1e-9));
 		assertThat(((Number) savedBody.get("averageDistance")).doubleValue()).isCloseTo(0.3, offset(1e-9));
 

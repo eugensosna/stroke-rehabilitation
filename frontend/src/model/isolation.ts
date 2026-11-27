@@ -1,13 +1,13 @@
 /**
- * Ізольованість руху пальця (підрозділ «Ізольованість руху пальця»).
+ * Isolation of finger movement (section "Isolation of finger movement").
  */
 import { FINGERS, type Finger } from './config'
 
 /**
- * Показник ізольованості I_k = 1 − (1/4)·Σ_{j≠k} min(1, ΔΦ_j/ΔΦ_k) (формула ізольованості).
- * @param k заданий палець
- * @param deltaPhi розмахи ΔΦ_j сумарного кута згинання кожного пальця за повторення, рад
- * @param eps ΔΦ_k, нижче якого рух заданого пальця вважається відсутнім — тоді I_k = 0
+ * Isolation metric I_k = 1 − (1/4)·Σ_{j≠k} min(1, ΔΦ_j/ΔΦ_k) (isolation formula).
+ * @param k target finger
+ * @param deltaPhi ranges ΔΦ_j of the total flexion angle of each finger during the repetition, rad
+ * @param eps ΔΦ_k below which the target finger movement is considered absent — then I_k = 0
  */
 export function isolationIndex(k: Finger, deltaPhi: Record<Finger, number>, eps = 1e-6): number {
   const dk = deltaPhi[k]
@@ -21,8 +21,8 @@ export function isolationIndex(k: Finger, deltaPhi: Record<Finger, number>, eps 
 }
 
 /**
- * Пальці, які під час руху заданого пальця зрушили помітно: ΔΦ_j/ΔΦ_k ≥ ratio.
- * Використовується для підказки «зрушив інший палець».
+ * Fingers that moved noticeably during the movement of the target finger: ΔΦ_j/ΔΦ_k ≥ ratio.
+ * Used for the "another finger moved" hint.
  */
 export function movedFingers(
   k: Finger,

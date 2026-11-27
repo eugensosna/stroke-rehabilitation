@@ -7,7 +7,7 @@ export const AuthService = {
     return response.data
   },
 
-  /** acceptPrivacy обов'язковий лише для першого входу (створення акаунта); інакше бекенд поверне 428 */
+  /** acceptPrivacy is required only for the first sign-in (account creation); otherwise the backend returns 428 */
   async loginWithGoogle(credential: string, acceptPrivacy = false): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/auth/google', { credential, acceptPrivacy })
     return response.data

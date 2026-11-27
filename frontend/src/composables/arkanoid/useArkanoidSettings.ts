@@ -14,10 +14,10 @@ export interface ArkanoidSettings {
 const DEFAULTS: ArkanoidSettings = {
   cameraMode: 'off',
   cameraOpacity: 0.3,
-  handControl: true, // зап'ясток за замовчуванням увімкнений у цій грі
+  handControl: true, // wrist control is on by default in this game
 }
 
-/** Збережені налаштування; некоректні або відсутні поля — значення за замовчуванням */
+/** Saved settings; invalid or missing fields — default values */
 export function loadArkanoidSettings(): ArkanoidSettings {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<ArkanoidSettings>
@@ -38,11 +38,11 @@ function saveArkanoidSettings(settings: ArkanoidSettings) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
   } catch {
-    // приватний режим / заблоковане сховище — налаштування просто не збережуться
+    // private mode / blocked storage — the settings are simply not saved
   }
 }
 
-// Відновлює показ камери при завантаженні і зберігає зміни налаштувань у localStorage
+// Restores the camera view on load and saves settings changes to localStorage
 export function useArkanoidSettings(
   saved: ArkanoidSettings,
   camera: ReturnType<typeof useCameraMode>,

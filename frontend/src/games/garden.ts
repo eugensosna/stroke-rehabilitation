@@ -1,6 +1,6 @@
 /**
- * «Город» — щипковий захват (табл. 2.1). Зближення великого і вказівного пальців «бере» насінину;
- * утримуючи захват, пацієнт переносить її до грядки. Положення — центр кисті в кадрі, захват — u.
+ * "Garden" — pinch grip (table 2.1). Bringing the thumb and index finger together "picks up" a seed;
+ * holding the grip, the patient carries it to a garden bed. Position — hand centre in the frame, grip — u.
  */
 import { clamp, COLORS, label, lerp, msg, roundRect, Smoothed, type GameScene, type Msg, type SceneInput } from './common'
 import { t } from '@/i18n'
@@ -31,7 +31,7 @@ export class GardenScene implements GameScene {
   private w = 1
   private h = 1
 
-  /** Ціль досягнуто — насінина в пальцях */
+  /** Goal reached — the seed is in the fingers */
   onGoalReached() {
     if (this.seed === 'none') {
       this.seed = 'held'
@@ -39,7 +39,7 @@ export class GardenScene implements GameScene {
     }
   }
 
-  /** Повторення зараховано — насінину можна нести */
+  /** Repetition counted — the seed can be carried */
   onSuccess() {
     if (this.seed !== 'none') {
       this.seed = 'ready'
@@ -52,7 +52,7 @@ export class GardenScene implements GameScene {
     this.message = msg('games.garden.dropped')
   }
 
-  /** Повторення завершено (пальці розведено) — посадити, якщо над грядкою */
+  /** Repetition finished (fingers opened) — plant it if over a bed */
   onRepetitionEnd() {
     if (this.seed === 'ready') {
       const bed = this.bedUnderCursor() ?? this.nearestBed()
@@ -89,7 +89,7 @@ export class GardenScene implements GameScene {
   update(dt: number, input: SceneInput) {
     if (input.handPos) {
       this.px.step(clamp(input.handPos.x, 0.03, 0.97), dt)
-      // верх кадру — небо, низ — грядки: вертикальний діапазон кисті розтягнуто
+      // top of the frame — sky, bottom — beds: the vertical hand range is stretched
       this.py.step(clamp(lerp(0.15, 0.95, (input.handPos.y - 0.25) / 0.6), 0.1, 0.95), dt)
     }
     for (const b of this.beds) b.grow = Math.min(1, b.grow + dt * 0.8)
@@ -99,7 +99,7 @@ export class GardenScene implements GameScene {
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, input: SceneInput) {
     this.w = w
     this.h = h
-    // небо і земля
+    // sky and ground
     const sky = ctx.createLinearGradient(0, 0, 0, h)
     sky.addColorStop(0, '#dbeafe')
     sky.addColorStop(0.55, '#f0f9ff')
@@ -108,7 +108,7 @@ export class GardenScene implements GameScene {
     ctx.fillStyle = sky
     ctx.fillRect(0, 0, w, h)
 
-    // мішечок з насінням
+    // seed bag
     const bx = BAG.x * w
     const by = BAG.y * h
     ctx.fillStyle = '#d6a76a'
@@ -122,7 +122,7 @@ export class GardenScene implements GameScene {
     }
     label(ctx, t('games.garden.seeds'), bx, by + h * 0.12, { size: 22, color: '#fff' })
 
-    // грядки
+    // garden beds
     const hover = this.seed === 'ready' ? this.bedUnderCursor() : null
     for (const b of this.beds) {
       const x = b.x * w
@@ -148,7 +148,7 @@ export class GardenScene implements GameScene {
       }
     }
 
-    // кисть-пінцет: розхил пальців — 1 − u
+    // tweezer hand: finger spread — 1 − u
     const c = this.cursor()
     if (input.handPos) {
       const gap = 10 + (1 - clamp(input.u, 0, 1)) * 46

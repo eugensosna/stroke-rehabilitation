@@ -21,15 +21,15 @@ import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /**
- * Право на видалення (ст. 17 GDPR): каскадне видалення акаунта з усіма пов'язаними даними або анонімізація —
- * видалення персональних даних зі збереженням знеособленої числової статистики.
+ * Right to erasure (GDPR Art. 17): cascading deletion of the account with all related data, or anonymisation —
+ * deleting personal data while keeping anonymised numerical statistics.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AccountErasureService {
 
-	/** Відображуване ім'я знеособленого профілю */
+	/** Display name of an anonymised profile */
 	public static final String ANONYMIZED_NAME = "Анонімізований користувач";
 
 	private final UserRepository userRepository;
@@ -41,14 +41,14 @@ public class AccountErasureService {
 	private final ExerciseSettingsRepository settingsRepository;
 	private final PasswordEncoder passwordEncoder;
 
-	/** Повністю видалити акаунт і всі пов'язані записи */
+	/** Completely delete the account and all related records */
 	@Transactional
 	public void delete(Long userId) {
 		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 		accessTokenRepository.hardDeleteByUserId(userId);
 		gameRepository.deleteAll(gameRepository.findAllByUserId(userId));
 		gameRepository.detachStatisticsOfUser(userId);
-		// рухи (game_motions) видаляються каскадно разом зі статистикою
+		// movements (game_motions) are deleted in cascade together with the statistics
 		gameStatsRepository.deleteAll(gameStatsRepository.findAllByUserIdOrderByStartDesc(userId));
 		seriesRepository.deleteByUserId(userId);
 		calibrationRepository.deleteByUserId(userId);
@@ -58,8 +58,8 @@ public class AccountErasureService {
 	}
 
 	/**
-	 * Знеособити профіль: прибрати email, імена, bio, аватар, токени і згоди; вхід стає неможливим. Числова
-	 * статистика занять лишається прив'язаною до знеособленого запису.
+	 * Anonymise the profile: remove email, names, bio, avatar, tokens and consents; signing in becomes impossible. Numerical
+	 * training statistics stay linked to the anonymised record.
 	 */
 	@Transactional
 	public void anonymize(Long userId) {

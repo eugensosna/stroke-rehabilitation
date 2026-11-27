@@ -53,4 +53,4 @@ from the webcam**. Motion quality metrics double as rehabilitation progress data
   — preserve it in new analytics).
 - Patients may have limited mobility: keep thresholds configurable, avoid hard
   timed failures, prefer per-stationary-position feedback.
-- Existing files use Ukrainian comments (e.g. WristTracker) — match file style.
+- Comments are in English; on-canvas texts go through i18n (`msg()` / `t()`).

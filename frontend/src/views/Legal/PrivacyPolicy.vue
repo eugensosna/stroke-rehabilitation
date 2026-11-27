@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Політика конфіденційності (GDPR ст. 13–14): текст мовою інтерфейсу. Реквізити й строки — src/config/privacy.ts.
+// Privacy Policy (GDPR Art. 13–14): text in the UI language. Details and periods — src/config/privacy.ts.
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LegalPage from '@/components/privacy/LegalPage.vue'
@@ -9,10 +9,10 @@ import PrivacyPolicyUk from './content/PrivacyPolicyUk.vue'
 import PrivacyPolicyEn from './content/PrivacyPolicyEn.vue'
 import PrivacyPolicyDe from './content/PrivacyPolicyDe.vue'
 
-const CONTENT: Record<AppLocale, Component> = { uk: PrivacyPolicyUk, en: PrivacyPolicyEn, de: PrivacyPolicyDe }
+const CONTENT: Record<AppLocale, Component> = { de: PrivacyPolicyDe, en: PrivacyPolicyEn, uk: PrivacyPolicyUk }
 
 const { t, locale } = useI18n()
-const content = computed(() => CONTENT[locale.value as AppLocale] ?? PrivacyPolicyUk)
+const content = computed(() => CONTENT[locale.value as AppLocale] ?? PrivacyPolicyDe)
 </script>
 
 <template>

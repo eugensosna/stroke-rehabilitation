@@ -6,18 +6,18 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Налаштування захисту персональних даних (GDPR): версія Політики конфіденційності, строки зберігання та
- * видалення. Значення за замовчуванням — безпечні: очищення увімкнене.
+ * Personal data protection settings (GDPR): Privacy Policy version, retention and deletion periods.
+ * Defaults are safe: cleanup is enabled.
  */
 @Getter
 @Setter
 @ConfigurationProperties("stroke.privacy")
 public class PrivacyProperties {
 
-	/** Поточна версія Політики конфіденційності; згода зберігається разом із нею */
+	/** Current Privacy Policy version; consent is stored together with it */
 	private String policyVersion = "1.0";
 
-	/** Пільговий строк між запитом на видалення і фактичним видаленням, днів (0 — одразу) */
+	/** Grace period between a deletion request and the actual deletion, days (0 — immediately) */
 	private int deletionGraceDays = 14;
 
 	private Retention retention = new Retention();
@@ -26,26 +26,26 @@ public class PrivacyProperties {
 	@Setter
 	public static class Retention {
 
-		/** Чи запускати планове очищення */
+		/** Whether to run the scheduled cleanup */
 		private boolean enabled = true;
 
-		/** Розклад очищення (cron Spring) */
+		/** Cleanup schedule (Spring cron) */
 		private String cron = "0 30 3 * * *";
 
-		/** Скільки днів зберігати прострочені/відкликані токени входу */
+		/** How many days to keep expired/revoked sign-in tokens */
 		private int expiredTokensDays = 7;
 
-		/** Профіль без входів довше за цей строк вважається неактивним, днів (0 — не чистити) */
+		/** A profile without sign-ins for longer than this is considered inactive, days (0 — never clean up) */
 		private int inactiveUserDays = 730;
 
-		/** Що робити з неактивним профілем */
+		/** What to do with an inactive profile */
 		private InactiveAction inactiveAction = InactiveAction.ANONYMIZE;
 	}
 
 	public enum InactiveAction {
-		/** Видалити персональні дані, зберегти знеособлену числову статистику */
+		/** Delete personal data, keep anonymised numerical statistics */
 		ANONYMIZE,
-		/** Видалити акаунт з усіма даними */
+		/** Delete the account with all data */
 		DELETE
 	}
 }

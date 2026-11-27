@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * «Арканоїд з бонусами» (гра arkade2) як вправа з єдиним керуванням: кадри — спільне джерело
- * оболонки вправи, ракетку веде центр долоні (u рушія вправи), кисть показано на полі.
- * Відбитий м'яч — успішне повторення, втрачене життя — невдале. Гра після програшу чи перемоги
- * починається знову, доки триває серія.
+ * "Arkanoid with bonuses" (arkade2 game) as an exercise with unified control: frames come from the shared source
+ * of the exercise shell, the paddle follows the palm centre (u of the exercise engine), the hand is shown on the field.
+ * A hit ball is a successful repetition, a lost life is a failed one. After a loss or a win the game
+ * starts again while the series lasts.
  */
 import { onUnmounted, ref, watch } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
@@ -15,7 +15,7 @@ import type { Difficulty } from '@/types/arkanoid'
 const props = defineProps<{ exercise: ExerciseApi; sound: boolean }>()
 const canvas = ref<HTMLCanvasElement | null>(null)
 
-/** Центр ракетки за положенням долоні (null — кисті немає, ракетка стоїть) */
+/** Paddle centre from the palm position (null — no hand, the paddle stays) */
 function paddleCenter(): number | null {
   if (!props.exercise.feedback.value.handPos) return null
   const pw = game.diffConfig.value.paddleWidth
@@ -42,7 +42,7 @@ watch(
   { immediate: true },
 )
 
-/** Складність гри за рівнем вправи */
+/** Game difficulty from the exercise level */
 const difficultyFor = (L: number): Difficulty => (L <= 3 ? 'easy' : L <= 7 ? 'normal' : 'hard')
 watch(
   () => props.exercise.level.value,
@@ -50,7 +50,7 @@ watch(
   { immediate: true },
 )
 
-// серія: старт / завершення / пауза, коли кисть втрачено
+// series: start / finish / pause when the hand is lost
 watch(
   () => [props.exercise.running.value, props.exercise.state.value] as const,
   ([running, state]) => {
@@ -62,7 +62,7 @@ watch(
   { immediate: true },
 )
 
-// програш чи перемога посеред серії — нова гра після короткої паузи
+// loss or win in the middle of a series — a new game after a short pause
 let restartTimer: ReturnType<typeof setTimeout> | null = null
 watch(game.screen, (s) => {
   if ((s === 'gameover' || s === 'win') && props.exercise.running.value) {

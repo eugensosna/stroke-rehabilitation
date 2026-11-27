@@ -68,7 +68,7 @@ const emit = defineEmits<Emits>()
   font-size: 14px;
 }
 
-/* Вибір складності */
+/* Difficulty selection */
 .diff-grid {
   display: flex;
   gap: 10px;
@@ -106,7 +106,7 @@ const emit = defineEmits<Emits>()
   line-height: 1.5;
 }
 
-/* Підказки */
+/* Hints */
 .hints {
   display: flex;
   flex-direction: column;

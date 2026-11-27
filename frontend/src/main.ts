@@ -26,5 +26,5 @@ app.use(VueApexCharts)
 
 app.mount('#app')
 
-// необов'язкові трекери вмикаються лише за збереженою згодою користувача
+// optional trackers are enabled only with the user's stored consent
 applyConsent()

@@ -10,7 +10,7 @@ function readSetting(): boolean {
   }
 }
 
-/** Звуки вправ (Web Audio): сигнал досягнення цілі, успішне повторення, ноти піаніно; вимикач звуку */
+/** Exercise sounds (Web Audio): goal reached signal, successful repetition, piano notes; sound toggle */
 export function useExerciseAudio() {
   const enabled = ref(readSetting())
   let ctx: AudioContext | null = null
@@ -19,7 +19,7 @@ export function useExerciseAudio() {
     try {
       localStorage.setItem(STORAGE_KEY, on ? '1' : '0')
     } catch {
-      // налаштування не збережеться між сеансами
+      // the setting will not persist between sessions
     }
   })
 
@@ -34,7 +34,7 @@ export function useExerciseAudio() {
     }
   }
 
-  /** Тон заданої частоти, Гц */
+  /** Tone of the given frequency, Hz */
   function tone(freq: number, duration = 0.25, delay = 0, volume = 0.18, type: OscillatorType = 'sine') {
     const ac = audio()
     if (!ac) return
@@ -51,15 +51,15 @@ export function useExerciseAudio() {
     osc.stop(t0 + duration + 0.05)
   }
 
-  /** Досягнення цілі */
+  /** Goal reached */
   const goal = () => tone(660, 0.18)
-  /** Успішне повторення */
+  /** Successful repetition */
   const success = () => {
     tone(523.25, 0.2, 0)
     tone(659.25, 0.2, 0.1)
     tone(783.99, 0.35, 0.2)
   }
-  /** Нота (для піаніно) */
+  /** Note (for the piano) */
   const note = (freq: number) => tone(freq, 0.6, 0, 0.22, 'triangle')
 
   onUnmounted(() => {

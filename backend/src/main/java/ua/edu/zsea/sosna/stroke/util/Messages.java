@@ -9,17 +9,18 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.context.support.ResourceBundleMessageSource;
 
 /**
- * Локалізовані повідомлення API (resources/messages*.properties): українська — основна мова і запасний
- * варіант, також англійська та німецька. Мова береться з {@link LocaleContextHolder} — для HTTP-запиту її
- * встановлює LocaleResolver за заголовком {@code Accept-Language}.
+ * Localised API messages (resources/messages*.properties): German is the default language and fallback,
+ * English and Ukrainian are also available. The language comes from {@link LocaleContextHolder} — for an HTTP request
+ * it is set by the LocaleResolver from the {@code Accept-Language} header.
  * <p>
- * Статичний доступ потрібен класам без Spring-контексту (валідація звітів, модульні тести). Той самий
- * MessageSource зареєстровано як бін {@code messageSource}, тож ним користується і Bean Validation.
+ * Static access is needed by classes without a Spring context (report validation, unit tests). The same
+ * MessageSource is registered as the {@code messageSource} bean, so Bean Validation uses it too.
  */
 public final class Messages {
 
-	public static final Locale DEFAULT_LOCALE = Locale.forLanguageTag("uk");
-	public static final List<Locale> SUPPORTED_LOCALES = List.of(DEFAULT_LOCALE, Locale.ENGLISH, Locale.GERMAN);
+	public static final Locale DEFAULT_LOCALE = Locale.GERMAN;
+	public static final List<Locale> SUPPORTED_LOCALES = List.of(DEFAULT_LOCALE, Locale.ENGLISH,
+			Locale.forLanguageTag("uk"));
 
 	private static final ResourceBundleMessageSource SOURCE = createSource();
 
@@ -30,7 +31,7 @@ public final class Messages {
 		final ResourceBundleMessageSource source = new ResourceBundleMessageSource();
 		source.setBasename("messages");
 		source.setDefaultEncoding(StandardCharsets.UTF_8.name());
-		// невідома мова — базовий messages.properties (українська), а не мова сервера
+		// unknown language — the base messages.properties (German), not the server language
 		source.setFallbackToSystemLocale(false);
 		return source;
 	}
@@ -39,7 +40,7 @@ public final class Messages {
 		return SOURCE;
 	}
 
-	/** Підтримувана мова, найближча до заданої (за мовою без країни); інакше — українська */
+	/** The supported language closest to the given one (by language, ignoring country); otherwise German */
 	public static Locale supported(final Locale locale) {
 		if (locale == null) {
 			return DEFAULT_LOCALE;
@@ -48,12 +49,12 @@ public final class Messages {
 				.orElse(DEFAULT_LOCALE);
 	}
 
-	/** Повідомлення мовою поточного запиту */
+	/** Message in the language of the current request */
 	public static String get(final String code, final Object... args) {
 		return get(LocaleContextHolder.getLocale(), code, args);
 	}
 
-	/** Повідомлення заданою мовою; невідомий код повертається як є */
+	/** Message in the given language; an unknown code is returned as is */
 	public static String get(final Locale locale, final String code, final Object... args) {
 		return SOURCE.getMessage(code, args, code, supported(locale));
 	}

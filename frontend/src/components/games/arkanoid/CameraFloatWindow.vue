@@ -4,7 +4,7 @@ import { playStream } from '@/composables/useWebcamStream'
 
 interface Props {
   stream: MediaStream | null
-  /** Розміри області, в межах якої можна перетягувати віконце */
+  /** Size of the area within which the window can be dragged */
   boundsWidth: number
   boundsHeight: number
 }
@@ -17,12 +17,12 @@ const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
 const videoRef = ref<HTMLVideoElement | null>(null)
-// Стартова позиція — щоразу, коли вмикається режим плаваючого віконця
+// Starting position — every time the floating window mode is turned on
 const win = ref({ x: props.boundsWidth - 260, y: 330, minimized: false })
 const dragging = ref(false)
 let dragStart = { x: 0, y: 0, winX: 0, winY: 0 }
 
-// Пере-підключення потоку, коли video монтується через v-if
+// Reconnect the stream when the video is mounted via v-if
 watch([videoRef, () => props.stream], ([video, stream]) => playStream(video, stream), { immediate: true })
 
 function onDragStart(e: PointerEvent) {
@@ -69,7 +69,7 @@ function toggleMinimized() {
     <video ref="videoRef" class="cam-float-video" muted playsinline autoplay />
   </div>
 
-  <!-- Згорнуте віконце -->
+  <!-- Minimised window -->
   <button
     v-else
     class="cam-float-min"
@@ -133,7 +133,7 @@ function toggleMinimized() {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: #0b1026;
-  transform: scaleX(-1); /* дзеркально, як у дзеркалі */
+  transform: scaleX(-1); /* mirrored, like a mirror */
 }
 
 .cam-float-min {

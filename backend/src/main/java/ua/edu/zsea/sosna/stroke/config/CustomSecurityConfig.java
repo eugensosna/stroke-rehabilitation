@@ -55,11 +55,11 @@ public class CustomSecurityConfig {
 					authz.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
 					authz.requestMatchers("/api/auth/**").permitAll();
 					authz.requestMatchers("/api/auth/ping").permitAll();
-					// WebSocket резервного режиму: маркер перевіряється першим повідомленням
+					// WebSocket of the fallback mode: the token is checked with the first message
 					authz.requestMatchers("/ws/**").permitAll();
 
 					// Authenticated API endpoints
-					// керування чужими акаунтами — лише адміністратор (@PreAuthorize не діє без @EnableMethodSecurity)
+					// managing other users' accounts — administrators only (@PreAuthorize has no effect without @EnableMethodSecurity)
 					authz.requestMatchers("/api/users/profile").authenticated();
 					authz.requestMatchers("/api/users/**", "/api/users").hasAuthority("ADMIN");
 					authz.requestMatchers("/api/**").authenticated();
@@ -71,7 +71,7 @@ public class CustomSecurityConfig {
 					// swagger, actuator)
 					authz.anyRequest().permitAll();
 				}).csrf(csrf -> csrf.disable())
-				// без токена або з протухлим токеном -> 401, щоб фронтенд міг оновити токен
+				// no token or an expired token -> 401, so the frontend can refresh the token
 				.exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class).build();
 	}

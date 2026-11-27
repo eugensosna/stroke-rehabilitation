@@ -3,9 +3,9 @@ import { api } from './api'
 import type { CalibrationRecord } from '@/types/exercise'
 import { isRecord, unexpectedResponse } from './response_guard'
 
-/** Результати калібрування. Контракт — docs/api-exercise.md */
+/** Calibration results. Contract — docs/api-exercise.md */
 export const CalibrationService = {
-  /** GET /api/calibrations/latest — останнє калібрування; null, якщо його ще не було */
+  /** GET /api/calibrations/latest — the latest calibration; null if there has been none yet */
   async latest(): Promise<CalibrationRecord | null> {
     try {
       const response = await api.get<unknown>('/calibrations/latest')
@@ -20,7 +20,7 @@ export const CalibrationService = {
     }
   },
 
-  /** POST /api/calibrations — збереження результату калібрування */
+  /** POST /api/calibrations — saving a calibration result */
   async save(record: CalibrationRecord): Promise<CalibrationRecord> {
     const response = await api.post<unknown>('/calibrations', record)
     if (!isRecord(response.data) || !isRecord(response.data.ranges)) {

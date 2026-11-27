@@ -1,8 +1,8 @@
 import { onMounted, onUnmounted, type Ref } from 'vue'
 
 /**
- * Цикл відмальовування Canvas 2D: власний requestAnimationFrame (незалежний від частоти камери),
- * коректна зміна розміру полотна з урахуванням devicePixelRatio, без витоків rAF при виході зі сторінки.
+ * Canvas 2D render loop: own requestAnimationFrame (independent of the camera rate),
+ * correct canvas resizing with devicePixelRatio, no rAF leaks when leaving the page.
  */
 export function useCanvasLoop(
   canvasRef: Ref<HTMLCanvasElement | null>,
@@ -30,7 +30,7 @@ export function useCanvasLoop(
     rafId = requestAnimationFrame(tick)
     const ctx = canvasRef.value?.getContext('2d')
     if (!ctx) return
-    // після згортання вкладки не «перестрибуємо» на великий крок
+    // after the tab was hidden, do not "jump" by a large step
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0
     last = now
     frame(ctx, width, height, dt)

@@ -33,9 +33,9 @@ import ua.edu.zsea.sosna.stroke.repos.GameRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
 
 /**
- * Право доступу та переносимості (ст. 15, 20 GDPR): усі дані користувача в машиночитному вигляді — JSON або
- * ZIP-архів із CSV-файлами. Хеш пароля і токени входу не експортуються: це засоби безпеки, а не дані про
- * особу.
+ * Right of access and portability (GDPR Art. 15, 20): all user data in machine-readable form — JSON or
+ * a ZIP archive with CSV files. The password hash and sign-in tokens are not exported: they are security means,
+ * not personal data.
  */
 @Service
 @Transactional(readOnly = true)
@@ -50,7 +50,7 @@ public class DataExportService {
 	private final PrivacyProperties privacyProperties;
 	private final ObjectMapper objectMapper;
 
-	/** Набір таблиць експорту: назва → рядки (впорядковані колонки) */
+	/** Set of export tables: name → rows (ordered columns) */
 	Map<String, List<Map<String, Object>>> collect(User user) {
 		Long id = user.getId();
 		Map<String, List<Map<String, Object>>> data = new LinkedHashMap<>();
@@ -154,7 +154,7 @@ public class DataExportService {
 		return data;
 	}
 
-	/** JSON: вкладені JSON-рядки (звіти, діапазони, налаштування) розгортаються в об'єкти */
+	/** JSON: nested JSON strings (reports, ranges, settings) are expanded into objects */
 	public byte[] exportJson(User user) {
 		Map<String, Object> root = new LinkedHashMap<>();
 		root.put("exportedAt", OffsetDateTime.now());
@@ -175,7 +175,7 @@ public class DataExportService {
 		return objectMapper.writer().with(SerializationFeature.INDENT_OUTPUT).writeValueAsBytes(root);
 	}
 
-	/** ZIP з одним CSV на таблицю (UTF-8 з BOM — коректно відкривається в Excel) */
+	/** ZIP with one CSV per table (UTF-8 with BOM — opens correctly in Excel) */
 	public byte[] exportCsvZip(User user) {
 		ByteArrayOutputStream out = new ByteArrayOutputStream();
 		try (ZipOutputStream zip = new ZipOutputStream(out, StandardCharsets.UTF_8)) {
@@ -203,7 +203,7 @@ public class DataExportService {
 		return sb.toString();
 	}
 
-	/** RFC 4180 + захист від CSV-ін'єкцій формул у табличних редакторах */
+	/** RFC 4180 + protection against CSV formula injection in spreadsheet editors */
 	static String csvCell(Object value) {
 		if (value == null) {
 			return "";

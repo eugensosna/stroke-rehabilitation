@@ -11,7 +11,7 @@ export interface ArkanoidScene {
   showLaunchHint: boolean
 }
 
-/** Додаткові шари, які малює не сам рушій (веб-камера, маркер руки) */
+/** Extra layers not drawn by the engine itself (webcam, hand marker) */
 export interface SceneLayers {
   background?: (c: CanvasRenderingContext2D) => void
   afterPaddle?: (c: CanvasRenderingContext2D) => void
@@ -27,7 +27,7 @@ function drawBricks(c: CanvasRenderingContext2D, bricks: Brick[]) {
     c.fillRect(brick.x, brick.y, brick.w, 6)
     c.fillStyle = 'rgba(0,0,0,0.25)'
     c.fillRect(brick.x, brick.y + brick.h - 5, brick.w, 5)
-    // Бонусні цеглинки позначені шевроном
+    // Bonus bricks are marked with a chevron
     if (brick.bonus) {
       c.fillStyle = 'rgba(255,255,255,0.9)'
       c.fillRect(brick.x + brick.w / 2 - 7, brick.y + brick.h / 2 - 1.5, 14, 3)
@@ -83,17 +83,17 @@ function drawBalls(c: CanvasRenderingContext2D, balls: Ball[]) {
 }
 
 export function drawArkanoid(c: CanvasRenderingContext2D, scene: ArkanoidScene, layers: SceneLayers = {}) {
-  // Фон (градієнт)
+  // Background (gradient)
   const grad = c.createLinearGradient(0, 0, 0, H)
   grad.addColorStop(0, '#0b1026')
   grad.addColorStop(1, '#1a1f3a')
   c.fillStyle = grad
   c.fillRect(0, 0, W, H)
 
-  // Веб-камера як напівпрозорий фон (перед ігровими об'єктами)
+  // Webcam as a semi-transparent background (behind the game objects)
   layers.background?.(c)
 
-  // Верхня панель тіні
+  // Top shadow bar
   c.fillStyle = 'rgba(255,255,255,0.02)'
   c.fillRect(0, 0, W, 6)
 
@@ -103,7 +103,7 @@ export function drawArkanoid(c: CanvasRenderingContext2D, scene: ArkanoidScene, 
   layers.afterPaddle?.(c)
   drawBalls(c, scene.balls)
 
-  // Підказка, коли м'яч на ракетці
+  // Hint while the ball is on the paddle
   if (scene.showLaunchHint) {
     c.fillStyle = 'rgba(255,255,255,0.5)'
     c.font = '16px system-ui, sans-serif'

@@ -1,10 +1,10 @@
-// Форматування даних профілю мовою інтерфейсу.
+// Formatting of profile data in the UI language.
 import { EXERCISES } from '@/exercises/definitions'
 import { localeTag, t } from '@/i18n'
 import type { ExerciseId } from '@/types/exercise'
 import type { StatsGame } from '@/types/profile'
 
-/** Українська множина: 1 день, 2 дні, 5 днів */
+/** Ukrainian plural forms: one / few (2–4) / many */
 export function plural(n: number, one: string, few: string, many: string): string {
   const abs = Math.abs(n) % 100
   const last = abs % 10
@@ -14,7 +14,7 @@ export function plural(n: number, one: string, few: string, many: string): strin
   return many
 }
 
-/** Хвилини → «42 год 15 хв», «35 хв», «0 хв» */
+/** Minutes → "42 h 15 min", "35 min", "0 min" */
 export function formatPlayTime(minutes: number): string {
   const total = Math.max(0, Math.round(minutes))
   const h = Math.floor(total / 60)
@@ -23,7 +23,7 @@ export function formatPlayTime(minutes: number): string {
   return m === 0 ? t('units.hours', { n: h }) : t('units.hoursMin', { h, m })
 }
 
-/** Коротко для осей графіків: «45 хв», «1,5 год» */
+/** Short form for chart axes: "45 min", "1.5 h" */
 export function formatMinutesShort(minutes: number): string {
   if (minutes < 60) return t('units.min', { n: Math.round(minutes) })
   return t('units.hours', { n: (minutes / 60).toLocaleString(localeTag(), { maximumFractionDigits: 1 }) })
@@ -40,10 +40,10 @@ export function formatPercent(v: number | null): string {
   return v === null ? '—' : `${v.toLocaleString(localeTag(), { maximumFractionDigits: 1 })}%`
 }
 
-/** Короткі назви днів тижня мовою інтерфейсу, з понеділка */
+/** Short weekday names in the UI language, starting on Monday */
 export function weekdayShort(): string[] {
   const fmt = new Intl.DateTimeFormat(localeTag(), { weekday: 'short', timeZone: 'UTC' })
-  // 2024-01-01 — понеділок
+  // 2024-01-01 is a Monday
   return Array.from({ length: 7 }, (_, d) => fmt.format(Date.UTC(2024, 0, 1 + d)))
 }
 
@@ -52,12 +52,12 @@ const ARCADE_TITLES: Record<string, () => string> = {
   arkade2: () => t('games.titles.arkanoid'),
 }
 
-/** Назва гри для графіків: ігрові вправи — з визначень, аркадні — зі словника */
+/** Game name for charts: game exercises — from the definitions, arcade games — from the dictionary */
 export function gameTitle(game: Pick<StatsGame, 'gameId' | 'kind'>): string {
   if (game.kind === 'exercise') {
     const def = EXERCISES[game.gameId as ExerciseId]
     if (def) {
-      // кілька вправ можуть мати ту саму гру («Кодовий замок») — тоді показуємо назву вправи
+      // several exercises may share the same game ("Code Lock") — then the exercise name is shown
       const shared = Object.values(EXERCISES).filter((e) => e.gameTitle === def.gameTitle).length > 1
       return shared ? def.title : def.gameTitle
     }
@@ -65,7 +65,7 @@ export function gameTitle(game: Pick<StatsGame, 'gameId' | 'kind'>): string {
   return ARCADE_TITLES[game.gameId]?.() ?? game.gameId
 }
 
-/** Часовий пояс браузера для групування за днями */
+/** Browser time zone for grouping by day */
 export function browserTimezone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'

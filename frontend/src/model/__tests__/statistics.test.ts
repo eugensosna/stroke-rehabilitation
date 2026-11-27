@@ -15,7 +15,7 @@ import {
 } from '@/model'
 
 describe('процентиль (NIST/SEMATECH e-Handbook 7.2.6.2)', () => {
-  // приклад з NIST: 12 вимірювань, 90-й процентиль = 95.1981
+  // NIST example: 12 measurements, 90th percentile = 95.1981
   const nist = [
     95.1772, 95.1567, 95.1937, 95.1959, 95.1442, 95.061, 95.1591, 95.1195, 95.1065, 95.0925, 95.199,
     95.1682,
@@ -74,7 +74,7 @@ describe('калібрування', () => {
     const dec = extendRange({ xr: 1, xg: 0.9, unavailable: true }, 0.4, 0.15)
     expect(dec.xg).toBeCloseTo(0.6, 12)
     expect(dec.unavailable).toBe(false)
-    // менша амплітуда не звужує діапазон
+    // a smaller amplitude does not narrow the range
     expect(extendRange(inc, 0.1, 0.1).xg).toBeCloseTo(1.5, 12)
     expect(extendRange(inc, null, 0.1)).toBe(inc)
   })

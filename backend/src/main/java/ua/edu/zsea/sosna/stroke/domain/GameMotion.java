@@ -14,7 +14,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Один завершений рух зап'ястка в межах ігрової сесії. Координати нормалізовані (0..1).
+ * One completed wrist movement within a game session. Coordinates are normalised (0..1).
  */
 @Entity
 @Table(name = "GameMotions")
@@ -40,7 +40,7 @@ public class GameMotion {
     @JoinColumn(name = "game_stats_id", nullable = false)
     private GameStats gameStats;
 
-    // зсув початку руху від старту сесії, мс
+    // offset of the movement start from the session start, ms
     @Column(nullable = false)
     private Long startOffsetMs;
 

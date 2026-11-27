@@ -27,7 +27,7 @@
               </div>
               <div>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
-                  <!-- скрипт Google завантажується лише після натискання (мінімізація даних) -->
+                  <!-- the Google script is loaded only after clicking (data minimisation) -->
                   <GoogleSignInButton :disabled="isSubmitting" @credential="handleGoogleCredential" />
                   <div hidden>
  
@@ -188,7 +188,7 @@ const togglePasswordVisibility = () => {
 }
 
 const goAfterLogin = async () => {
-  // повертаємо користувача туди, звідки його перенаправили на вхід
+  // return the user to where they were redirected to sign-in from
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
   await router.push(redirect.startsWith('/') ? redirect : '/')
 }
@@ -201,7 +201,7 @@ const handleGoogleCredential = async (credential: string) => {
     await goAfterLogin()
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 428) {
-      // акаунта ще немає: створюємо його лише після явної згоди на сторінці реєстрації
+      // no account yet: it is created only after explicit consent on the registration page
       errorMessage.value = t('auth.errors.googleNoAccount')
     } else {
       errorMessage.value = t('auth.errors.googleFailed')

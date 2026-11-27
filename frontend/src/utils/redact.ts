@@ -1,8 +1,8 @@
-// Маскування чутливих полів перед виведенням у консоль (паролі, токени, Google credential).
+// Masking of sensitive fields before printing to the console (passwords, tokens, Google credential).
 
 const SENSITIVE_KEYS = /pass(word)?|token|credential|secret|authorization/i
 
-/** Копія значення без паролів і токенів; JSON-рядки розбираються й маскуються так само */
+/** Copy of the value without passwords and tokens; JSON strings are parsed and masked the same way */
 export function redact(value: unknown): unknown {
   if (typeof value === 'string') {
     try {

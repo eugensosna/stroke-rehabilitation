@@ -50,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-// пошук і сповіщення шаблону TailAdmin — демонстраційні, пацієнтові не показуються
+// TailAdmin template search and notifications are demo-only and not shown to patients
 const showTemplateMenu = import.meta.env.VITE_SHOW_TEMPLATE_MENU === 'true'
 import { ref } from 'vue'
 import { useSidebar } from '@/composables/useSidebar'

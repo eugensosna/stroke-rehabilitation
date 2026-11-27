@@ -1,21 +1,21 @@
 /**
- * «Повітряна куля» — розкриття і стискання кисті (табл. 2.1). u задає висоту кулі; перешкоди
- * з проміжками з'являються в заданому темпі (темп = бажана частота повторень, яку задає фахівець).
- * Проміжки чергуються: угорі (розкрити кисть) і внизу (стиснути кулак) — один цикл на повторення.
+ * "Hot-Air Balloon" — opening and closing the hand (table 2.1). u sets the balloon height; obstacles
+ * with gaps appear at a given pace (pace = the desired repetition frequency set by the specialist).
+ * The gaps alternate: at the top (open the hand) and at the bottom (make a fist) — one cycle per repetition.
  */
 import { clamp, COLORS, label, roundRect, type GameScene, type SceneInput } from './common'
 import { t } from '@/i18n'
 
 interface Wall {
-  /** Положення по x, частка ширини */
+  /** Position along x, fraction of the width */
   x: number
-  /** Межі проміжку в u: [uLow; uHigh] */
+  /** Gap bounds in u: [uLow; uHigh] */
   uLow: number
   uHigh: number
   passed: boolean | null
 }
 
-/** Час проходу стіни через екран, с */
+/** Time for a wall to cross the screen, s */
 const CROSS_TIME = 5
 const BALLOON_X = 0.25
 
@@ -26,14 +26,14 @@ export class BalloonScene implements GameScene {
   private passes = 0
   private bump = 0
   private time = 0
-  /** Темп: одне повторення (розкрити + стиснути) за 1/frequency с */
+  /** Pace: one repetition (open + close) every 1/frequency s */
   frequencyHz: number
 
   constructor(frequencyHz: number) {
     this.frequencyHz = clamp(frequencyHz, 0.05, 1.5)
   }
 
-  /** u → висота кулі на полотні */
+  /** u → balloon height on the canvas */
   private yOf(u: number, h: number) {
     return h * 0.12 + (1 - clamp(u, 0, 1)) * h * 0.72
   }
@@ -41,7 +41,7 @@ export class BalloonScene implements GameScene {
   update(dt: number, input: SceneInput) {
     this.time += dt
     if (input.state === 'Paused') return
-    // дві стіни (вгорі і внизу) на одне повторення
+    // two walls (top and bottom) per repetition
     this.spawnIn -= dt
     if (this.spawnIn <= 0) {
       this.spawnIn = 1 / (2 * this.frequencyHz)
@@ -72,7 +72,7 @@ export class BalloonScene implements GameScene {
     sky.addColorStop(1, '#e0f2fe')
     ctx.fillStyle = sky
     ctx.fillRect(0, 0, w, h)
-    // хмари
+    // clouds
     ctx.fillStyle = 'rgba(255,255,255,0.85)'
     for (let i = 0; i < 4; i++) {
       const x = ((i * 0.31 - this.time * 0.02) % 1.2 + 1.2) % 1.2 - 0.1
@@ -81,7 +81,7 @@ export class BalloonScene implements GameScene {
       ctx.fill()
     }
 
-    // стіни з проміжками
+    // walls with gaps
     const ww = Math.max(40, w * 0.06)
     for (const wall of this.walls) {
       const x = wall.x * w
@@ -94,7 +94,7 @@ export class BalloonScene implements GameScene {
       ctx.fill()
     }
 
-    // куля
+    // balloon
     const bx = BALLOON_X * w + Math.sin(this.bump * 30) * this.bump * 12
     const by = this.yOf(input.u, h)
     const r = Math.min(w, h) * 0.07

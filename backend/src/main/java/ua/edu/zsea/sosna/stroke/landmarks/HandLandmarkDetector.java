@@ -1,20 +1,20 @@
 package ua.edu.zsea.sosna.stroke.landmarks;
 
 /**
- * Розпізнавання 21 ключової точки кисті на кадрі (резервний режим, docs/protocol-landmarks-ws.md).
+ * Detection of the 21 hand landmarks in a frame (fallback mode, docs/protocol-landmarks-ws.md).
  *
- * Робоча реалізація — gRPC-клієнт Python-сервісу MediaPipe Hand Landmarker (контракт —
- * docs/proto/hand_landmarks.proto); поки сервісу немає, використовується {@link MockHandLandmarkDetector}.
- * Зображення обробляється в пам'яті й ніде не зберігається.
+ * The production implementation is a gRPC client of the Python MediaPipe Hand Landmarker service (contract —
+ * docs/proto/hand_landmarks.proto); until the service exists, {@link MockHandLandmarkDetector} is used.
+ * The image is processed in memory and is never stored.
  */
 public interface HandLandmarkDetector {
 
 	/**
-	 * @param image  стиснуте зображення (WebP або JPEG), зменшене, недзеркальне
-	 * @param width  ширина вихідного кадру вебкамери, пікс.
-	 * @param height висота вихідного кадру, пікс.
-	 * @return результат; {@link HandDetection#none()}, якщо кисть не знайдено
-	 * @throws DetectorUnavailableException сервіс розпізнавання недоступний
+	 * @param image  compressed image (WebP or JPEG), downscaled, not mirrored
+	 * @param width  width of the original webcam frame, px
+	 * @param height height of the original frame, px
+	 * @return the result; {@link HandDetection#none()} if no hand was found
+	 * @throws DetectorUnavailableException the recognition service is unavailable
 	 */
 	HandDetection detect(byte[] image, int width, int height);
 

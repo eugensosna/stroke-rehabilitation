@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Успішність за вправами: успіхи й невдачі (стовпці) та відсоток успіху (лінія)
+// Success per exercise: successes and failures (columns) and success rate (line)
 import { computed } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
 import type { ApexOptions } from 'apexcharts'
@@ -14,7 +14,7 @@ const { t } = useI18n()
 const props = defineProps<{ stats: UserStats | null; loading: boolean }>()
 const base = useChartBase()
 
-/** Лише вправи зі спробами: аркадні ігри не мають перемог і поразок */
+/** Only exercises with attempts: arcade games have no wins and losses */
 const games = computed(() => (props.stats?.byGame ?? []).filter((g) => g.kind === 'exercise' && g.attempts > 0))
 const empty = computed(() => games.value.length === 0)
 

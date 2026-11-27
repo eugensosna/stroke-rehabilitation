@@ -63,9 +63,9 @@ Java 25 toolchain, Spring Boot 4.1, Lombok, PostgreSQL (prod) / H2 (tests).
 ## Localized messages (i18n)
 
 - User-facing texts (exception reasons, validation messages, WebSocket errors, rank titles) live in
-  `src/main/resources/messages.properties` (Ukrainian, also the fallback), `messages_en.properties`,
-  `messages_de.properties` — same keys in all three (checked by `MessagesTest`).
-- Language comes from `Accept-Language` (`I18nConfig`: uk/en/de, default uk); the frontend sends the UI language.
+  `src/main/resources/messages.properties` (German, also the fallback), `messages_en.properties`,
+  `messages_uk.properties` — same keys in all three (checked by `MessagesTest`).
+- Language comes from `Accept-Language` (`I18nConfig`: de/en/uk, default de); the frontend sends the UI language.
 - In code: `Messages.get("error.some.code", args)` — never a hard-coded string in a `ResponseStatusException`.
   Bean Validation: `message = "{validation.some.code}"` (placeholders `{min}`/`{max}` are filled by the validator).
 - In messages with `{0}` arguments use the typographic apostrophe `’`, not `'` (MessageFormat quoting).

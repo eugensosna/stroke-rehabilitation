@@ -1,7 +1,7 @@
-# Версія 1.0 — базова схема.
-# Раніше схему створював Hibernate (ddl-auto: update), тому кожен changeSet має
-# передумову з onFail: MARK_RAN: на існуючій базі вже наявні об'єкти лише
-# позначаються як застосовані, на порожній — створюються.
+# Version 1.0 — base schema.
+# Previously the schema was created by Hibernate (ddl-auto: update), so every changeSet has
+# a precondition with onFail: MARK_RAN: on an existing database the existing objects are only
+# marked as applied, on an empty one they are created.
 databaseChangeLog:
   - changeSet:
       id: 1.0-01-primary-sequence
@@ -118,7 +118,7 @@ databaseChangeLog:
               - column:
                   name: refresh_token
                   type: varchar(255)
-              # без FK: у сутності @NotFound(action = IGNORE)
+              # no FK: the entity has @NotFound(action = IGNORE)
               - column:
                   name: user_id
                   type: bigint
@@ -198,7 +198,7 @@ databaseChangeLog:
               - column:
                   name: name
                   type: varchar(255)
-              # без FK: у сутності @NotFound(action = IGNORE)
+              # no FK: the entity has @NotFound(action = IGNORE)
               - column:
                   name: statistic_id
                   type: bigint
@@ -222,7 +222,7 @@ databaseChangeLog:
                   constraints:
                     nullable: false
 
-  # Статистика рухів по користувачу (агрегати сесії)
+  # Movement statistics per user (session aggregates)
   - changeSet:
       id: 1.0-06-game-statses-motion-aggregates
       author: yevhen.sosna
@@ -272,7 +272,7 @@ databaseChangeLog:
               - column:
                   name: start
 
-  # Окремі рухи зап'ястка в межах сесії
+  # Individual wrist movements within a session
   - changeSet:
       id: 1.0-07-game-motions
       author: yevhen.sosna

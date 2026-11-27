@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Спільна оболонка ігрової вправи: полотно гри (слот), мініатюра камери зі скелетом,
- * підказки, прогрес серії, бали, рівень, звук, пауза, екран результату.
+ * Common shell of a game exercise: game canvas (slot), camera thumbnail with skeleton,
+ * hints, series progress, points, level, sound, pause, result screen.
  */
 import { computed, onMounted, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
@@ -25,9 +25,9 @@ const props = withDefaults(
     settings: ExerciseSettings
     startLevel: number
     initialTarget?: Finger | null
-    /** Грати стандартний сигнал успіху (піаніно грає власні ноти) */
+    /** Play the standard success sound (the piano plays its own notes) */
     successSound?: boolean
-    /** Калібрування ще не проходили — використовуються типові діапазони */
+    /** No calibration yet — default ranges are used */
     defaultRanges?: boolean
   }>(),
   { initialTarget: undefined, successSound: true, defaultRanges: false },
@@ -62,7 +62,7 @@ onMounted(() => {
   void source.start()
 })
 
-// dev (?demo=1): синтетична кисть виконує рух поточної вправи
+// dev (?demo=1): a synthetic hand performs the movement of the current exercise
 if (isDemoMode()) {
   watchEffect(() => {
     const k = exercise.target.value ?? undefined
@@ -89,7 +89,7 @@ function again() {
   exercise.restart()
 }
 
-// підсвічується кінчик заданого пальця або пальця-вказівника
+// the tip of the target finger or the pointing finger is highlighted
 const highlight = computed(() => {
   const k = exercise.feedback.value.pointer?.finger ?? exercise.target.value
   return k ? [4 * k] : []
@@ -150,7 +150,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
       <div class="game-area relative overflow-hidden rounded-2xl border border-gray-300 bg-white dark:border-gray-700">
         <slot :exercise="exercise" :audio="audio" :active="screen === 'playing'" />
 
-        <!-- Підказка -->
+        <!-- Hint -->
         <div
           v-if="screen === 'playing' && exercise.hint.value && !paused"
           class="absolute inset-x-4 top-4 rounded-xl bg-amber-100 px-5 py-3 text-center text-2xl font-semibold text-amber-950 shadow"
@@ -160,7 +160,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           {{ exercise.hint.value.text }}
         </div>
 
-        <!-- Пауза: кисть втрачено -->
+        <!-- Pause: hand lost -->
         <div
           v-if="paused"
           class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/90 p-6 text-center dark:bg-gray-900/90"
@@ -172,7 +172,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           </p>
         </div>
 
-        <!-- Початок серії -->
+        <!-- Series start -->
         <div
           v-if="screen === 'intro'"
           class="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-white/95 p-6 text-center dark:bg-gray-900/95"
@@ -205,7 +205,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           </div>
         </div>
 
-        <!-- Результат серії -->
+        <!-- Series result -->
         <div
           v-if="screen === 'result' && report"
           class="absolute inset-0 overflow-y-auto bg-white p-6 text-gray-900 dark:bg-gray-900 dark:text-white"

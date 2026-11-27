@@ -15,13 +15,13 @@ public interface accessTokenRepository extends JpaRepository<AccessToken, Long> 
 
 	Optional<AccessToken> findByRefreshToken(String refreshToken);
 
-	/** Фізичне видалення (сутність має @SoftDelete, тож JPQL лише позначив би записи) */
+	/** Physical deletion (the entity has @SoftDelete, so JPQL would only mark the records) */
 	@Modifying
 	@Transactional
 	@Query(value = "delete from access_tokens where user_id = :userId", nativeQuery = true)
 	int hardDeleteByUserId(@Param("userId") Long userId);
 
-	/** Видалити прострочені та відкликані токени, старші за межу */
+	/** Delete expired and revoked tokens older than the threshold */
 	@Modifying
 	@Transactional
 	@Query(value = "delete from access_tokens where end_time < :before or (deleted = true and last_updated < :before)", nativeQuery = true)

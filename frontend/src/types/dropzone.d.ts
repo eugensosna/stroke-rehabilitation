@@ -1,4 +1,4 @@
-// Мінімальні типи бібліотеки dropzone (пакет не містить власних оголошень) — лише те, що використовує DropzoneUpload.vue
+// Minimal types of the dropzone library (the package has no declarations of its own) — only what DropzoneUpload.vue uses
 declare module 'dropzone' {
   export interface DropzoneOptions {
     url: string

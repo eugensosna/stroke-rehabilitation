@@ -27,7 +27,7 @@ const emit = defineEmits<Emits>()
         <p class="final-score">{{ $t('arkanoid.score') }}: <strong>{{ score }}</strong></p>
       </template>
 
-      <!-- Напр. статус збереження статистики -->
+      <!-- E.g. statistics save status -->
       <slot />
 
       <button class="btn btn-primary" @click="emit('restart')">

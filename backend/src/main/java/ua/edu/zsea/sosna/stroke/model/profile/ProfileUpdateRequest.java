@@ -4,8 +4,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Часткове оновлення профілю (PATCH /api/user/profile). null — поле не змінюється; порожній рядок у bio
- * чи avatar — очистити.
+ * Partial profile update (PATCH /api/user/profile). null — the field is not changed; an empty string in bio
+ * or avatar — clear it.
  */
 public record ProfileUpdateRequest(
 		@Size(min = NAME_MIN, max = NAME_MAX, message = "{validation.profile.name.size}")
@@ -21,6 +21,6 @@ public record ProfileUpdateRequest(
 	public static final int NAME_MIN = 3;
 	public static final int NAME_MAX = 30;
 	public static final int BIO_MAX = 300;
-	/** Найбільша довжина data URL аватара (≈ 300 КБ зображення) */
+	/** Maximum length of the avatar data URL (≈ 300 KB image) */
 	public static final int AVATAR_MAX = 400_000;
 }

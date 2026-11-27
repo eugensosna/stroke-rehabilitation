@@ -35,7 +35,7 @@ import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 class ProfileServiceTest {
 
 	private static final String EMAIL = "u@example.com";
-	/** «Сьогодні» — 2026-11-14 (субота), 12:00 UTC */
+	/** “Today” is 2026-11-14 (Saturday), 12:00 UTC */
 	private static final Instant NOW = Instant.parse("2026-11-14T12:00:00Z");
 
 	private final UserRepository users = mock(UserRepository.class);
@@ -96,22 +96,22 @@ class ProfileServiceTest {
 	@Test
 	void stats_aggregatesExercisesAndArcadeGames() {
 		when(series.findByUserIdOrderByStartedAtDesc(eq(7L), any(Pageable.class))).thenReturn(List.of(
-				series("keypad", "2026-11-14T09:00:00Z", 10, 8, 6.5), // сьогодні
-				series("pinch", "2026-11-13T09:00:00Z", 10, 5, null), // вчора, 10 хв за часом збереження
-				series("keypad", "2026-10-01T09:00:00Z", 4, 4, 3.0))); // поза 30 днями
+				series("keypad", "2026-11-14T09:00:00Z", 10, 8, 6.5), // today
+				series("pinch", "2026-11-13T09:00:00Z", 10, 5, null), // yesterday, 10 min by save time
+				series("keypad", "2026-10-01T09:00:00Z", 4, 4, 3.0))); // outside 30 days
 		when(games.findAllByUserIdOrderByStartDesc(7L)).thenReturn(List.of(arcade("2026-11-12T18:00:00Z", 300)));
 
 		var stats = service.stats(EMAIL, "30d", "UTC");
 
-		// за весь час
+		// for all time
 		assertThat(stats.totals().sessions()).isEqualTo(4);
 		assertThat(stats.totals().playTimeMin()).isEqualTo(24.5); // 6,5 + 10 + 3 + 5
 		assertThat(stats.totals().attempts()).isEqualTo(24);
 		assertThat(stats.totals().successRatePct()).isEqualTo(70.8); // 17 / 24
-		assertThat(stats.totals().currentStreakDays()).isEqualTo(3); // 12, 13, 14 листопада
+		assertThat(stats.totals().currentStreakDays()).isEqualTo(3); // 12, 13, 14 November
 		assertThat(stats.totals().longestStreakDays()).isEqualTo(3);
 		assertThat(stats.totals().activeDays()).isEqualTo(4);
-		// за 30 днів
+		// for 30 days
 		assertThat(stats.daily()).hasSize(30);
 		assertThat(stats.summary().sessions()).isEqualTo(3);
 		assertThat(stats.summary().playTimeMin()).isEqualTo(21.5);
@@ -120,7 +120,7 @@ class ProfileServiceTest {
 		assertThat(today.date()).isEqualTo(LocalDate.parse("2026-11-14"));
 		assertThat(today.sessions()).isEqualTo(1);
 		assertThat(today.playTimeMin()).isEqualTo(6.5);
-		// субота — 6-й день тижня
+		// Saturday is the 6th day of the week
 		assertThat(stats.weekday().get(5).sessions()).isEqualTo(1);
 		assertThat(stats.byGame()).extracting(g -> g.kind() + ":" + g.gameId())
 				.containsExactlyInAnyOrder("exercise:keypad", "exercise:pinch", "arcade:arkade");
@@ -130,7 +130,7 @@ class ProfileServiceTest {
 
 	@Test
 	void stats_allPeriodStartsAtFirstActivity_andUsesTimezone() {
-		// 23:30 UTC 13 листопада — це вже 14 листопада за Києвом
+		// 23:30 UTC on 13 November is already 14 November in Kyiv
 		when(series.findByUserIdOrderByStartedAtDesc(eq(7L), any(Pageable.class)))
 				.thenReturn(List.of(series("keypad", "2026-11-13T23:30:00Z", 1, 1, 1.0)));
 
@@ -200,7 +200,7 @@ class ProfileServiceTest {
 		assertThatThrownBy(() -> service.updateProfile(EMAIL, new ProfileUpdateRequest("taken", null, null, null)))
 				.isInstanceOfSatisfying(ResponseStatusException.class,
 						e -> assertThat(e.getStatusCode().value()).isEqualTo(409));
-		// свій нікнейм в іншому регістрі — можна
+		// own nickname in a different case — allowed
 		service.updateProfile(EMAIL, new ProfileUpdateRequest("OLD_NICK", null, null, null));
 	}
 
@@ -212,7 +212,7 @@ class ProfileServiceTest {
 		assertThat(ProfileService.validateAvatar(pngUrl)).isEqualTo(pngUrl);
 		assertThat(ProfileService.validateAvatar("")).isNull();
 		assertThat(ProfileService.validateAvatar("preset:owl")).isEqualTo("preset:owl");
-		// PNG, підписаний як JPEG
+		// PNG labelled as JPEG
 		assertThatThrownBy(() -> ProfileService.validateAvatar(pngUrl.replace("image/png", "image/jpeg")))
 				.isInstanceOf(ResponseStatusException.class);
 		assertThatThrownBy(() -> ProfileService.validateAvatar("preset:dragon")).isInstanceOf(ResponseStatusException.class);

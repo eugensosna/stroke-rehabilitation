@@ -106,7 +106,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 
-/** Пункт списку */
+/** List item */
 interface SelectOption {
   value: string | number
   label: string

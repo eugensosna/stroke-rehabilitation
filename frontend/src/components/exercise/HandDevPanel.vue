@@ -4,7 +4,7 @@ import type { HandLandmarksSource } from '@/composables/useHandLandmarks'
 import { useHandRecorder } from '@/composables/useHandRecorder'
 import { t } from '@/i18n'
 
-// Dev-панель джерела ключових точок: частота обробки, частка кадрів з кистю, режим, запис
+// Dev panel of the landmark source: processing rate, share of frames with a hand, mode, recording
 const props = defineProps<{ source: HandLandmarksSource }>()
 
 const recorder = useHandRecorder(props.source)

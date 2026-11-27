@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// «Город» — щипковий захват. Гра отримує лише u, стан автомата і положення кисті з useExercise.
+// "Garden" — pinch grip. The game receives only u, the state machine state and the hand position from useExercise.
 import { ref } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
 import { useGameScene } from '@/composables/useGameScene'

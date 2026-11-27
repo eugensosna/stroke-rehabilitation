@@ -1,8 +1,8 @@
 logging:
   console:
     enabled: true
-  # безпечне значення за замовчуванням: DEBUG/TRACE Spring Security може виводити деталі запитів;
-  # для налагодження — профіль dev або LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY=DEBUG
+  # safe default: DEBUG/TRACE of Spring Security may log request details;
+  # for debugging — the dev profile or LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY=DEBUG
   level:
     org.springframework.security: INFO
 spring:
@@ -26,7 +26,7 @@ spring:
             non_contextual_creation: true
         id:
           new_generator_mappings: true
-  # схемою керує Liquibase, Hibernate лише перевіряє відповідність (validate)
+  # the schema is managed by Liquibase, Hibernate only validates it (validate)
   liquibase:
     enabled: ${SPRING_LIQUIBASE_ENABLED:true}
     change-log: classpath:db/changelog/db.changelog-master.yaml
@@ -48,7 +48,7 @@ error:
 springdoc:
   pathsToMatch: /api/**
 jwt:
-  # у продакшені обов'язково задайте JWT_SECRET (довгий випадковий рядок)
+  # in production you must set JWT_SECRET (a long random string)
   secret: ${JWT_SECRET:test-secret-key-for-testing-only-do-not-use-in-production}
   refresh-token-expiration-second: 7000
   expiration: 3600000
@@ -56,31 +56,31 @@ jwt:
 stroke:
   auth:
     google:
-      # OAuth 2.0 Web client ID з Google Cloud Console; порожній — вхід через Google вимкнено
+      # OAuth 2.0 Web client ID from Google Cloud Console; empty — Google sign-in is disabled
       client-id: ${GOOGLE_CLIENT_ID:}
   landmarks:
-    # серверний (резервний) режим розпізнавання через WebSocket /ws/landmarks; тимчасово вимкнено
+    # server-side (fallback) recognition mode via WebSocket /ws/landmarks; temporarily disabled
     remote-enabled: ${STROKE_LANDMARKS_REMOTE_ENABLED:false}
-    # mock — заглушка Python-сервісу розпізнавання (синтетична кисть); gRPC-клієнт ще не реалізовано
+    # mock — stub of the Python recognition service (synthetic hand); the gRPC client is not implemented yet
     detector: ${STROKE_LANDMARKS_DETECTOR:mock}
-    # ліміт кадрів від одного клієнта, кадр/с
+    # frame limit per client, frames/s
     max-fps: 30
   cors:
     allowed-origins: ${SPRING_ALLOWED_ORIGINS:http://localhost:5173, http://localhost:8080}
-  # GDPR: згода, видалення, строки зберігання (див. docs/privacy-gdpr.md)
+  # GDPR: consent, deletion, retention periods (see docs/privacy-gdpr.md)
   privacy:
-    # версія Політики конфіденційності; змініть разом із текстом політики на фронтенді
+    # Privacy Policy version; change it together with the policy text in the frontend
     policy-version: ${STROKE_PRIVACY_POLICY_VERSION:1.0}
-    # днів між запитом на видалення акаунта і фактичним видаленням (0 — одразу)
+    # days between an account deletion request and the actual deletion (0 — immediately)
     deletion-grace-days: ${STROKE_PRIVACY_DELETION_GRACE_DAYS:14}
     retention:
       enabled: ${STROKE_RETENTION_ENABLED:true}
       cron: ${STROKE_RETENTION_CRON:0 30 3 * * *}
-      # прострочені/відкликані токени входу
+      # expired/revoked sign-in tokens
       expired-tokens-days: ${STROKE_RETENTION_TOKENS_DAYS:7}
-      # профіль без входів довше за цей строк вважається неактивним (0 — не чистити)
+      # a profile without sign-ins for longer than this is considered inactive (0 — never clean up)
       inactive-user-days: ${STROKE_RETENTION_INACTIVE_DAYS:730}
-      # ANONYMIZE — знеособити (зберегти числову статистику), DELETE — видалити повністю
+      # ANONYMIZE — anonymise (keep numerical statistics), DELETE — delete completely
       inactive-action: ${STROKE_RETENTION_INACTIVE_ACTION:ANONYMIZE}
   init:
     users:

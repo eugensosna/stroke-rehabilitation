@@ -1,32 +1,32 @@
 /**
- * Параметри джерела ключових точок (задача 1). Підбираються експериментально в розділі 3,
- * тому зібрані в одному об'єкті з типовими значеннями.
+ * Parameters of the landmark source (task 1). They are tuned experimentally in chapter 3,
+ * so they are collected in one object with default values.
  */
 
-/** Закріплена версія @mediapipe/tasks-vision — має збігатися з package.json */
+/** Pinned version of @mediapipe/tasks-vision — must match package.json */
 export const TASKS_VISION_VERSION = '1.2.2'
 
 export interface TrackingConfig {
-  /** Каталог WASM-файлів MediaPipe Tasks Vision (закріплена версія) */
+  /** Directory of the MediaPipe Tasks Vision WASM files (pinned version) */
   wasmBaseUrl: string
-  /** Модель Hand Landmarker (закріплена версія float16/1) */
+  /** Hand Landmarker model (pinned version float16/1) */
   modelAssetPath: string
-  /** Делегат обчислень моделі */
+  /** Compute delegate of the model */
   delegate: 'GPU' | 'CPU'
-  /** Мінімальна впевненість виявлення і відстеження кисті */
+  /** Minimum confidence of hand detection and tracking */
   minDetectionConfidence: number
   minTrackingConfidence: number
   minPresenceConfidence: number
   /**
-   * MediaPipe визначає руку, вважаючи вхідний кадр дзеркальним (фронтальна камера).
-   * Ми передаємо кадр без відображення, тому мітку треба поміняти, щоб права рука пацієнта була `Right`.
+   * MediaPipe determines handedness assuming the input frame is mirrored (front camera).
+   * We pass the frame unmirrored, so the label must be swapped for the patient's right hand to be `Right`.
    */
   invertHandedness: boolean
-  /** Інтервал усереднення частоти обробки і частки кадрів з кистю, с */
+  /** Averaging interval of the processing rate and the share of frames with a hand, s */
   fpsWindowS: number
-  /** Мінімальна частота обробки, кадр/с; для індикації в dev-панелі */
+  /** Minimum processing rate, frames/s; for the indicator in the dev panel */
   minFps: number
-  /** Роздільна здатність, яку запитуємо у вебкамери */
+  /** Resolution requested from the webcam */
   cameraWidth: number
   cameraHeight: number
 }

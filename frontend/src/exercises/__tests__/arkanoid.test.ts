@@ -28,11 +28,11 @@ describe('вправа «Арканоїд» (керування положенн
     const e = engine()
     let upd = e.process(frame(0, 0.3))
     for (let i = 1; i < 30; i++) upd = e.process(frame(i / 30, 0.3))
-    // x кадру 0,3 → на дзеркальному екрані праворуч
+    // frame x 0.3 → on the right of the mirrored screen
     expect(upd.u).toBeGreaterThan(0.5)
     expect(upd.feedback.hand).toHaveLength(21)
     expect(upd.events).toEqual([])
-    // автомат сам повторень не починає
+    // the state machine does not start repetitions by itself
     expect(e.fsm.attempt).toBeNull()
   })
 

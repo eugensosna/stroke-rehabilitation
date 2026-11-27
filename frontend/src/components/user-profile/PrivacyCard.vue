@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// «Мої дані та приватність»: права суб'єкта даних (GDPR ст. 15–21) — експорт, видалення акаунта,
-// стан згоди, налаштування cookies, очищення даних цього браузера.
+// "My data and privacy": data subject rights (GDPR Art. 15–21) — export, account deletion,
+// consent status, cookie settings, clearing this browser's data.
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { PrivacyService } from '@/services/privacy_service'
@@ -26,7 +26,7 @@ const loadError = ref<string | null>(null)
 const exporting = ref<ExportFormat | null>(null)
 const busy = ref(false)
 
-// діалог видалення
+// deletion dialog
 const dialogOpen = ref(false)
 const password = ref('')
 const confirmed = ref(false)
@@ -134,7 +134,7 @@ const btn =
       {{ loadError }} <button type="button" class="underline" @click="load">{{ t('common.tryAgain') }}</button>
     </p>
 
-    <!-- запит на видалення в очікуванні -->
+    <!-- pending deletion request -->
     <div
       v-if="status?.deletionRequestedAt"
       class="mt-4 rounded-xl border border-error-200 bg-error-50 p-4 text-sm text-error-700 dark:border-error-500/30 dark:bg-error-500/10 dark:text-error-400"
@@ -145,7 +145,7 @@ const btn =
       <button type="button" :class="[btn, 'mt-3']" :disabled="busy" @click="cancelDeletion">{{ t('privacy.card.cancelDeletion') }}</button>
     </div>
 
-    <!-- згода з політикою -->
+    <!-- consent to the policy -->
     <div class="mt-4 text-sm text-gray-600 dark:text-gray-400">
       <template v-if="status?.privacyAcceptedAt">
         <i18n-t keypath="privacy.card.consentGiven" scope="global">
@@ -169,7 +169,7 @@ const btn =
       </div>
     </div>
 
-    <!-- експорт -->
+    <!-- export -->
     <div class="mt-5">
       <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">{{ t('privacy.card.exportTitle') }}</h4>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -185,7 +185,7 @@ const btn =
       </div>
     </div>
 
-    <!-- cookies і локальні дані -->
+    <!-- cookies and local data -->
     <div class="mt-5">
       <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">{{ t('privacy.card.cookiesTitle') }}</h4>
       <div class="mt-2 flex flex-wrap gap-2">
@@ -194,7 +194,7 @@ const btn =
       </div>
     </div>
 
-    <!-- видалення -->
+    <!-- deletion -->
     <div v-if="!status?.deletionRequestedAt" class="mt-5 border-t border-gray-200 pt-5 dark:border-gray-800">
       <h4 class="text-sm font-medium text-gray-800 dark:text-white/90">{{ t('privacy.card.deleteTitle') }}</h4>
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -221,7 +221,7 @@ const btn =
       }}
     </p>
 
-    <!-- діалог підтвердження -->
+    <!-- confirmation dialog -->
     <Teleport to="body">
     <div
       v-if="dialogOpen"

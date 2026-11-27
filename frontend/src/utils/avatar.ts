@@ -1,16 +1,16 @@
-// Аватар користувача: готові пресети (емодзі на кольоровому тлі) або завантажене зображення,
-// яке перед відправленням обрізається до квадрата і зменшується до 256 × 256.
+// User avatar: ready-made presets (emoji on a coloured background) or an uploaded image,
+// which is cropped to a square and downscaled to 256 × 256 before sending.
 import { t } from '@/i18n'
 
 export interface AvatarPreset {
   id: string
   emoji: string
   label: string
-  /** Колір тла */
+  /** Background colour */
   bg: string
 }
 
-/** Пресет з назвою мовою інтерфейсу */
+/** Preset with a name in the UI language */
 function preset(id: string, emoji: string, bg: string): AvatarPreset {
   return {
     id,
@@ -22,7 +22,7 @@ function preset(id: string, emoji: string, bg: string): AvatarPreset {
   }
 }
 
-/** id збігаються з ProfileService.AVATAR_PRESETS на бекенді */
+/** ids match ProfileService.AVATAR_PRESETS in the backend */
 export const AVATAR_PRESETS: AvatarPreset[] = [
   preset('fox', '🦊', '#fed7aa'),
   preset('owl', '🦉', '#e9d5ff'),
@@ -48,7 +48,7 @@ export function parseAvatar(avatar: string | null | undefined): ParsedAvatar {
   return { type: 'none' }
 }
 
-/** Ініціали для аватара без зображення */
+/** Initials for an avatar without an image */
 export function initials(name: string | null | undefined): string {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return '?'
@@ -61,10 +61,10 @@ export function initials(name: string | null | undefined): string {
 export const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 export const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 export const AVATAR_SIZE = 256
-/** Найбільша довжина data URL, яку приймає бекенд */
+/** Maximum data URL length accepted by the backend */
 export const AVATAR_MAX_DATA_URL = 400_000
 
-/** Перевірка файлу до обробки; null — файл придатний */
+/** File check before processing; null — the file is suitable */
 export function validateAvatarFile(file: Pick<File, 'type' | 'size'>): string | null {
   if (!AVATAR_TYPES.includes(file.type)) return t('profile.avatar.errors.type')
   if (file.size > AVATAR_MAX_BYTES) return t('profile.avatar.errors.size')
@@ -72,15 +72,15 @@ export function validateAvatarFile(file: Pick<File, 'type' | 'size'>): string | 
   return null
 }
 
-/** Квадратна вирізка з центру зображення: джерело (sx, sy, side) */
+/** Square crop from the image centre: source (sx, sy, side) */
 export function centerSquare(width: number, height: number): { sx: number; sy: number; side: number } {
   const side = Math.min(width, height)
   return { sx: (width - side) / 2, sy: (height - side) / 2, side }
 }
 
 /**
- * Обрізає зображення до квадрата і зменшує до 256 × 256. Повертає data URL (WebP, якщо браузер
- * його кодує, інакше JPEG).
+ * Crops the image to a square and downscales it to 256 × 256. Returns a data URL (WebP if the browser
+ * can encode it, otherwise JPEG).
  */
 export async function resizeAvatar(file: File, size = AVATAR_SIZE): Promise<string> {
   const bitmap = await loadImage(file)

@@ -7,14 +7,14 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Реєстрація. {@code acceptPrivacy} — явна згода з Політикою конфіденційності (чекбокс без позначки за
- * замовчуванням); без неї акаунт не створюється.
+ * Registration. {@code acceptPrivacy} is explicit consent to the Privacy Policy (checkbox unticked by
+ * default); without it no account is created.
  */
 public record UserApiRegisterRequest(@NotBlank @Size(max = 255) String fullname,
 		@NotBlank @Email @Size(max = 255) String email, @NotBlank @Size(min = 6, max = 128) String password,
 		@NotNull(message = "{validation.privacy.consentRequired}") @AssertTrue(message = "{validation.privacy.consentRequired}") Boolean acceptPrivacy) {
 
-	/** Пароль не потрапляє в логи чи повідомлення про помилки через toString() */
+	/** The password does not end up in logs or error messages via toString() */
 	@Override
 	public String toString() {
 		return "UserApiRegisterRequest[fullname=***, email=***, password=***, acceptPrivacy=" + acceptPrivacy + "]";

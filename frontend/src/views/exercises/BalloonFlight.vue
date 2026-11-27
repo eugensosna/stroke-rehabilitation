@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// «Повітряна куля» — розкриття і стискання кисті. Темп перешкод — бажана частота повторень.
+// "Hot-Air Balloon" — opening and closing the hand. The obstacle pace is the desired repetition frequency.
 import { ref } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
 import { useGameScene } from '@/composables/useGameScene'

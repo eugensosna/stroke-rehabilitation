@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Модальне вікно з великим шрифтом для інтерфейсу пацієнта
+// Modal dialog with a large font for the patient interface
 defineProps<{ title: string }>()
 defineEmits<{ close: [] }>()
 </script>

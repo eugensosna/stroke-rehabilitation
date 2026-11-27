@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// «Кодовий замок» — вказування прямим пальцем; цифра натискається утриманням пальця на ній 2 с.
+// "Code Lock" — pointing with a straight finger; a digit is pressed by holding the finger on it for 2 s.
 import { ref, watch } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
 import { useGameScene } from '@/composables/useGameScene'
@@ -10,7 +10,7 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const scene = new KeypadScene()
 const { on } = useGameScene(canvas, props.exercise, scene)
 
-// рушій питає гру, яка клавіша під пальцем і чи правильна вона
+// the engine asks the game which key is under the finger and whether it is correct
 props.exercise.setPointerJudge(scene)
 
 watch(

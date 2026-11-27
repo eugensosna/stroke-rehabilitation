@@ -32,7 +32,7 @@ export const BRICK_POINTS = [70, 60, 50, 40, 30, 20]
 export const PADDLE_Y = H - 34
 export const PADDLE_H = 14
 export const PADDLE_KEY_SPEED = 9
-export const MAX_BALLS = 9 // ліміт одночасних м'ячів: 1 → 3 → 9 (потроювання кожного м'яча на екрані)
+export const MAX_BALLS = 9 // limit of simultaneous balls: 1 → 3 → 9 (every ball on screen is tripled)
 export const WAVES = 3
 
 export const ROW_COLORS = [

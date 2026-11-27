@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Динаміка часу занять по днях (area chart)
+// Training time per day (area chart)
 import { computed } from 'vue'
 import VueApexCharts from 'vue3-apexcharts'
 import type { ApexOptions } from 'apexcharts'

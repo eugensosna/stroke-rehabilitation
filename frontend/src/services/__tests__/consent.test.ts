@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// мінімальні заглушки браузерних API (тести працюють у середовищі node)
+// minimal stubs of browser APIs (the tests run in the node environment)
 function setupBrowser(stored: Record<string, string> = {}) {
   const storage = new Map(Object.entries(stored))
   const scripts: { dataset: Record<string, string>; src: string; remove: () => void }[] = []

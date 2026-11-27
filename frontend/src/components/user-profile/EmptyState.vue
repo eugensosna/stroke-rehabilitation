@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Порожній стан: даних ще немає (новачок) або сталася помилка завантаження
+// Empty state: no data yet (newcomer) or a loading error
 defineProps<{ title: string; text?: string; icon?: string; actionText?: string; actionTo?: string }>()
 defineEmits<{ action: [] }>()
 </script>

@@ -22,22 +22,22 @@ import { drawArkanoid, type SceneLayers } from './drawArkanoid'
 import { useArkanoidAudio } from './useArkanoidAudio'
 
 export interface ArkanoidEngineOptions {
-  /** -1 — вліво, 1 — вправо, 0 — клавіші не натиснуті */
+  /** -1 — left, 1 — right, 0 — no keys pressed */
   keyDirection: () => number
-  /** Бажаний центр ракетки (рука або миша), null — без змін */
+  /** Desired paddle centre (hand or mouse), null — unchanged */
   paddleTarget: () => number | null
   layers?: SceneLayers
   onGameStart?: () => void
   onGameEnd?: () => void
-  /** М'яч відбито ракеткою (вправа: успішне повторення) */
+  /** Ball hit by the paddle (exercise: successful repetition) */
   onPaddleHit?: () => void
-  /** Усі м'ячі втрачено, мінус життя (вправа: невдале повторення) */
+  /** All balls lost, minus one life (exercise: failed repetition) */
   onLifeLost?: () => void
-  /** Автоматичний запуск м'яча з ракетки через стільки мс (керування лише кистю, без клавіш) */
+  /** Automatically launch the ball from the paddle after this many ms (hand-only control, no keys) */
   autoLaunchMs?: number
 }
 
-// Стан гри, фізика, ігровий цикл (60 FPS через requestAnimationFrame) і малювання
+// Game state, physics, game loop (60 FPS via requestAnimationFrame) and drawing
 export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, options: ArkanoidEngineOptions) {
   const screen = ref<GameScreen>('menu')
   const difficulty = ref<Difficulty>('normal')
@@ -53,7 +53,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   const audio = useArkanoidAudio(() => screen.value === 'playing')
   const { sfx } = audio
 
-  // Ігрові об'єкти (нереактивні, змінюються щокадру)
+  // Game objects (non-reactive, change every frame)
   const paddle: Paddle = { x: W / 2 - 55, w: DIFFICULTIES.normal.paddleWidth }
   const balls: Ball[] = []
   const bonuses: Bonus[] = []
@@ -66,13 +66,13 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   let stuckMs = 0
 
   // -------------------------------------------------------------------------
-  // Побудова рівня
+  // Level construction
   // -------------------------------------------------------------------------
   function buildBricks() {
     bricks.length = 0
     for (let row = 0; row < ROWS; row++) {
       for (let col = 0; col < COLS; col++) {
-        // ~18% цеглинок несуть бонус
+        // ~18% of bricks carry a bonus
         const roll = Math.random()
         let bonus: BonusType | null = null
         if (roll < 0.07) bonus = 'bigball'
@@ -95,7 +95,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   }
 
   // -------------------------------------------------------------------------
-  // Життєвий цикл гри
+  // Game life cycle
   // -------------------------------------------------------------------------
   function resetPaddle() {
     paddle.w = diffConfig.value.paddleWidth
@@ -111,7 +111,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
     ball.r = 10
   }
 
-  /** Один м'яч, що лежить на ракетці */
+  /** One ball resting on the paddle */
   function placeStuckBall() {
     balls.length = 0
     balls.push({ x: paddle.x + paddle.w / 2, y: PADDLE_Y - 12, vx: 0, vy: 0, r: 10 })
@@ -149,7 +149,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
     }
   }
 
-  /** Space: запуск м'яча / нова гра / продовжити */
+  /** Space: launch the ball / new game / resume */
   function primaryAction() {
     if (screen.value === 'paused') togglePause()
     else launch()
@@ -188,10 +188,10 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   }
 
   // -------------------------------------------------------------------------
-  // Оновлення світу
+  // World update
   // -------------------------------------------------------------------------
   function updatePaddle() {
-    // Клавіші мають пріоритет; інакше — рука або миша
+    // Keys take priority; otherwise hand or mouse
     const dir = options.keyDirection()
     if (dir !== 0) {
       paddle.x += dir * PADDLE_KEY_SPEED
@@ -218,7 +218,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
         if (brick.bonus) {
           bonuses.push({ x: brick.x + brick.w / 2, y: brick.y + brick.h / 2, vy: 2.2, type: brick.bonus })
         }
-        // Визначаємо сторону відбиття
+        // Determine the bounce side
         const overlapX = Math.min(nx + b.r - brick.x, brick.x + brick.w - (nx - b.r))
         const overlapY = Math.min(ny + b.r - brick.y, brick.y + brick.h - (ny - b.r))
         if (overlapX < overlapY) b.vx = -b.vx
@@ -228,7 +228,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
     }
   }
 
-  /** false — гра завершилась під час оновлення */
+  /** false — the game ended during the update */
   function updateBalls(step: number): boolean {
     const baseSpeed = ballSpeed.value
     for (let i = balls.length - 1; i >= 0; i--) {
@@ -238,7 +238,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
       let nx = b.x + b.vx * step
       let ny = b.y + b.vy * step
 
-      // Стіни
+      // Walls
       if (nx - b.r < 0) {
         nx = b.r
         b.vx = Math.abs(b.vx)
@@ -255,7 +255,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
         sfx.wall()
       }
 
-      // Ракетка
+      // Paddle
       if (
         b.vy > 0 &&
         ny + b.r >= PADDLE_Y &&
@@ -264,7 +264,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
         nx <= paddle.x + paddle.w + b.r
       ) {
         ny = PADDLE_Y - b.r
-        // Кут відбиття залежить від точки удару
+        // The bounce angle depends on the hit point
         const hit = (nx - (paddle.x + paddle.w / 2)) / (paddle.w / 2)
         const clamped = Math.max(-1, Math.min(1, hit))
         const angle = -Math.PI / 2 + clamped * (Math.PI / 3)
@@ -277,7 +277,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
 
       hitBrick(nx, ny, b)
 
-      // Втрата м'яча
+      // Ball lost
       if (ny - b.r > H + 20) {
         balls.splice(i, 1)
         if (balls.length === 0) {
@@ -297,7 +297,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
     for (let i = bonuses.length - 1; i >= 0; i--) {
       const bo = bonuses[i]
       bo.y += bo.vy * step
-      // Зловлено ракеткою
+      // Caught by the paddle
       if (
         bo.y + 10 >= PADDLE_Y &&
         bo.y - 10 <= PADDLE_Y + PADDLE_H &&
@@ -309,7 +309,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
         bonuses.splice(i, 1)
         continue
       }
-      // Пропущено
+      // Missed
       if (bo.y > H + 20) bonuses.splice(i, 1)
     }
   }
@@ -317,11 +317,11 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   function applyBonus(type: BonusType) {
     if (type === 'bigball') {
       for (const b of balls) {
-        b.r = Math.min(24, b.r * 1.7) // збільшення радіуса у 1.5–2 рази
+        b.r = Math.min(24, b.r * 1.7) // radius increased 1.5–2 times
       }
       return
     }
-    // multiball: якщо м'яч ще на ракетці — спершу запускаємо його
+    // multiball: if the ball is still on the paddle, launch it first
     if (ballStuck && balls.length > 0) {
       ballStuck = false
       resetBall(balls[0], ballSpeed.value)
@@ -342,15 +342,15 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
       stuckMs += dt
       if (stuckMs >= options.autoLaunchMs) launch()
     }
-    // dt-нормалізований крок (однакова швидкість незалежно від FPS)
+    // dt-normalised step (same speed regardless of FPS)
     const step = dt / (1000 / 60)
     if (!updateBalls(step)) return
     updateBonuses(step)
 
-    // Умова перемоги: усі цеглинки знищені
+    // Win condition: all bricks destroyed
     if (bricksLeft.value <= 0 && screen.value === 'playing') {
       wave.value++
-      // Нове коло: rebuild wall та пришвидшення, бонус рахунку
+      // New round: rebuild the wall and speed up, score bonus
       score.value += 300
       if (wave.value >= WAVES) endGame('win')
       else rebuildWall()
@@ -358,7 +358,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   }
 
   // -------------------------------------------------------------------------
-  // Ігровий цикл
+  // Game loop
   // -------------------------------------------------------------------------
   function loop(time: number) {
     rafId = requestAnimationFrame(loop)
@@ -405,14 +405,14 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
     }
     resetPaddle()
     document.addEventListener('visibilitychange', onVisibility)
-    // Стартовий кадр у меню
+    // Initial frame in the menu
     buildBricks()
     lastTime = performance.now()
     rafId = requestAnimationFrame(loop)
   })
 
   onUnmounted(() => {
-    // користувач пішов зі сторінки посеред гри — не втрачаємо статистику
+    // the user left the page in the middle of a game — do not lose the statistics
     options.onGameEnd?.()
     cancelAnimationFrame(rafId)
     document.removeEventListener('visibilitychange', onVisibility)

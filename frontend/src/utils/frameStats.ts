@@ -1,6 +1,6 @@
 /**
- * Частота обробки F = (K − 1)/(t_K − t_1) і частка кадрів з кистю за ковзне вікно.
- * Винесено окремо від Vue для тестування.
+ * Processing rate F = (K − 1)/(t_K − t_1) and share of frames with a hand over a sliding window.
+ * Kept separate from Vue for testing.
  */
 export class FrameStats {
   private items: { t: number; hand: boolean }[] = []
@@ -13,13 +13,13 @@ export class FrameStats {
   ) {}
 
   /**
-   * Новий оброблений кадр.
-   * @returns true, якщо щойно виконалася умова lowFps (fps < minFps довше інтервалу усереднення)
+   * A new processed frame.
+   * @returns true if the lowFps condition has just been met (fps < minFps for longer than the averaging interval)
    */
   push(t: number, hand: boolean): boolean {
     this.items.push({ t, hand })
     while (this.items.length > 0 && t - this.items[0].t > this.windowMs) this.items.shift()
-    // вікно ще не заповнене (початок роботи) — частоту не оцінюємо
+    // the window is not full yet (start of operation) — the rate is not estimated
     if (this.span < this.windowMs * 0.9) return false
     if (this.fps >= this.minFps) {
       this.lowSince = null
@@ -38,13 +38,13 @@ export class FrameStats {
     return n < 2 ? 0 : this.items[n - 1].t - this.items[0].t
   }
 
-  /** F = (K − 1)/(t_K − t_1), кадр/с */
+  /** F = (K − 1)/(t_K − t_1), frames/s */
   get fps(): number {
     const span = this.span
     return span > 0 ? ((this.items.length - 1) * 1000) / span : 0
   }
 
-  /** Частка кадрів з кистю */
+  /** Share of frames with a hand */
   get detectionRate(): number {
     const n = this.items.length
     return n === 0 ? 0 : this.items.filter((i) => i.hand).length / n

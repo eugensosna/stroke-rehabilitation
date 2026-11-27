@@ -1,4 +1,4 @@
-// Стан сторінки профілю: завантаження профілю й статистики, перемикання періоду, збереження змін.
+// Profile page state: loading the profile and statistics, switching the period, saving changes.
 import { ref, watch } from 'vue'
 import { apiErrorMessage, ProfileService } from '@/services/profile_service'
 import { browserTimezone } from '@/utils/profileFormat'
@@ -37,7 +37,7 @@ export function useProfile() {
     }
   }
 
-  // відповідь на застарілий запит (період уже змінили) відкидається
+  // a reply to an outdated request (the period has changed) is discarded
   let statsRequest = 0
   async function loadStats() {
     const id = ++statsRequest
@@ -53,7 +53,7 @@ export function useProfile() {
     }
   }
 
-  /** @returns true, якщо збережено */
+  /** @returns true if saved */
   async function save(update: ProfileUpdate): Promise<boolean> {
     if (Object.keys(update).length === 0) {
       toast.info(t('profile.toast.noChanges'))
@@ -79,13 +79,13 @@ export function useProfile() {
   return { profile, profileLoading, profileError, period, stats, statsLoading, statsError, saving, loadProfile, loadStats, save }
 }
 
-/** Оновлене ім'я одразу видно в меню користувача після перезавантаження сторінки */
+/** The updated name is visible in the user menu right after a page reload */
 function syncUserMenu(p: UserProfile) {
   try {
     const raw = sessionStorage.getItem(USER_INFO_KEY)
     if (!raw) return
     sessionStorage.setItem(USER_INFO_KEY, JSON.stringify({ ...JSON.parse(raw), name: p.name, fullName: p.fullName }))
   } catch {
-    // сховище недоступне — меню оновиться після наступного входу
+    // storage unavailable — the menu will update after the next sign-in
   }
 }

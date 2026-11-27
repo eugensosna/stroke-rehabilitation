@@ -4,7 +4,7 @@ import type { Point2D } from '@/types/game'
 
 const KEY_STEP = 0.05 // move by 5% of canvas width per key press
 
-// Екземпляр GameArcade, ігровий цикл і керування з клавіатури
+// GameArcade instance, game loop and keyboard control
 export function useArcadeGame(canvasRef: Ref<HTMLCanvasElement | null>) {
   const isGameRunning = ref(false)
   let game: GameArcade | null = null

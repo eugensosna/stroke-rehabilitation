@@ -43,7 +43,7 @@
               </p>
             </div>
             <div>
-              <!-- без згоди акаунт через Google не створюється; скрипт Google вантажиться лише після кліку -->
+              <!-- without consent no account is created via Google; the Google script is loaded only after a click -->
               <GoogleSignInButton
                 :disabled="!agreeToTerms || isSubmitting"
                 :label="t('auth.google.signUp')"
@@ -178,7 +178,7 @@
                       </span>
                     </div>
                   </div>
-                  <!-- Явна згода (не позначена за замовчуванням) -->
+                  <!-- Explicit consent (unticked by default) -->
                   <ConsentCheckbox v-model="agreeToTerms" health-data :error="consentError" />
                   <!-- Button -->
                   <div>
@@ -257,7 +257,7 @@ const errorMessage = ref<string | null>(null)
 const isSubmitting = ref(false)
 const consentError = ref<string | null>(null)
 
-// має збігатися з валідацією UserApiRegisterRequest на бекенді
+// must match the UserApiRegisterRequest validation in the backend
 const MIN_PASSWORD_LENGTH = 6
 
 const togglePasswordVisibility = () => {

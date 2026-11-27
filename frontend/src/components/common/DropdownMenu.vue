@@ -53,10 +53,10 @@
 <script setup lang="ts">
 import { ref, type PropType } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
-// у <script setup> імпорт vClickOutside реєструє директиву v-click-outside
+// in <script setup> importing vClickOutside registers the v-click-outside directive
 import vClickOutside from '@/directives/clickOutside'
 
-/** Пункт меню: посилання (to) або кнопка з обробником */
+/** Menu item: a link (to) or a button with a handler */
 interface MenuItem {
   label: string
   to?: RouteLocationRaw

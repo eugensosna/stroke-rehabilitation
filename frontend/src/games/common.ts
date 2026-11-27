@@ -1,46 +1,46 @@
 /**
- * Спільні засоби ігрових сцен (Canvas 2D, без Vue).
- * Сцени отримують лише u, стан автомата і зворотний зв'язок рушія — без ключових точок.
+ * Shared helpers of game scenes (Canvas 2D, without Vue).
+ * Scenes receive only u, the state machine state and engine feedback — no landmarks.
  */
 
 import { t } from '@/i18n'
 
-/** Повідомлення сцени: перекладається під час кожного відмальовування, тож стежить за мовою */
+/** Scene message: translated on every render, so it follows the language */
 export type Msg = () => string
 
 export function msg(key: string, params: Record<string, unknown> = {}): Msg {
   return () => t(key, params)
 }
 
-/** Стан автомата вправи (дублюється тут, щоб сцени не залежали від модулів моделі) */
+/** Exercise state machine state (duplicated here so that scenes do not depend on model modules) */
 export type ExerciseState = 'Waiting' | 'Moving' | 'Holding' | 'Returning' | 'Paused'
 
-/** Вхід сцени на кожен кадр відмальовування */
+/** Scene input for every rendered frame */
 export interface SceneInput {
-  /** Інтерпольоване значення u (0..1) */
+  /** Interpolated value of u (0..1) */
   u: number
   state: ExerciseState
-  /** Пороги цілі та вихідного положення (частки діапазону) */
+  /** Goal and starting-position thresholds (fractions of the range) */
   thetaG: number
   thetaR: number
-  /** Центр долоні в екранних координатах 0..1 (дзеркально); null — кисті немає */
+  /** Palm centre in screen coordinates 0..1 (mirrored); null — no hand */
   handPos: { x: number; y: number } | null
 }
 
-/** Загальний інтерфейс сцени */
+/** Common scene interface */
 export interface GameScene {
   update(dt: number, input: SceneInput): void
   draw(ctx: CanvasRenderingContext2D, width: number, height: number, input: SceneInput): void
 }
 
 /**
- * Експоненційне згладжування значення між кадрами камери, щоб частота відмальовування
- * не залежала від частоти обробки кадрів.
+ * Exponential smoothing of a value between camera frames so that the render rate
+ * does not depend on the frame processing rate.
  */
 export class Smoothed {
   constructor(
     public value = 0,
-    /** Стала часу, с */
+    /** Time constant, s */
     private readonly tau = 0.08,
   ) {}
 
@@ -58,7 +58,7 @@ export class Smoothed {
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 export const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 
-/** Кольори сцен (контраст тексту за WCAG AA на світлому тлі) */
+/** Scene colours (text contrast per WCAG AA on a light background) */
 export const COLORS = {
   text: '#0f172a',
   muted: '#334155',
@@ -69,7 +69,7 @@ export const COLORS = {
   highlight: '#f59e0b',
 }
 
-/** Текст з напівпрозорою підкладкою для читабельності поверх сцени */
+/** Text with a semi-transparent backing for readability over the scene */
 export function label(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -105,7 +105,7 @@ export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w
   ctx.closePath()
 }
 
-/** Індикатор ступеня виконання руху: смуга з позначками θ_r і θ_g */
+/** Movement completion indicator: a bar with θ_r and θ_g marks */
 export function drawProgressBar(
   ctx: CanvasRenderingContext2D,
   x: number,

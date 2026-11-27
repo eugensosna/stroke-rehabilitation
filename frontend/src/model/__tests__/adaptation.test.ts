@@ -41,7 +41,7 @@ describe('правило «два вгору — один вниз»', () => {
     expect(run(3, [false, false])).toEqual([2, 1])
   })
   it('два успіхи на різних рівнях не підвищують рівень', () => {
-    // 2 успіхи → 3; третій успіх (на рівні 3, попередній на 2) не підвищує; четвертий — підвищує
+    // 2 successes → 3; the third success (at level 3, previous at 2) does not raise it; the fourth does
     expect(run(2, [true, true, true, true])).toEqual([2, 3, 3, 4])
   })
   it('успіх після невдачі не підвищує рівень', () => {
@@ -72,7 +72,7 @@ describe('конфігурація', () => {
     expect(c.filter.fcMin).toBe(DEFAULT_MODEL_CONFIG.filter.fcMin)
     expect(c.levels.Lmax).toBe(7)
     expect(c.isolationMin[3]).toBe(DEFAULT_MODEL_CONFIG.isolationMin[3])
-    // типові значення не змінюються
+    // default values are not changed
     expect(DEFAULT_MODEL_CONFIG.filter.beta).not.toBe(0.5)
   })
 })

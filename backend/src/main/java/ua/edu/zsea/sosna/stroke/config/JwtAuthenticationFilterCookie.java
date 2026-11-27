@@ -54,7 +54,7 @@ public class JwtAuthenticationFilterCookie extends OncePerRequestFilter {
 		try {
 			var decJWT = jwtService.validateToken(jwtToken, response);
 			if (decJWT == null) {
-				log.debug("invalid token for request {}", request.getRequestURI()); // сам токен не логується
+				log.debug("invalid token for request {}", request.getRequestURI()); // the token itself is not logged
 				response.addCookie(new Cookie(CustomConstans.COOCKIE_TOKEN_NAME, ""));
 				filterChain.doFilter(request, response);
 				return;

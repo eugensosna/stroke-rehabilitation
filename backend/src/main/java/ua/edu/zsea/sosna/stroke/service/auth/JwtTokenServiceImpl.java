@@ -49,8 +49,8 @@ public class JwtTokenServiceImpl implements jwtService {
 
 	private String buildToken(Map<String, Object> claims, String subject, Long expiration) {
 		var now = Instant.now();
-		// jti робить кожен токен унікальним: інакше токени, видані в ту саму секунду, збігалися б і
-		// відкликання (ротація) refresh-токена не працювало б
+		// jti makes every token unique: otherwise tokens issued in the same second would be identical and
+		// revoking (rotating) the refresh token would not work
 		var builder = JWT.create().withSubject(subject).withJWTId(java.util.UUID.randomUUID().toString())
 				.withIssuedAt(now).withExpiresAt(now.plusSeconds(expiration));
 		// Dynamically attach all claims from the map

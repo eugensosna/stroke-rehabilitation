@@ -66,7 +66,7 @@ public class AuthentificationResource {
 	@PostMapping("/login")
 	@Transactional
 	public ResponseEntity<AuthResponse> login(@RequestBody UserLoginRequest loginUser) {
-		// email та інші персональні дані не логуються (Data Minimization)
+		// email and other personal data are not logged (data minimisation)
 		var result = userService.login(loginUser);
 		// ResponseCookie cookieToken = ResponseCookie.from("user-token",
 		// result.accessToken()).httpOnly(true) // Protects
@@ -87,8 +87,8 @@ public class AuthentificationResource {
 	}
 
 	/**
-	 * Client ID читається фронтендом під час роботи, тому його не треба
-	 * "запікати" у зібрані JS-файли.
+	 * The Client ID is read by the frontend at runtime, so it does not have to be
+	 * "baked" into the built JS files.
 	 */
 	@GetMapping("/google/config")
 	public ResponseEntity<Map<String, String>> googleConfig() {
@@ -112,7 +112,7 @@ public class AuthentificationResource {
 	@PostMapping("/register")
 	@Transactional
 	public ResponseEntity<AuthResponse> register(@RequestBody @Valid UserApiRegisterRequest newUser) {
-		// токен повертається лише в тілі відповіді, як і для /login: окрема cookie не потрібна (Data Minimization)
+		// the token is returned only in the response body, as for /login: no separate cookie is needed (data minimisation)
 		return ResponseEntity.ok().body(userService.register(newUser));
 
 	}

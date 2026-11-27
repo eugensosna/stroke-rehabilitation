@@ -1,33 +1,33 @@
-/** Ключова точка кисті в нормованих координатах MediaPipe (x, y — 0..1 від ширини/висоти кадру) */
+/** Hand landmark in MediaPipe normalised coordinates (x, y — 0..1 of the frame width/height) */
 export interface Landmark {
   x: number
   y: number
   z: number
 }
 
-/** Режим розпізнавання: локально в браузері (WASM) або на сервері через WebSocket (резервний) */
+/** Recognition mode: locally in the browser (WASM) or on the server via WebSocket (fallback) */
 export type TrackingMode = 'local' | 'remote'
 
 export type Handedness = 'Left' | 'Right'
 
 /**
- * Один оброблений кадр. Однаковий для локального і серверного розпізнавання,
- * тому подальша обробка не знає, звідки прийшли дані.
+ * One processed frame. The same for local and server-side recognition,
+ * so further processing does not know where the data came from.
  */
 export interface HandFrame {
-  /** 21 точка в нормованих координатах кадру без дзеркалення; null — кисть не виявлено */
+  /** 21 points in normalised frame coordinates without mirroring; null — no hand detected */
   landmarks: Landmark[] | null
-  /** Ліва чи права рука пацієнта; null, якщо кисть не виявлено */
+  /** The patient's left or right hand; null if no hand was detected */
   handedness: Handedness | null
-  /** W, H кадру в пікселях (для формули ізотропних координат) */
+  /** Frame W, H in pixels (for the isotropic coordinates formula) */
   width: number
   height: number
-  /** performance.now() моменту захоплення кадру, мс */
+  /** performance.now() at the moment the frame was captured, ms */
   timestamp: number
   source: TrackingMode
 }
 
-/** Запис сеансу для експерименту (лише ключові точки, без зображень) */
+/** Session recording for experiments (landmarks only, no images) */
 export interface HandRecording {
   version: 1
   createdAt: string

@@ -362,7 +362,7 @@ const renderEventContent = (eventInfo: EventContentArg) => {
   }
 }
 
-// computed: нова розмітка подій потрапляє в календар
+// computed: new event markup reaches the calendar
 const calendarOptions = computed<CalendarOptions>(() => ({
   plugins: [dayGridPlugin, timeGridPlugin, interactionPlugin],
   initialView: 'dayGridMonth',

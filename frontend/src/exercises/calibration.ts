@@ -1,6 +1,6 @@
 /**
- * Кроки калібрування (підрозділ «Калібрування показників під кисть пацієнта») і обчислення діапазонів.
- * Без Vue: кроки, запис показників і розрахунок x_r, x_g тестуються окремо.
+ * Calibration steps (section "Calibrating the metrics to the patient's hand") and range computation.
+ * Without Vue: steps, metric recording and the x_r, x_g calculation are tested separately.
  */
 import { calibrateRange, extendRange } from '@/model/calibration'
 import type { CalibrationParams } from '@/model/config'
@@ -27,17 +27,17 @@ export type CalibrationImage = 'rest' | 'openClose' | 'pinch' | 'touch' | 'flex'
 export interface CalibrationStep {
   id: CalibrationStepId
   title: string
-  /** Інструкція великим шрифтом */
+  /** Instruction in a large font */
   instruction: string
-  /** Схема положення кисті (src/assets/calibration/<image>.svg) */
+  /** Hand position diagram (src/assets/calibration/<image>.svg) */
   image: CalibrationImage
-  /** Номер пальця для схеми (підсвічування) */
+  /** Finger number for the diagram (highlighting) */
   finger?: number
-  /** Показники, діапазон яких визначає крок */
+  /** Metrics whose range is determined by the step */
   metrics: ControlMetric[]
 }
 
-/** Крок із назвою та інструкцією мовою інтерфейсу (getter-и обчислюються під час звернення) */
+/** Step with title and instruction in the UI language (getters are evaluated on access) */
 function step(s: Omit<CalibrationStep, 'title' | 'instruction'>): CalibrationStep {
   return Object.defineProperties(s as CalibrationStep, {
     title: { get: () => t(`calibration.steps.${s.id}.title`), enumerable: true },
@@ -53,7 +53,7 @@ export const CALIBRATION_STEPS: CalibrationStep[] = [
   ...([1, 2, 3, 4, 5] as const).map((k) => step({ id: `flex${k}`, image: 'flex', finger: k, metrics: [`Phi${k}`] })),
 ]
 
-/** Крок калібрування для показника (Z і X не калібруються) */
+/** Calibration step for a metric (Z and X are not calibrated) */
 const STEP_BY_METRIC: Partial<Record<ControlMetric, CalibrationStepId>> = {
   O: 'openClose',
   d2: 'pinch',
@@ -68,11 +68,11 @@ const STEP_BY_METRIC: Partial<Record<ControlMetric, CalibrationStepId>> = {
 }
 
 /**
- * Кроки калібрування: повне — усі кроки; скорочене — вихідне положення і максимальний рух
- * для обраних вправ.
+ * Calibration steps: full — all steps; short — starting position and maximum movement
+ * for the selected exercises.
  */
 export function calibrationSteps(kind: 'full' | 'short', exercises: ExerciseId[] = []): CalibrationStep[] {
-  // повне — для всіх вправ застосунку
+  // full — for all exercises of the app
   const ids = kind === 'full' ? EXERCISE_LIST.map((e) => e.id) : exercises
   const needed = new Set<CalibrationStepId>(['rest'])
   for (const id of ids) {
@@ -84,7 +84,7 @@ export function calibrationSteps(kind: 'full' | 'short', exercises: ExerciseId[]
   return CALIBRATION_STEPS.filter((s) => needed.has(s.id))
 }
 
-/** Значення показників кадрів запису */
+/** Metric values of the recorded frames */
 export function sampleMetrics(frames: readonly FrameMetrics[], metrics: readonly ControlMetric[]): Record<string, number[]> {
   const out: Record<string, number[]> = {}
   for (const m of metrics) out[m] = frames.map((f) => metricValue(f, m))
@@ -92,8 +92,8 @@ export function sampleMetrics(frames: readonly FrameMetrics[], metrics: readonly
 }
 
 /**
- * Діапазон показника за записом кроку разом із записом вихідного положення
- * (5-й і 95-й процентилі; для спадних — навпаки).
+ * Metric range from the step recording together with the starting position recording
+ * (5th and 95th percentiles; reversed for decreasing metrics).
  */
 export function stepRange(
   metric: ControlMetric,
@@ -107,8 +107,8 @@ export function stepRange(
 }
 
 /**
- * Діапазони скороченого калібрування: нові діапазони розширюються до найбільших амплітуд
- * попереднього сеансу; показники, які не калібрувалися, беруться з попереднього калібрування.
+ * Short calibration ranges: new ranges are extended to the largest amplitudes
+ * of the previous session; metrics that were not calibrated are taken from the previous calibration.
  */
 export function mergeShortCalibration(
   fresh: CalibrationRanges,
@@ -123,7 +123,7 @@ export function mergeShortCalibration(
   return out
 }
 
-/** Вправи, доступні за калібруванням (принаймні один керуючий показник має достатній діапазон) */
+/** Exercises available after calibration (at least one control metric has a sufficient range) */
 export function availableExercises(ranges: CalibrationRanges): ExerciseId[] {
   return (Object.keys(EXERCISES) as ExerciseId[]).filter((id) =>
     exerciseMetrics(EXERCISES[id]).some((m) => !STEP_BY_METRIC[m] || (ranges[m] && !ranges[m]!.unavailable)),
@@ -131,16 +131,16 @@ export function availableExercises(ranges: CalibrationRanges): ExerciseId[] {
 }
 
 /**
- * Типові (усереднені) діапазони керуючих показників — використовуються, поки пацієнт не пройшов
- * калібрування (калібрування виконується лише на вимогу).
+ * Default (averaged) control metric ranges — used until the patient has done
+ * a calibration (calibration is only done on demand).
  *
- * x_r — розслаблена кисть, x_g — помірна мета, досяжна і при обмеженій рухливості:
- *  - d_k (відстань кінчиків / s): розслаблена кисть ≈ 0,8…1,7 (зі зростанням k), мета — наблизити
- *    кінчики приблизно до третини початкової відстані;
- *  - O (ступінь розкриття): кулак ≈ 0,8, розслаблена кисть ≈ 1,3…1,7, розкрита ≈ 1,8;
- *  - Φ_k (сумарне згинання, рад): розслаблений палець ≈ 0,5…0,9, кулак ≈ 4,5 (великий ≈ 2,3);
- *    мета ≈ 2 рад (≈ 115° сумарно у трьох суглобах), для великого — 1 рад.
- * Значення узгоджено з синтетичною кистю (src/dev/syntheticHand.ts); їх слід уточнити експериментально.
+ * x_r — relaxed hand, x_g — a moderate goal that is reachable even with limited mobility:
+ *  - d_k (tip distance / s): relaxed hand ≈ 0.8…1.7 (increasing with k), goal — bring
+ *    the tips to about a third of the initial distance;
+ *  - O (openness): fist ≈ 0.8, relaxed hand ≈ 1.3…1.7, open ≈ 1.8;
+ *  - Φ_k (total flexion, rad): relaxed finger ≈ 0.5…0.9, fist ≈ 4.5 (thumb ≈ 2.3);
+ *    goal ≈ 2 rad (≈ 115° in total over three joints), for the thumb — 1 rad.
+ * The values match the synthetic hand (src/dev/syntheticHand.ts); they should be refined experimentally.
  */
 export const DEFAULT_CALIBRATION_RANGES: Readonly<Record<ControlMetric, StoredRange>> = {
   d2: { xr: 0.8, xg: 0.3, unavailable: false },
@@ -153,13 +153,13 @@ export const DEFAULT_CALIBRATION_RANGES: Readonly<Record<ControlMetric, StoredRa
   Phi3: { xr: 0.6, xg: 2.0, unavailable: false },
   Phi4: { xr: 0.6, xg: 2.0, unavailable: false },
   Phi5: { xr: 0.6, xg: 2.0, unavailable: false },
-  // натискання — наближення кисті до камери на 20 % відстані (видимий розмір зростає в 1/0,8 = 1,25 раза)
+  // press — moving the hand towards the camera by 20 % of the distance (the visible size grows 1/0.8 = 1.25 times)
   Z: { xr: 0, xg: 0.2, unavailable: false },
-  // ракетка: центр долоні від 25 % до 75 % ширини кадру проходить усе поле
+  // paddle: the palm centre from 25 % to 75 % of the frame width covers the whole field
   X: { xr: 0.25, xg: 0.75, unavailable: false },
 }
 
-/** Діапазони для вправи: власне калібрування пацієнта, а для показників без нього — типові значення */
+/** Ranges for an exercise: the patient's own calibration, and default values for metrics without one */
 export function effectiveRanges(calibrated: CalibrationRanges | null | undefined): CalibrationRanges {
   return { ...DEFAULT_CALIBRATION_RANGES, ...(calibrated ?? {}) }
 }

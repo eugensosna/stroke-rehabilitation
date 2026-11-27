@@ -3,10 +3,10 @@ package ua.edu.zsea.sosna.stroke.model.auth;
 import jakarta.validation.constraints.NotBlank;
 
 /**
- * ID token (credential), отриманий фронтендом від Google Identity Services.
+ * ID token (credential) received by the frontend from Google Identity Services.
  *
- * @param acceptPrivacy явна згода з Політикою конфіденційності; обов'язкова, лише якщо акаунт створюється
- *                      вперше
+ * @param acceptPrivacy explicit consent to the Privacy Policy; required only when the account is created
+ *                      for the first time
  */
 public record GoogleLoginRequest(@NotBlank String credential, Boolean acceptPrivacy) {
 

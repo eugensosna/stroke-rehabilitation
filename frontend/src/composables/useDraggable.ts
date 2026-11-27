@@ -1,6 +1,6 @@
 import { onUnmounted, reactive } from 'vue'
 
-// Логіка для перетягування вікна (Draggable)
+// Logic for dragging a window (Draggable)
 export function useDraggable(initial: { x: number; y: number }) {
   const position = reactive({ ...initial })
   const dragOffset = { x: 0, y: 0 }

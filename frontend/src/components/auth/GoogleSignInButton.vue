@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Вхід через Google з мінімізацією даних: скрипт Google Identity Services (і його cookies) завантажується
-// лише після того, як користувач сам натиснув кнопку, а не під час відкриття сторінки.
+// Google sign-in with data minimisation: the Google Identity Services script (and its cookies) is loaded
+// only after the user clicks the button, not when the page opens.
 import { nextTick, ref } from 'vue'
 import { renderGoogleButton } from '@/services/google_identity'
 
@@ -44,7 +44,7 @@ async function activate() {
       </svg>
       {{ state === 'loading' ? $t('common.loading') : (label ?? $t('auth.google.continue')) }}
     </button>
-    <!-- Google Identity Services малює тут свою кнопку -->
+    <!-- Google Identity Services renders its button here -->
     <div ref="container" class="flex min-h-11 items-center justify-center" :hidden="state !== 'ready'" />
     <p v-if="state === 'unavailable'" class="text-center text-sm text-gray-400">{{ $t('auth.google.unavailable') }}</p>
     <p v-if="state === 'idle'" class="mt-1 text-center text-xs text-gray-400">

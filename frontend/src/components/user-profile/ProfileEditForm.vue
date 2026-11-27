@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Режим редагування профілю: аватар, ім'я, нікнейм, про себе. Відправляє лише змінені поля.
+// Profile edit mode: avatar, name, nickname, bio. Sends only the changed fields.
 import { computed, reactive, ref } from 'vue'
 import AvatarPicker from './AvatarPicker.vue'
 import { BIO_MAX, NAME_MAX, validateProfileForm, type ProfileFormErrors } from '@/utils/profileValidation'

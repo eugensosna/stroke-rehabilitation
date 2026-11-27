@@ -1,9 +1,9 @@
 /**
- * Локальний адаптер axios для ресурсів вправ і калібрування; дані зберігаються в localStorage браузера.
- * Використовується у двох випадках:
- *  - mock-режим без бекенду (VITE_USE_MOCKS=true) — для всіх користувачів;
- *  - гостьовий режим — користувач не увійшов, тож результати лишаються лише в цьому браузері.
- * Інші запити передаються справжньому адаптеру.
+ * Local axios adapter for exercise and calibration resources; data is stored in the browser localStorage.
+ * Used in two cases:
+ *  - mock mode without a backend (VITE_USE_MOCKS=true) — for all users;
+ *  - guest mode — the user is not signed in, so the results stay only in this browser.
+ * Other requests are passed to the real adapter.
  */
 import { getAdapter, type AxiosAdapter, type AxiosInstance, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
 import { DEFAULT_EXERCISE_SETTINGS } from '@/exercises/definitions'
@@ -13,7 +13,7 @@ import { aggregateStats, MOCK_PROFILE, mockRank, mockSessions } from '@/mocks/pr
 import { t } from '@/i18n'
 
 const MOCK_KEY = 'mock-api'
-/** Сховище гостя (окремо від mock-бази, щоб не змішувати дані) */
+/** Guest storage (separate from the mock database so as not to mix data) */
 export const GUEST_KEY = 'guest-exercise-data'
 
 interface MockDb {
@@ -27,7 +27,7 @@ function load(KEY: string): MockDb {
     const raw = localStorage.getItem(KEY)
     if (raw) return JSON.parse(raw) as MockDb
   } catch {
-    // пошкоджені дані — починаємо з порожньої бази
+    // corrupted data — start with an empty database
   }
   return { series: [], calibrations: [], nextId: 1 }
 }
@@ -36,12 +36,12 @@ function save(KEY: string, db: MockDb) {
   try {
     localStorage.setItem(KEY, JSON.stringify(db))
   } catch {
-    // сховище недоступне — дані лишаються лише в пам'яті сторінки
+    // storage unavailable — the data stays only in the page memory
   }
 }
 
 function respond<T>(config: InternalAxiosRequestConfig, status: number, data: T): AxiosResponse {
-  // та сама обгортка ApiResponse<T>, що й у Spring Boot бекенді
+  // the same ApiResponse<T> wrapper as in the Spring Boot backend
   return {
     data: { success: status < 400, message: status < 400 ? 'OK' : 'Not found', data },
     status,
@@ -55,12 +55,12 @@ function body<T>(config: InternalAxiosRequestConfig): T {
   return (typeof config.data === 'string' ? JSON.parse(config.data) : config.data) as T
 }
 
-/** Шляхи, які обслуговує локальний адаптер */
+/** Paths served by the local adapter */
 const LOCAL_PATHS = ['/exercise-series', '/exercise-series/my', '/calibrations', '/calibrations/latest', '/exercise-settings/my']
 
 const pathOf = (config: InternalAxiosRequestConfig) => (config.url ?? '').replace(/^\/api/, '').split('?')[0]
 
-/** Чи є в сеансі токен (користувач увійшов) */
+/** Whether the session has a token (the user is signed in) */
 export const hasToken = () => {
   try {
     return !!sessionStorage.getItem('token')
@@ -69,7 +69,7 @@ export const hasToken = () => {
   }
 }
 
-/** Гостьовий режим: користувач не увійшов, а mock-режим вимкнено */
+/** Guest mode: the user is not signed in and mock mode is off */
 export const isGuest = () => !useMocks && !hasToken()
 
 export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
@@ -78,10 +78,10 @@ export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
     const method = (config.method ?? 'get').toLowerCase()
     const KEY = useMocks ? MOCK_KEY : GUEST_KEY
     if (useMocks && url.startsWith('/user/')) return profileMock(config, url, method)
-    // поза mock-режимом локально обслуговуються лише ресурси вправ гостя
+    // outside mock mode only the guest exercise resources are served locally
     if (!useMocks && (hasToken() || !LOCAL_PATHS.includes(url))) return fallback(config)
     const db = load(KEY)
-    // невелика затримка, щоб інтерфейс показував стани збереження
+    // a small delay so that the UI shows the saving states
     await new Promise((r) => setTimeout(r, 150))
 
     if (method === 'post' && url === '/exercise-series') {
@@ -100,7 +100,7 @@ export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
       return respond(config, 201, record)
     }
     if (method === 'get' && url === '/exercise-settings/my') return respond(config, 200, DEFAULT_EXERCISE_SETTINGS)
-    // індикатор «у мережі» в заголовку
+    // "online" indicator in the header
     if (useMocks && method === 'get' && url === '/auth/ping') return respond(config, 200, 'pong')
     return fallback(config)
   }
@@ -108,7 +108,7 @@ export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
 
 const PROFILE_KEY = 'mock-profile'
 
-/** Порожній стан для перевірки інтерфейсу новачка: ?empty=1 в адресі сторінки */
+/** Empty state for checking the newcomer UI: ?empty=1 in the page URL */
 const emptyRequested = () => {
   try {
     return new URLSearchParams(window.location.search).has('empty')
@@ -117,9 +117,9 @@ const emptyRequested = () => {
   }
 }
 
-/** Профіль і статистика в mock-режимі (без обгортки ApiResponse — як у справжньому бекенді) */
+/** Profile and statistics in mock mode (without the ApiResponse wrapper — like the real backend) */
 async function profileMock(config: InternalAxiosRequestConfig, url: string, method: string): Promise<AxiosResponse> {
-  await new Promise((r) => setTimeout(r, 600)) // щоб було видно skeleton і стан збереження
+  await new Promise((r) => setTimeout(r, 600)) // so that the skeleton and the saving state are visible
   const plain = (status: number, data: unknown): AxiosResponse => ({ data, status, statusText: String(status), headers: {}, config })
   const empty = emptyRequested()
   const sessions = empty ? [] : mockSessions(new Date())
@@ -129,7 +129,7 @@ async function profileMock(config: InternalAxiosRequestConfig, url: string, meth
     const saved = localStorage.getItem(PROFILE_KEY)
     if (saved) profile = { ...profile, ...(JSON.parse(saved) as Partial<UserProfile>) }
   } catch {
-    // пошкоджені дані — типовий профіль
+    // corrupted data — default profile
   }
 
   if (method === 'get' && url === '/user/profile') return plain(200, profile)
@@ -148,7 +148,7 @@ async function profileMock(config: InternalAxiosRequestConfig, url: string, meth
     try {
       localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: next.name, fullName: next.fullName, bio: next.bio, avatar: next.avatar }))
     } catch {
-      // сховище недоступне — зміни лише до перезавантаження
+      // storage unavailable — changes last only until a reload
     }
     return plain(200, next)
   }
@@ -159,11 +159,11 @@ async function profileMock(config: InternalAxiosRequestConfig, url: string, meth
   return plain(404, { message: 'Not found' })
 }
 
-/** Mock-режим увімкнено змінною VITE_USE_MOCKS=true */
+/** Mock mode is enabled by the VITE_USE_MOCKS=true variable */
 export const useMocks = import.meta.env.VITE_USE_MOCKS === 'true'
 
 export function installMockAdapter(instance: AxiosInstance): void {
   const fallback = getAdapter(instance.defaults.adapter ?? ['xhr', 'http', 'fetch'])
   instance.defaults.adapter = createMockAdapter(fallback)
-  if (useMocks) console.info('API: увімкнено mock-адаптер (VITE_USE_MOCKS=true)')
+  if (useMocks) console.info('API: mock adapter enabled (VITE_USE_MOCKS=true)')
 }

@@ -12,8 +12,8 @@ import type { CalibrationRecord, ControlMetric, ExerciseId, ExerciseSettings, Se
 const SESSION_KEY = 'calibratedThisSession'
 
 /**
- * Стан вправ пацієнта: налаштування від фахівця, калібрування, попередні серії.
- * «Сеанс» — сеанс браузера: калібрування обов'язкове перед першою вправою після входу.
+ * Patient exercise state: settings from the specialist, calibration, previous series.
+ * "Session" is the browser session: calibration is required before the first exercise after sign-in.
  */
 export const useExerciseStore = defineStore('exercise', () => {
   const settings = ref<ExerciseSettings | null>(null)
@@ -23,10 +23,10 @@ export const useExerciseStore = defineStore('exercise', () => {
   const loadError = ref<string | null>(null)
   const calibratedThisSession = ref(sessionStorage.getItem(SESSION_KEY) === '1')
   let loaded: Promise<void> | null = null
-  /** Для кого завантажено дані: після входу або виходу гостьові дані треба перечитати */
+  /** For whom the data was loaded: after sign-in or sign-out the guest data must be reloaded */
   let loadedWithToken = hasToken()
 
-  /** Завантаження налаштувань, останнього калібрування і серій (один раз за сеанс сторінки) */
+  /** Loading settings, the latest calibration and series (once per page session) */
   function load(force = false): Promise<void> {
     if (loaded && !force && loadedWithToken === hasToken()) return loaded
     loadedWithToken = hasToken()
@@ -37,11 +37,11 @@ export const useExerciseStore = defineStore('exercise', () => {
         const [s, c, list] = await Promise.all([
           ExerciseService.mySettings(),
           CalibrationService.latest().catch((e) => {
-            console.warn('Калібрування недоступне', e)
+            console.warn('Calibration unavailable', e)
             return null
           }),
           ExerciseService.mySeries().catch((e) => {
-            console.warn('Попередні серії недоступні', e)
+            console.warn('Previous series unavailable', e)
             return [] as SeriesRecord[]
           }),
         ])
@@ -58,15 +58,15 @@ export const useExerciseStore = defineStore('exercise', () => {
     return loaded
   }
 
-  /** Діапазони для вправ: калібрування пацієнта або типові показники, якщо його ще не було */
+  /** Ranges for the exercises: the patient's calibration or default values if there has been none yet */
   const ranges = computed(() => effectiveRanges(calibration.value?.ranges))
-  /** Вправи працюють на типових показниках (калібрування ще не проходили) */
+  /** The exercises run on default values (no calibration yet) */
   const usesDefaultRanges = computed(() => calibration.value === null)
 
-  /** Повне калібрування потрібне, якщо попереднього немає */
+  /** A full calibration is needed if there is no previous one */
   const needsFullCalibration = computed(() => calibration.value === null)
 
-  /** Збереження результату калібрування на сервері й позначка для поточного сеансу */
+  /** Saving the calibration result on the server and a flag for the current session */
   async function saveCalibration(record: CalibrationRecord): Promise<boolean> {
     calibration.value = record
     calibratedThisSession.value = true
@@ -75,19 +75,19 @@ export const useExerciseStore = defineStore('exercise', () => {
       calibration.value = await CalibrationService.save(record)
       return true
     } catch (err) {
-      console.error('Не вдалося зберегти калібрування', err)
+      console.error('Failed to save the calibration', err)
       return false
     }
   }
 
-  /** Рівень першої спроби: останній рівень попереднього сеансу − 1 */
+  /** Level of the first attempt: the last level of the previous session − 1 */
   function startLevel(id: ExerciseId): number {
     const levels = (settings.value ?? undefined)?.levels ?? { Lmin: 1, Lmax: 10 }
     const last = series.value.find((s) => s.exerciseId === id)
     return sessionStartLevel(last?.endLevel ?? null, levels)
   }
 
-  /** Найбільші амплітуди попереднього сеансу за показниками (одиниці моделі) — для скороченого калібрування */
+  /** Largest amplitudes of the previous session per metric (model units) — for the short calibration */
   function previousAmplitudes(): Partial<Record<ControlMetric, number>> {
     const out: Partial<Record<ControlMetric, number>> = {}
     const lastDay = series.value[0]?.startedAt?.slice(0, 10)

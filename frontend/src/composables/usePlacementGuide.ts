@@ -1,6 +1,6 @@
 /**
- * Підказки щодо розміщення кисті в кадрі та журнал подій («що виявлено → що зробити далі»).
- * Журнал містить лише тексти й час, без координат і зображень.
+ * Hints on hand placement in the frame and an event log ("what was detected → what to do next").
+ * The log contains only texts and times, no coordinates or images.
  */
 import { computed, getCurrentInstance, onUnmounted, ref, shallowRef } from 'vue'
 import { DEFAULT_MODEL_CONFIG, type HintParams } from '@/model/config'
@@ -24,9 +24,9 @@ export function usePlacementGuide(
   params: HintParams = DEFAULT_MODEL_CONFIG.hints,
 ) {
   const guide = new PlacementGuide(params)
-  /** Поточна головна підказка ('ok' — все добре) */
+  /** Current main hint ('ok' — all good) */
   const issue = ref<PlacementIssue | 'ok' | null>(null)
-  /** Текст підказки мовою інтерфейсу */
+  /** Hint text in the UI language */
   const text = computed(() => (issue.value ? PLACEMENT_TEXTS[issue.value] : ''))
   const log = shallowRef<GuideLogEntry[]>([])
   let seq = 0
@@ -35,7 +35,7 @@ export function usePlacementGuide(
     const time = new Date().toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit', second: '2-digit' })
     const entry = { id: ++seq, time, text: entryText, kind }
     log.value = [entry, ...log.value].slice(0, MAX_ENTRIES)
-    if (import.meta.env.DEV) console.debug(`[калібрування] ${time} ${entryText}`)
+    if (import.meta.env.DEV) console.debug(`[calibration] ${time} ${entryText}`)
   }
 
   const off = source.onFrame((frame) => {

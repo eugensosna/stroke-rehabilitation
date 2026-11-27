@@ -1,6 +1,6 @@
 /**
- * Модель обчислення кінематичних показників (розділ 2 роботи) — публічний експорт.
- * Модулі не залежать від Vue, Pinia і DOM.
+ * Model for computing kinematic metrics (chapter 2 of the thesis) — public exports.
+ * The modules do not depend on Vue, Pinia or the DOM.
  */
 export * from './config'
 export * from './coords'

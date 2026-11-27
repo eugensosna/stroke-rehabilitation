@@ -27,7 +27,7 @@ import ua.edu.zsea.sosna.stroke.model.privacy.PrivacyStatusResponse;
 import ua.edu.zsea.sosna.stroke.service.privacy.PrivacyService;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 
-/** Права суб'єкта даних (GDPR, ст. 15–20) для поточного користувача. Контракт — docs/api-privacy.md. */
+/** Data subject rights (GDPR Art. 15–20) for the current user. Contract — docs/api-privacy.md. */
 @RestController
 @RequestMapping(value = "/api/user/me", produces = MediaType.APPLICATION_JSON_VALUE)
 @SecurityRequirement(name = "bearer-jwt")
@@ -37,19 +37,19 @@ public class PrivacyResource {
 	private final PrivacyService privacyService;
 
 	@GetMapping("/privacy")
-	@Operation(summary = "Стан згоди з Політикою конфіденційності і запиту на видалення")
+	@Operation(summary = "Status of the Privacy Policy consent and of the deletion request")
 	public ResponseEntity<PrivacyStatusResponse> status(final Authentication authentication) {
 		return ResponseEntity.ok(privacyService.status(authentication.getName()));
 	}
 
 	@PostMapping("/privacy/consent")
-	@Operation(summary = "Погодитися з поточною версією Політики конфіденційності")
+	@Operation(summary = "Accept the current version of the Privacy Policy")
 	public ResponseEntity<PrivacyStatusResponse> acceptPolicy(final Authentication authentication) {
 		return ResponseEntity.ok(privacyService.acceptPolicy(authentication.getName()));
 	}
 
 	@GetMapping(value = "/export", produces = { MediaType.APPLICATION_JSON_VALUE, "application/zip" })
-	@Operation(summary = "Експорт усіх персональних даних: format=json або csv (ZIP-архів CSV-файлів)")
+	@Operation(summary = "Export all personal data: format=json or csv (ZIP archive of CSV files)")
 	public ResponseEntity<byte[]> export(final Authentication authentication,
 			@RequestParam(defaultValue = "json") final String format) {
 		String base = "my-data-" + LocalDate.now();
@@ -63,16 +63,16 @@ public class PrivacyResource {
 	}
 
 	@PostMapping(value = "/deletion-request", consumes = MediaType.APPLICATION_JSON_VALUE)
-	@Operation(summary = "Запит на видалення акаунта та всіх персональних даних")
+	@Operation(summary = "Request deletion of the account and all personal data")
 	public ResponseEntity<PrivacyStatusResponse> requestDeletion(final Authentication authentication,
 			@RequestBody @Valid final DeletionRequest request) {
 		PrivacyStatusResponse status = privacyService.requestDeletion(authentication.getName(), request);
-		// null — акаунт уже видалено (пільговий строк 0)
+		// null — the account has already been deleted (grace period 0)
 		return status == null ? ResponseEntity.noContent().build() : ResponseEntity.accepted().body(status);
 	}
 
 	@DeleteMapping("/deletion-request")
-	@Operation(summary = "Скасувати запит на видалення акаунта")
+	@Operation(summary = "Cancel the account deletion request")
 	public ResponseEntity<PrivacyStatusResponse> cancelDeletion(final Authentication authentication) {
 		return ResponseEntity.ok(privacyService.cancelDeletion(authentication.getName()));
 	}

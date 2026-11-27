@@ -1,4 +1,4 @@
-// Спільні налаштування графіків ApexCharts: локаль поточної мови, кольори для світлої й темної теми.
+// Shared ApexCharts settings: locale of the current language, colours for light and dark themes.
 import { computed } from 'vue'
 import type { ApexOptions } from 'apexcharts'
 import { useTheme } from '@/components/layout/ThemeProvider.vue'
@@ -12,12 +12,12 @@ export const CHART_COLORS = {
   muted: '#98a2b3',
 }
 
-/** Локаль ApexCharts для поточної мови інтерфейсу: назви місяців і днів — з Intl */
+/** ApexCharts locale for the current UI language: month and day names come from Intl */
 function chartLocale(locale: string) {
   const tag = localeTag()
   const month = (style: 'long' | 'short') =>
     Array.from({ length: 12 }, (_, m) => new Intl.DateTimeFormat(tag, { month: style, timeZone: 'UTC' }).format(Date.UTC(2024, m, 1)))
-  // 2024-01-07 — неділя
+  // 2024-01-07 is a Sunday
   const day = (style: 'long' | 'short') =>
     Array.from({ length: 7 }, (_, d) => new Intl.DateTimeFormat(tag, { weekday: style, timeZone: 'UTC' }).format(Date.UTC(2024, 0, 7 + d)))
   return {
@@ -42,7 +42,7 @@ function chartLocale(locale: string) {
   }
 }
 
-/** Базові параметри, однакові для всіх графіків профілю */
+/** Base options shared by all profile charts */
 export function useChartBase() {
   const { isDarkMode } = useTheme()
   return computed<ApexOptions>(() => {
@@ -70,12 +70,12 @@ export function useChartBase() {
   })
 }
 
-/** YYYY-MM-DD → мітка часу опівночі UTC (вісь datetime показує дати в UTC, тож день не зсувається) */
+/** YYYY-MM-DD → timestamp at midnight UTC (the datetime axis shows dates in UTC, so the day does not shift) */
 export function utcTs(iso: string): number {
   return Date.parse(`${iso}T00:00:00Z`)
 }
 
-/** Вісь дат для щоденних даних */
+/** Date axis for daily data */
 export function dateAxis(base: ApexOptions): ApexOptions['xaxis'] {
   return {
     ...base.xaxis,

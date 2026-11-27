@@ -1,29 +1,29 @@
 /**
- * Калібрування показників під кисть пацієнта (підрозділ «Калібрування показників під кисть пацієнта»).
+ * Calibrating the metrics to the patient's hand (section "Calibrating the metrics to the patient's hand").
  */
 import { percentile } from './percentile'
 
-/** Напрям зміни показника під час руху */
+/** Direction of change of a metric during the movement */
 export type MetricDirection = 'increasing' | 'decreasing'
 
-/** Індивідуальний діапазон керуючого показника */
+/** Individual range of a control metric */
 export interface CalibrationRange {
-  /** x_r — значення у вихідному положенні */
+  /** x_r — value in the starting position */
   xr: number
-  /** x_g — значення в положенні максимального руху */
+  /** x_g — value at the position of maximum movement */
   xg: number
-  /** |x_g − x_r| < Δx_min — вправа для цього показника недоступна */
+  /** |x_g − x_r| < Δx_min — the exercise for this metric is unavailable */
   unavailable: boolean
 }
 
 /**
- * Діапазон за записом значень показника: x_r і x_g — 5-й і 95-й процентилі
- * (для спадних показників — навпаки).
- * @param values значення показника за час запису
- * @param direction напрям зміни показника під час руху
- * @param dxMin Δx_min — мінімально допустимий діапазон
- * @param pLow, pHigh частки процентилів (типово 0,05 і 0,95)
- * @returns null, якщо записів немає
+ * Range from the recorded metric values: x_r and x_g are the 5th and 95th percentiles
+ * (reversed for decreasing metrics).
+ * @param values metric values during the recording
+ * @param direction direction of change of the metric during the movement
+ * @param dxMin Δx_min — minimum allowed range
+ * @param pLow, pHigh percentile fractions (default 0.05 and 0.95)
+ * @returns null if there are no records
  */
 export function calibrateRange(
   values: readonly number[],
@@ -39,12 +39,12 @@ export function calibrateRange(
   return { xr, xg, unavailable: Math.abs(xg - xr) < dxMin }
 }
 
-/** Обмеження значення до [0; 1] */
+/** Clamp a value to [0; 1] */
 export const clamp01 = (v: number): number => Math.min(1, Math.max(0, v))
 
 /**
- * Нормований ступінь виконання руху u = min(1, max(0, (x − x_r)/(x_g − x_r)))
- * (формула нормованого показника). Напрям руху враховується знаком x_g − x_r.
+ * Normalised degree of movement completion u = min(1, max(0, (x − x_r)/(x_g − x_r)))
+ * (normalised metric formula). The movement direction is accounted for by the sign of x_g − x_r.
  */
 export function normalize(x: number, range: Pick<CalibrationRange, 'xr' | 'xg'>): number {
   const span = range.xg - range.xr
@@ -53,11 +53,11 @@ export function normalize(x: number, range: Pick<CalibrationRange, 'xr' | 'xg'>)
 }
 
 /**
- * Оновлення діапазону з урахуванням найбільшої амплітуди попереднього сеансу
- * (скорочене калібрування): x_g віддаляється від x_r щонайменше на A_max.
- * @param range діапазон скороченого калібрування
- * @param maxAmplitude A_max попереднього сеансу (в одиницях показника)
- * @param dxMin Δx_min для перерахунку ознаки недоступності
+ * Range update taking into account the largest amplitude of the previous session
+ * (short calibration): x_g moves away from x_r by at least A_max.
+ * @param range range of the short calibration
+ * @param maxAmplitude A_max of the previous session (in metric units)
+ * @param dxMin Δx_min for recomputing the unavailability flag
  */
 export function extendRange(
   range: CalibrationRange,

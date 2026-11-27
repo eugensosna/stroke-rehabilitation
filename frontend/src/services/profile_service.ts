@@ -1,4 +1,4 @@
-// Профіль і статистика поточного користувача. Контракт — docs/api-profile.md.
+// Profile and statistics of the current user. Contract — docs/api-profile.md.
 import axios from 'axios'
 import { api } from './api'
 import { t } from '@/i18n'
@@ -11,7 +11,7 @@ export const ProfileService = {
   },
 
   async updateProfile(update: ProfileUpdate): Promise<UserProfile> {
-    // аватар може важити сотні кілобайт — даємо більше часу, ніж типові 10 с
+    // the avatar may weigh hundreds of kilobytes — allow more time than the default 10 s
     const response = await api.patch<UserProfile>('/user/profile', update, { timeout: 30_000 })
     return response.data
   },
@@ -22,7 +22,7 @@ export const ProfileService = {
   },
 }
 
-/** Зрозуміле повідомлення про помилку запиту (тіло error-handling-spring-boot-starter) */
+/** Human-readable message for a request error (error-handling-spring-boot-starter body) */
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
     if (!error.response) return t('errors.network')

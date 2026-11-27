@@ -20,7 +20,7 @@ import ua.edu.zsea.sosna.stroke.repos.GameRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
 
 /**
- * Зберігає статистику рухів ігрової сесії для автентифікованого користувача.
+ * Stores the movement statistics of a game session for the authenticated user.
  */
 @Service
 @Slf4j
@@ -39,7 +39,7 @@ public class GameSessionService {
 		stats.setUser(user);
 		stats.setGameName(request.gameName());
 		stats.setStart(request.start());
-		// duration зберігається в секундах
+		// duration is stored in seconds
 		stats.setDuration(BigDecimal.valueOf(request.durationMs()).divide(BigDecimal.valueOf(1000), 3,
 				RoundingMode.HALF_UP));
 
@@ -90,7 +90,7 @@ public class GameSessionService {
 		motion.setStartY(dto.startY());
 		motion.setEndX(dto.endX());
 		motion.setEndY(dto.endY());
-		// перераховуємо на сервері, щоб не довіряти клієнтським значенням
+		// recalculated on the server so as not to trust client values
 		final double distance = Math.hypot(dto.endX() - dto.startX(), dto.endY() - dto.startY());
 		motion.setDistance(distance);
 		motion.setSpeed(dto.durationMs() > 0 ? distance / dto.durationMs() : 0);

@@ -1,66 +1,66 @@
 /**
- * Скінченний автомат ігрової вправи (підрозділ «Скінченний автомат вправи», рис. «Діаграма станів»).
- * Без залежностей від Vue і DOM.
+ * Finite state machine of a game exercise (section "Exercise finite state machine", figure "State diagram").
+ * No dependencies on Vue or the DOM.
  */
 import type { Finger, FsmParams } from './config'
 import type { LevelThresholds } from './adaptation'
 
-/** Стани автомата: «Очікування», «Рух», «Утримання», «Повернення», «Пауза» */
+/** State machine states: "Waiting", "Moving", "Holding", "Returning", "Paused" */
 export type FsmState = 'Waiting' | 'Moving' | 'Holding' | 'Returning' | 'Paused'
 
-/** Українські назви станів для інтерфейсу */
+/** Human-readable state names (for logs and debugging; the UI does not show them) */
 export const FSM_STATE_LABELS: Record<FsmState, string> = {
-  Waiting: 'Очікування',
-  Moving: 'Рух',
-  Holding: 'Утримання',
-  Returning: 'Повернення',
-  Paused: 'Пауза',
+  Waiting: 'Waiting',
+  Moving: 'Moving',
+  Holding: 'Holding',
+  Returning: 'Returning',
+  Paused: 'Paused',
 }
 
-/** Вхід автомата на кожен кадр */
+/** State machine input for every frame */
 export interface FsmInput {
-  /** Часова мітка кадру, с */
+  /** Frame timestamp, s */
   t: number
-  /** u — нормований ступінь виконання руху (0, якщо кисті немає) */
+  /** u — normalised degree of movement completion (0 if there is no hand) */
   u: number
-  /** Кисть виявлено в кадрі */
+  /** Hand detected in the frame */
   handPresent: boolean
   /**
-   * Додаткова умова переходу в «Утримання»: I_k ≥ I_min,k для ізольованих рухів
-   * або «d_k заданого пальця — найменша» для протиставлення. Відсутня — умова виконана.
+   * Extra condition for the transition to "Holding": I_k ≥ I_min,k for isolated movements
+   * or "d_k of the target finger is the smallest" for opposition. Absent — the condition is met.
    */
   isolationOk?: boolean
-  /** Значення керуючого показника x (ненормоване) — для амплітуди A_m */
+  /** Value of the control metric x (not normalised) — for the amplitude A_m */
   x?: number
-  /** Φ_j усіх пальців — для ізольованості I_k */
+  /** Φ_j of all fingers — for the isolation I_k */
   Phi?: Record<Finger, number>
 }
 
-/** Запис одного повторення */
+/** Record of one repetition */
 export interface RepetitionRecord {
-  /** t_m^s — початок повторення, с */
+  /** t_m^s — start of the repetition, s */
   ts: number
-  /** t_m — перше досягнення цілі, с; null для невдалої спроби без досягнення цілі */
+  /** t_m — first time the goal was reached, s; null for a failed attempt without reaching the goal */
   tm: number | null
-  /** t_m^e — завершення повторення, с */
+  /** t_m^e — end of the repetition, s */
   te: number
-  /** Результат спроби */
+  /** Attempt result */
   success: boolean
-  /** Рівень складності, на якому виконано спробу */
+  /** Difficulty level at which the attempt was made */
   level: number
-  /** Пороги, що діяли під час спроби */
+  /** Thresholds in effect during the attempt */
   thresholds: LevelThresholds
-  /** Час утримання цільового положення (від останнього входу в «Утримання»), с */
+  /** Hold time of the goal position (since the last entry into "Holding"), s */
   holdTime: number
-  /** Часові мітки кадрів повторення, с */
+  /** Frame timestamps of the repetition, s */
   t: number[]
-  /** Значення керуючого показника за кадрами (для A_m) */
+  /** Control metric values per frame (for A_m) */
   x: number[]
-  /** Значення u за кадрами */
+  /** u values per frame */
   u: number[]
-  /** Φ_j усіх пальців за кадрами (для I_k); null, якщо не передавалися */
+  /** Φ_j of all fingers per frame (for I_k); null if not provided */
   Phi: Record<Finger, number[]> | null
-  /** Перед цим повторенням (після попереднього) була пауза через втрату кисті */
+  /** Before this repetition (after the previous one) there was a pause because the hand was lost */
   pausedBefore: boolean
 }
 
@@ -77,16 +77,16 @@ export type FsmEvent =
 export type FsmEventType = FsmEvent['type']
 
 /**
- * Автомат вправи.
+ * Exercise state machine.
  *
- * Переходи:
- * - Waiting → Moving: u > θ_r (момент t_s);
- * - Moving → Holding: u ≥ θ_g і додаткова умова (момент t_m);
- * - Holding → Moving: u < θ_g − h (гістерезис);
- * - Holding, τ ≥ t_h: успіх → Returning;
- * - Moving, t − t_s ≥ T_max: невдача → Returning;
- * - Returning → Waiting: u ≤ θ_r (момент t_e), повторення завершене;
- * - кисті немає довше t_lost: → Paused, поточна спроба скасовується; кисть повернулася → Waiting.
+ * Transitions:
+ * - Waiting → Moving: u > θ_r (time t_s);
+ * - Moving → Holding: u ≥ θ_g and the extra condition (time t_m);
+ * - Holding → Moving: u < θ_g − h (hysteresis);
+ * - Holding, τ ≥ t_h: success → Returning;
+ * - Moving, t − t_s ≥ T_max: failure → Returning;
+ * - Returning → Waiting: u ≤ θ_r (time t_e), the repetition is complete;
+ * - no hand for longer than t_lost: → Paused, the current attempt is cancelled; the hand is back → Waiting.
  */
 export class ExerciseFsm {
   private _state: FsmState = 'Waiting'
@@ -99,7 +99,7 @@ export class ExerciseFsm {
 
   /**
    * @param params θ_r, h, t_lost
-   * @param thresholds пороги поточного рівня (θ_g, t_h, T_max); фіксуються на початку спроби
+   * @param thresholds thresholds of the current level (θ_g, t_h, T_max); fixed at the start of an attempt
    */
   constructor(
     private readonly params: FsmParams,
@@ -110,22 +110,22 @@ export class ExerciseFsm {
     return this._state
   }
 
-  /** Завершені повторення */
+  /** Completed repetitions */
   get records(): readonly RepetitionRecord[] {
     return this._records
   }
 
-  /** Поточна (незавершена) спроба */
+  /** Current (unfinished) attempt */
   get attempt(): Readonly<RepetitionRecord> | null {
     return this.current
   }
 
-  /** Поточний час утримання τ, с */
+  /** Current hold time τ, s */
   holdTau(t: number): number {
     return this._state === 'Holding' && this.holdStart !== null ? t - this.holdStart : 0
   }
 
-  /** Обробка кадру; повертає події, що сталися на цьому кадрі */
+  /** Processes a frame; returns the events that happened in this frame */
   step(input: FsmInput): FsmEvent[] {
     const events: FsmEvent[] = []
     const { t } = input
@@ -138,7 +138,7 @@ export class ExerciseFsm {
         this.pauseFlag = true
         events.push({ type: 'paused', t })
       }
-      // короткі пропуски не оновлюють стан
+      // short gaps do not update the state
       return events
     }
     this.lostSince = null
@@ -172,7 +172,7 @@ export class ExerciseFsm {
           this.holding = true
           rec.tm ??= t
           events.push({ type: 'goalReached', t })
-          // t_h = 0: утримання не потрібне
+          // t_h = 0: no holding required
           if (th.tHold <= 0) this.finishAttempt(true, t, events)
         } else if (t - rec.ts >= th.tMax) {
           this.finishAttempt(false, t, events)
@@ -196,7 +196,7 @@ export class ExerciseFsm {
       }
       case 'Returning': {
         const rec = this.current as RepetitionRecord
-        // утримання триває й після зарахування, доки u не вийде за гістерезис
+        // holding continues after counting until u leaves the hysteresis band
         if (this.holding && u < rec.thresholds.thetaG - h) this.stopHolding(t)
         if (u <= thetaR) {
           if (this.holding) this.stopHolding(t)
@@ -213,8 +213,8 @@ export class ExerciseFsm {
   }
 
   /**
-   * Негайна невдача поточної спроби (Moving/Holding → Returning), напр. натиснуто не ту цифру.
-   * @returns події кадру (fail), порожньо, якщо спроби немає
+   * Immediate failure of the current attempt (Moving/Holding → Returning), e.g. a wrong digit was pressed.
+   * @returns frame events (fail), empty if there is no attempt
    */
   forceFail(t: number): FsmEvent[] {
     if (!this.current || (this._state !== 'Moving' && this._state !== 'Holding')) return []
@@ -223,7 +223,7 @@ export class ExerciseFsm {
     return events
   }
 
-  /** Скасування поточної спроби (пауза або вихід із вправи) */
+  /** Cancel the current attempt (pause or leaving the exercise) */
   cancelAttempt(): void {
     this.current = null
     this.holdStart = null

@@ -1,11 +1,11 @@
 /**
- * Mock-сервер резервного режиму (docs/protocol-landmarks-ws.md) для розробки.
+ * Mock server of the fallback mode (docs/protocol-landmarks-ws.md) for development.
  *
- * Запуск:   npm run mock:ws -- [--port 8090] [--file запис.json] [--delay 40]
- * Фронтенд: VITE_WS_PROXY_TARGET=http://localhost:8090 npm run dev
+ * Run:   npm run mock:ws -- [--port 8090] [--file recording.json] [--delay 40]
+ * Frontend: VITE_WS_PROXY_TARGET=http://localhost:8090 npm run dev
  *
- * Без --file повертає синтетичну кисть, що по черзі розкривається/стискається і виконує щипок;
- * з --file — по колу кадри запису з режиму ?record=1. Зображення не зберігаються.
+ * Without --file it returns a synthetic hand that alternately opens/closes and pinches;
+ * with --file — frames of a ?record=1 recording in a loop. Images are not stored.
  */
 import { readFileSync } from 'node:fs'
 import { WebSocketServer, type RawData } from 'ws'
@@ -28,7 +28,7 @@ const file = arg('file')
 let recorded: RecordedFrame[] = []
 if (file) {
   recorded = (JSON.parse(readFileSync(file, 'utf8')) as { frames: RecordedFrame[] }).frames
-  console.log(`Завантажено запис: ${recorded.length} кадрів`)
+  console.log(`Recording loaded: ${recorded.length} frames`)
 }
 
 const HEADER = 16
@@ -39,7 +39,7 @@ const decodeHeader = (buf: Buffer) => ({
   height: buf.readUInt16LE(14),
 })
 
-// Клієнт виправляє мітку руки (MediaPipe вважає кадр дзеркальним), тож повертаємо «сиру» мітку
+// The client corrects the hand label (MediaPipe treats the frame as mirrored), so we return the "raw" label
 const rawLabel = (h: 'Left' | 'Right' | null) => (h === 'Left' ? 'Right' : h === 'Right' ? 'Left' : null)
 
 let cursor = 0
@@ -75,12 +75,12 @@ wss.on('connection', (ws) => {
       const msg = JSON.parse(data.toString()) as { type?: string; token?: string | null }
       if (msg.type === 'auth') {
         authed = true
-        console.log(`Клієнт автентифікований (маркер ${msg.token ? 'є' : 'відсутній'})`)
+        console.log(`Client authenticated (token ${msg.token ? 'present' : 'missing'})`)
       }
       return
     }
     if (!authed) {
-      ws.send(JSON.stringify({ type: 'error', code: 'unauthorized', message: 'Потрібна автентифікація.' }))
+      ws.send(JSON.stringify({ type: 'error', code: 'unauthorized', message: 'Authentication required.' }))
       ws.close(4401)
       return
     }
@@ -92,4 +92,4 @@ wss.on('connection', (ws) => {
     }, delay)
   })
 })
-console.log(`Mock WebSocket: ws://localhost:${port}/ws/landmarks (затримка ${delay} мс)`)
+console.log(`Mock WebSocket: ws://localhost:${port}/ws/landmarks (delay ${delay} ms)`)

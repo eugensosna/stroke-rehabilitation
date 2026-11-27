@@ -33,7 +33,7 @@ describe('фільтр 1€', () => {
     const lag = (beta: number) => {
       const f = new OneEuroFilter({ fcMin: 1, beta, dCutoff: 1 })
       for (let n = 0; n < 30; n++) f.filter(0, n / 30)
-      // кількість кадрів до досягнення 90 % стрибку
+      // number of frames until 90 % of the step is reached
       for (let n = 30; n < 300; n++) {
         if (f.filter(100, n / 30) >= 90) return n - 30
       }
@@ -57,7 +57,7 @@ describe('фільтр 1€', () => {
       expect(Number.isFinite(y)).toBe(true)
     }
     expect(Math.abs(y - 50)).toBeLessThan(5)
-    // повторна або менша часова мітка не змінює стан
+    // a repeated or smaller timestamp does not change the state
     expect(f.filter(1000, t)).toBe(y)
     expect(f.filter(1000, t - 1)).toBe(y)
   })
@@ -80,7 +80,7 @@ describe('фільтр кисті (63 фільтри)', () => {
     hf.update(hand(0), 0)
     expect(hf.update(null, 0.03)).toBeNull()
     const a = hf.update(hand(10), 0.06)!
-    // згладжено відносно попереднього положення, а не скинуто
+    // smoothed relative to the previous position, not reset
     expect(a[0].x).toBeGreaterThan(0)
     expect(a[0].x).toBeLessThan(10)
   })

@@ -64,7 +64,7 @@ public class UserServiceImpl implements UserEntityService {
 	@Override
 	public void delete(final Long id) {
 		userRepository.findById(id).orElseThrow(NotFoundException::new);
-		// каскадне видалення всіх пов'язаних даних (GDPR, право на видалення)
+		// cascading deletion of all related data (GDPR, right to erasure)
 		erasureService.delete(id);
 	}
 

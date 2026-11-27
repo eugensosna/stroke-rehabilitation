@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Екран калібрування: покрокові інструкції, відлік, запис, результат кроку, підсумок доступних вправ
+// Calibration screen: step-by-step instructions, countdown, recording, step result, summary of available exercises
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
@@ -86,7 +86,7 @@ async function finish() {
   if (!ok) saveError.value = t('calibration.saveError')
 }
 
-// калібрування завершено — одразу зберегти результат
+// calibration finished — save the result right away
 watch(
   () => c.value?.phase.value,
   (phase) => {
@@ -94,7 +94,7 @@ watch(
   },
 )
 
-// журнал: події кроків калібрування і що робити далі
+// log: calibration step events and what to do next
 watch(
   () => [c.value?.phase.value, c.value?.index.value] as const,
   ([phase], prev) => {
@@ -114,7 +114,7 @@ watch(started, (v) => {
   if (v) placement.add(t('calibration.log.started'))
 })
 
-// dev (?demo=1): синтетична кисть виконує рух поточного кроку
+// dev (?demo=1): a synthetic hand performs the movement of the current step
 if (isDemoMode()) {
   watch(
     () => c.value?.step.value,
@@ -146,7 +146,7 @@ function restartFull() {
 
         <div v-if="!c" class="text-2xl">{{ t('common.loading') }}</div>
 
-        <!-- Вступ -->
+        <!-- Introduction -->
         <div v-else-if="!started" class="space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
           <p class="text-2xl leading-snug">
             {{ t('calibration.intro1') }}
@@ -165,7 +165,7 @@ function restartFull() {
           <p v-if="source.loading.value" class="text-xl text-gray-700 dark:text-gray-300">{{ t('calibration.cameraStarting') }}</p>
         </div>
 
-        <!-- Підсумок -->
+        <!-- Summary -->
         <div
           v-else-if="c.phase.value === 'done'"
           class="space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
@@ -197,7 +197,7 @@ function restartFull() {
           </div>
         </div>
 
-        <!-- Крок -->
+        <!-- Step -->
         <div v-else class="space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
           <p class="text-xl text-gray-700 dark:text-gray-300">{{ t('calibration.stepOf', { n: c.index.value + 1, total: c.steps.length }) }}</p>
           <h2 class="text-3xl font-bold">{{ c.step.value.title }}</h2>

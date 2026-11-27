@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Сірий пульсуючий блок-заглушка на час завантаження
+// Grey pulsing placeholder block while loading
 withDefaults(defineProps<{ rounded?: string }>(), { rounded: 'rounded-lg' })
 </script>
 

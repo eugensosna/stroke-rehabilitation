@@ -16,10 +16,10 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
 import ua.edu.zsea.sosna.stroke.landmarks.LandmarksWebSocketHandler;
 
 /**
- * WebSocket резервного режиму розпізнавання кисті {@code /ws/landmarks}. Автентифікація — першим
- * повідомленням (браузер не може передати заголовок Authorization під час встановлення з'єднання).
+ * WebSocket of the fallback hand recognition mode {@code /ws/landmarks}. Authentication happens with the first
+ * message (the browser cannot send the Authorization header while opening the connection).
  * <p>
- * Тимчасово вимкнено: розпізнавання виконується лише на клієнті. Увімкнути —
+ * Temporarily disabled: recognition runs only on the client. To enable —
  * {@code stroke.landmarks.remote-enabled=true}.
  */
 @Configuration
@@ -27,7 +27,7 @@ import ua.edu.zsea.sosna.stroke.landmarks.LandmarksWebSocketHandler;
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 
-	/** Кадр — зменшене до 256 пікс. зображення WebP/JPEG; із запасом */
+	/** A frame is a WebP/JPEG image downscaled to 256 px; with headroom */
 	private static final int MAX_BINARY_BYTES = 512 * 1024;
 	private static final int MAX_TEXT_BYTES = 16 * 1024;
 
@@ -44,7 +44,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
 	public void registerWebSocketHandlers(final WebSocketHandlerRegistry registry) {
 		final String[] origins = Arrays.stream(allowedOrigins.replace("\"", "").split(",")).map(String::trim)
 				.filter(s -> !s.isEmpty()).toArray(String[]::new);
-		// раніше за ReactForwardController, що пересилає на index.html усі шляхи без крапки
+		// before ReactForwardController, which forwards all paths without a dot to index.html
 		if (registry instanceof ServletWebSocketHandlerRegistry servletRegistry) {
 			servletRegistry.setOrder(Ordered.HIGHEST_PRECEDENCE);
 		}

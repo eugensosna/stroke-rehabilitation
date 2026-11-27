@@ -32,7 +32,7 @@ import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.repos.accessTokenRepository;
 
-/** Наскрізний сценарій GDPR: згода, експорт, запит на видалення, строки зберігання. */
+/** End-to-end GDPR scenario: consent, export, deletion request, retention periods. */
 @SpringBootTest(classes = StrokeApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class PrivacyFlowIT {
@@ -113,7 +113,7 @@ class PrivacyFlowIT {
 		assertThat(status.status()).isEqualTo(200);
 		assertThat(json.parseMap(status.text())).containsEntry("consentUpToDate", true);
 
-		// refresh-токен одноразовий (ротація)
+		// the refresh token is single-use (rotation)
 		assertThat(call(HttpMethod.POST, "/auth/refreshToken", "{\"refreshToken\":\"" + refresh + "\"}", null).status())
 				.isEqualTo(200);
 		assertThat(call(HttpMethod.POST, "/auth/refreshToken", "{\"refreshToken\":\"" + refresh + "\"}", null).status())
@@ -168,12 +168,12 @@ class PrivacyFlowIT {
 		assertThat(requested.status()).isEqualTo(202);
 		assertThat(json.parseMap(requested.text()).get("deletionScheduledAt")).isNotNull();
 
-		// скасування і повторний запит
+		// cancellation and a repeated request
 		Result cancelled = call(HttpMethod.DELETE, "/user/me/deletion-request", null, token);
 		assertThat(json.parseMap(cancelled.text()).get("deletionRequestedAt")).isNull();
 		call(HttpMethod.POST, "/user/me/deletion-request", "{\"password\":\"secret123\",\"confirm\":true}", token);
 
-		// до кінця пільгового строку нічого не видаляється
+		// nothing is deleted before the grace period ends
 		retentionService.run();
 		assertThat(userRepository.findById(userId)).isPresent();
 
@@ -202,7 +202,7 @@ class PrivacyFlowIT {
 		assertThat(anonymized.getEmail()).endsWith("@anonymized.invalid");
 		assertThat(anonymized.getFullName()).isEqualTo(AccountErasureService.ANONYMIZED_NAME);
 		assertThat(anonymized.getBio()).isNull();
-		// знеособлена статистика лишається
+		// anonymised statistics remain
 		assertThat(gameStatsRepository.findAllByUserIdOrderByStartDesc(user.getId())).hasSize(1);
 		assertThat(userRepository.findByEmail(email)).isEmpty();
 	}

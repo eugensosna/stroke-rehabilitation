@@ -6,8 +6,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 
 /**
- * Хеш токенів для зберігання в БД: у разі витоку бази refresh-токени не можна використати (Privacy by Design).
- * Токени — випадкові JWT з високою ентропією, тож SHA-256 без солі достатньо.
+ * Token hash for storage in the DB: if the database leaks, the refresh tokens cannot be used (privacy by design).
+ * Tokens are random high-entropy JWTs, so unsalted SHA-256 is sufficient.
  */
 public final class TokenHasher {
 

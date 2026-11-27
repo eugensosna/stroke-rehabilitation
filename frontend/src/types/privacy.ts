@@ -1,4 +1,4 @@
-// Права суб'єкта даних (GDPR). Контракт — docs/api-privacy.md.
+// Data subject rights (GDPR). Contract — docs/api-privacy.md.
 
 export interface PrivacyStatus {
   privacyAcceptedAt: string | null

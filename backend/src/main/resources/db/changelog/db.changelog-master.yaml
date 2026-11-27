@@ -1,7 +1,7 @@
-# Головний changelog. Кожна нова версія схеми — окремий файл у db/changelog/vX.Y/,
-# підключений тут у порядку застосування. Вже застосовані changeSet-и не змінювати.
+# Master changelog. Each new schema version is a separate file in db/changelog/vX.Y/,
+# included here in the order of application. Do not modify changeSets that have already been applied.
 databaseChangeLog:
-  # Liquibase перетворює `text` на CLOB у H2 (тести), а Hibernate очікує VARCHAR
+  # Liquibase turns `text` into CLOB in H2 (tests), while Hibernate expects VARCHAR
   - property:
       name: type.text
       value: text

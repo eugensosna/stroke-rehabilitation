@@ -29,7 +29,7 @@ jwt:
   secret: test-secret-key-for-testing-only-do-not-use-in-production
   expiration: 3600000
 stroke:
-  # планове очищення в тестах не запускається; RetentionService викликається напряму
+  # scheduled cleanup does not run in tests; RetentionService is called directly
   privacy:
     retention:
       enabled: false

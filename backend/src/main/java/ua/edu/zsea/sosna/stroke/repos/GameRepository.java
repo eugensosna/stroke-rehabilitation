@@ -17,7 +17,7 @@ public interface GameRepository extends JpaRepository<Game, Long> {
 
     List<Game> findAllByUserId(Long userId);
 
-    /** Відв'язати чужі ігри від статистики користувача, що видаляється */
+    /** Detach other users' games from the statistics of the user being deleted */
     @Modifying
     @Query("update Game g set g.statistic = null where g.statistic.id in (select s.id from GameStats s where s.user.id = :userId)")
     int detachStatisticsOfUser(@Param("userId") Long userId);

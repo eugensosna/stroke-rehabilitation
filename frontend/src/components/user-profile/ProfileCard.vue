@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Картка профілю: режим перегляду (аватар, ім'я, нікнейм, дата реєстрації, про себе, статус)
-// і режим редагування
+// Profile card: view mode (avatar, name, nickname, registration date, bio, status)
+// and edit mode
 import { ref } from 'vue'
 import UserAvatar from './UserAvatar.vue'
 import ProfileEditForm from './ProfileEditForm.vue'
@@ -10,7 +10,7 @@ import type { ProfileUpdate, UserProfile } from '@/types/profile'
 import { useI18n } from 'vue-i18n'
 
 const { t, te } = useI18n()
-/** Назва рівня мовою інтерфейсу; невідомий рівень — назва із сервера */
+/** Level name in the UI language; unknown level — the name from the server */
 const rankTitle = (level: number, fallback: string) => (te(`profile.rank.titles.${level}`) ? t(`profile.rank.titles.${level}`) : fallback)
 
 const props = defineProps<{
@@ -28,7 +28,7 @@ async function onSave(update: ProfileUpdate) {
 </script>
 
 <template>
-  <!-- розкладка залежить від ширини картки (container queries), а не вікна: у вузькій колонці — стовпчиком -->
+  <!-- the layout depends on the card width (container queries), not the window: stacked in a narrow column -->
   <section class="@container rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 dark:border-gray-800 dark:bg-white/[0.03]">
     <!-- skeleton -->
     <div v-if="loading && !profile" class="flex flex-col items-center gap-4 @md:flex-row @md:items-start" aria-busy="true">
@@ -77,7 +77,7 @@ async function onSave(update: ProfileUpdate) {
             + {{ t('profile.card.addBio') }}
           </button>
 
-          <!-- статус і прогрес до наступного рівня -->
+          <!-- status and progress to the next level -->
           <div class="mt-4 rounded-xl bg-gray-50 p-3 text-left dark:bg-white/[0.03]">
             <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
               <span class="font-medium text-gray-800 dark:text-white/90">

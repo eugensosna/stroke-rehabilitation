@@ -4,8 +4,8 @@ import type { ExerciseApi, ExerciseEvent, ExerciseEventType } from '@/composable
 import { Smoothed, type GameScene, type SceneInput } from '@/games/common'
 
 /**
- * Зв'язок сцени гри з вправою: цикл відмальовування з інтерпольованим u
- * (частота відмальовування не залежить від частоти кадрів камери) і підписки на події.
+ * Links the game scene to the exercise: render loop with interpolated u
+ * (the render rate does not depend on the camera frame rate) and event subscriptions.
  */
 export function useGameScene(canvasRef: Ref<HTMLCanvasElement | null>, exercise: ExerciseApi, scene: GameScene) {
   const u = new Smoothed(0, 0.07)
@@ -24,7 +24,7 @@ export function useGameScene(canvasRef: Ref<HTMLCanvasElement | null>, exercise:
     scene.draw(ctx, w, h, input)
   })
 
-  /** Підписка на подію вправи з автоматичною відпискою при виході зі сторінки */
+  /** Subscribe to an exercise event with automatic unsubscription when leaving the page */
   function on(type: ExerciseEventType, cb: (e: ExerciseEvent) => void) {
     offs.push(exercise.on(type, cb))
   }

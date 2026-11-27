@@ -39,7 +39,7 @@ export interface Paddle {
 export interface DifficultyConfig {
   label: string
   ballSpeed: number
-  speedupPerLevel: number // множник пришвидшення за кожну хвилю
+  speedupPerLevel: number // speed-up multiplier per wave
   paddleWidth: number
   lives: number
   color: string

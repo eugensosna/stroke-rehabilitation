@@ -1,6 +1,6 @@
 /**
- * Калібрування (задача 3.4): покрокові записи керуючих показників і обчислення x_r, x_g.
- * Кожен крок: підготовка (відлік) → запис → результат { xr, xg, unavailable }.
+ * Calibration (task 3.4): step-by-step recording of the control metrics and computing x_r, x_g.
+ * Each step: preparation (countdown) → recording → result { xr, xg, unavailable }.
  */
 import { computed, getCurrentInstance, onUnmounted, ref, shallowRef } from 'vue'
 import {
@@ -26,16 +26,16 @@ export interface StepResult {
 
 export interface UseCalibrationOptions {
   kind: 'full' | 'short'
-  /** Для скороченого калібрування — вправи, для яких записується максимальний рух */
+  /** For the short calibration — the exercises for which the maximum movement is recorded */
   exercises?: ExerciseId[]
-  /** Попереднє калібрування (показники, які не калібруються зараз, беруться з нього) */
+  /** Previous calibration (metrics not calibrated now are taken from it) */
   previous?: CalibrationRecord | null
-  /** Найбільші амплітуди попереднього сеансу (одиниці моделі) */
+  /** Largest amplitudes of the previous session (model units) */
   previousAmplitudes?: Partial<Record<ControlMetric, number>>
   config?: DeepPartial<ModelConfig>
 }
 
-/** Мінімальна частка кадрів з кистю під час запису кроку */
+/** Minimum share of frames with a hand while recording a step */
 const MIN_HAND_SHARE = 0.5
 
 export function useCalibration(
@@ -48,9 +48,9 @@ export function useCalibration(
 
   const index = ref(0)
   const phase = ref<CalibrationPhase>('ready')
-  /** Секунди, що лишилися до кінця підготовки або запису */
+  /** Seconds left until the end of preparation or recording */
   const remaining = ref(0)
-  /** Прогрес запису 0..1 */
+  /** Recording progress 0..1 */
   const progress = ref(0)
   const results = ref<Record<string, StepResult>>({})
   const record = shallowRef<CalibrationRecord | null>(null)
@@ -100,7 +100,7 @@ export function useCalibration(
     }, 100)
   }
 
-  /** Почати поточний крок: підготовка з відліком, потім запис */
+  /** Start the current step: preparation with countdown, then recording */
   function begin() {
     const id = step.value.id
     runPhase('prep', params.prepS, () => {
@@ -130,21 +130,21 @@ export function useCalibration(
     phase.value = 'result'
   }
 
-  /** Повторити поточний крок */
+  /** Repeat the current step */
   function retry() {
     clearTimer()
     recorded.delete(step.value.id)
     begin()
   }
 
-  /** Пропустити крок (вправа для його показника буде недоступна) */
+  /** Skip the step (the exercise for its metric will be unavailable) */
   function skip() {
     clearTimer()
     results.value = { ...results.value, [step.value.id]: { status: 'skipped', ranges: {} } }
     next()
   }
 
-  /** До наступного кроку або підсумку */
+  /** To the next step or the summary */
   function next() {
     clearTimer()
     if (index.value + 1 >= steps.length) {

@@ -1,6 +1,6 @@
 /**
- * Рушій вправи без Vue: кадр → ізотропні координати → фільтр 1€ → показники → u → автомат → рівень.
- * Однаково працює з живим джерелом і з записаним сеансом (відтворення дає ті самі результати).
+ * Exercise engine without Vue: frame → isotropic coordinates → 1€ filter → metrics → u → state machine → level.
+ * Works the same with a live source and with a recorded session (replay gives the same results).
  */
 import { normalize } from '@/model/calibration'
 import { mergeConfig, OPPOSED_FINGERS, type Finger, type ModelConfig, type OpposedFinger } from '@/model/config'
@@ -18,10 +18,10 @@ import { pointingFinger } from './pointer'
 import { tipIndex } from '@/model/coords'
 import { t } from '@/i18n'
 
-/** Підказка пацієнтові */
+/** Hint for the patient */
 export type HintId = 'handLost' | 'edgeOn' | 'unavailable' | 'rest' | 'straightFinger'
 
-/** Тексти підказок мовою інтерфейсу (обчислюються під час звернення) */
+/** Hint texts in the UI language (evaluated on access) */
 export const HINT_TEXTS: Record<HintId, string> = {
   get handLost() {
     return t('hints.handLost')
@@ -41,50 +41,50 @@ export const HINT_TEXTS: Record<HintId, string> = {
 }
 
 /**
- * Гра визначає, яка клавіша під кінчиком пальця і чи правильна вона (вправа з вказуванням).
- * Координати — екранні частки 0..1 з урахуванням дзеркалення.
+ * The game determines which key is under the fingertip and whether it is correct (pointing exercise).
+ * Coordinates are screen fractions 0..1 taking mirroring into account.
  */
 export interface PointerJudge {
   hitTest(x: number, y: number): string | null
   isCorrect(key: string): boolean
 }
 
-/** Вказівник: прямий палець, кінчик на екрані, глибина натискання */
+/** Pointer: straight finger, tip on screen, press depth */
 export interface PointerFeedback {
   finger: OpposedFinger
   x: number
   y: number
-  /** Клавіша під кінчиком пальця */
+  /** Key under the fingertip */
   hover: string | null
-  /** Клавіша, зафіксована на початку натискання */
+  /** Key fixed at the start of the press */
   locked: string | null
-  /** Заповнення клавіші під пальцем (частка часу утримання на правильній цифрі), 0..1 */
+  /** Fill of the key under the finger (share of hold time on the correct digit), 0..1 */
   progress: number
-  /** Помилково натиснута клавіша (на кадрі невдачі) */
+  /** Wrongly pressed key (on the failure frame) */
   wrong: string | null
 }
 
-/** Повторення разом із заданим пальцем і кутами суглобів у момент найбільшого u */
+/** Repetition together with the target finger and joint angles at the moment of maximum u */
 export interface EngineRepetition extends RepetitionRecord {
   target: Finger | null
   metric: ControlMetric
-  /** Кути суглобів (рад) у кадрі з найбільшим u */
+  /** Joint angles (rad) in the frame with maximum u */
   peakJoints: Record<Finger, number[]> | null
 }
 
-/** Зворотний зв'язок для гри (без ключових точок) */
+/** Feedback for the game (without landmarks) */
 export interface EngineFeedback {
-  /** Центр долоні в екранних координатах 0..1 (з урахуванням дзеркалення); null — кисті немає */
+  /** Palm centre in screen coordinates 0..1 (mirroring applied); null — no hand */
   handPos: { x: number; y: number } | null
-  /** Протиставлення: дотик до іншого пальця (помилка) */
+  /** Opposition: touching another finger (error) */
   wrongFinger: Finger | null
-  /** Ізольовані рухи: пальці, що зрушили разом із заданим */
+  /** Isolated movements: fingers that moved together with the target one */
   movedFingers: Finger[]
-  /** Вправа з вказуванням: палець-вказівник; null — прямого пальця немає */
+  /** Pointing exercise: the pointing finger; null — no straight finger */
   pointer?: PointerFeedback | null
   /**
-   * Керування положенням: 21 точка кисті в екранних частках (дзеркально) для показу кисті в грі.
-   * Лише для відображення в браузері, у звіти не потрапляє.
+   * Position control: 21 hand points in screen fractions (mirrored) for showing the hand in the game.
+   * Only for display in the browser, never included in reports.
    */
   hand?: { x: number; y: number }[] | null
 }
@@ -101,22 +101,22 @@ export interface EngineUpdate {
 
 export interface EngineOptions {
   settings: ExerciseSettings
-  /** Часткове перевизначення параметрів моделі (фільтр, пороги автомата тощо) */
+  /** Partial override of model parameters (filter, state machine thresholds, etc.) */
   config?: Parameters<typeof mergeConfig>[0]
   startLevel: number
   target?: Finger | null
-  /** Дзеркальне відображення на екрані (для handPos) */
+  /** Mirroring on screen (for handPos) */
   mirrored?: boolean
 }
 
-/** Статистика кадрів серії */
+/** Frame statistics of the series */
 export interface FrameStatsSummary {
   frames: number
   handFrames: number
   firstTs: number | null
   lastTs: number | null
   mode: TrackingMode
-  /** Тривалість активної роботи (без пауз), с */
+  /** Active working time (without pauses), s */
   activeS: number
 }
 
@@ -135,15 +135,15 @@ export class ExerciseEngine {
   private restSuggested = false
   private peak: { u: number; joints: Record<Finger, number[]> } | null = null
   private prevT: number | null = null
-  // вказування прямим пальцем
+  // pointing with a straight finger
   private readonly pointerMode: boolean
-  /** Правильна клавіша під пальцем і час, відколи палець на ній */
+  /** Correct key under the finger and the time since the finger has been on it */
   private dwell: { key: string; since: number } | null = null
   private judge: PointerJudge | null = null
   private lockedKey: string | null = null
   private lockedFinger: OpposedFinger | null = null
   private noPointer = false
-  // керування положенням: кадри від попереднього результату гри
+  // position control: frames since the previous game result
   private posSamples: { t: number[]; x: number[]; u: number[]; ts: number | null; paused: boolean } = {
     t: [],
     x: [],
@@ -188,7 +188,7 @@ export class ExerciseEngine {
     return this._target
   }
 
-  /** Поточний керуючий показник */
+  /** Current control metric */
   get metric(): ControlMetric {
     return this.definition.metric(this._target)
   }
@@ -197,16 +197,16 @@ export class ExerciseEngine {
     return this.staircase.level
   }
 
-  /** Вправа недоступна для поточного показника (замалий діапазон або немає калібрування) */
+  /** The exercise is unavailable for the current metric (range too small or no calibration) */
   get unavailable(): boolean {
     const r = this.calibration[this.metric]
     return !r || r.unavailable
   }
 
   /**
-   * Керування положенням: результат повторення визначає гра (м'яч відбито — успіх, пропущено — невдача).
-   * Повторення охоплює кадри від попереднього результату; A_m — розмах руху долоні за цей час.
-   * @returns події success/fail і repetitionEnd
+   * Position control: the game determines the repetition result (ball hit — success, missed — failure).
+   * A repetition covers the frames since the previous result; A_m is the range of palm movement during that time.
+   * @returns success/fail and repetitionEnd events
    */
   gameOutcome(success: boolean): FsmEvent[] {
     if (this.fsm.state === 'Paused') return []
@@ -234,21 +234,21 @@ export class ExerciseEngine {
     return [{ type: success ? 'success' : 'fail', t }, { type: 'repetitionEnd', t, record }]
   }
 
-  /** Гра з вказуванням: визначення клавіші під пальцем і її правильності */
+  /** Pointing game: which key is under the finger and whether it is correct */
   setPointerJudge(judge: PointerJudge | null): void {
     this.judge = judge
   }
 
-  /** Зміна заданого пальця між повтореннями (піаніно) */
+  /** Changing the target finger between repetitions (piano) */
   setTarget(k: Finger | null): void {
     if (k === this._target) return
     this._target = k
-    // незавершена спроба стосувалася іншого пальця
+    // the unfinished attempt concerned a different finger
     if (this.fsm.attempt) this.fsm.cancelAttempt()
     this.peak = null
   }
 
-  /** Обробка одного кадру з джерела ключових точок */
+  /** Processing of one frame from the landmark source */
   process(frame: HandFrame): EngineUpdate {
     const t = frame.timestamp / 1000
     this.stats.frames++
@@ -303,12 +303,12 @@ export class ExerciseEngine {
     this.prevT = t
 
     this.lastT = t
-    // керування положенням: автомат лише стежить за паузою (u = 0 — спроб він не починає)
+    // position control: the state machine only watches for pauses (u = 0 — it does not start attempts)
     const fsmU = this.definition.control === 'position' ? 0 : u
     let events = [...this.fsm.step({ t, u: fsmU, handPresent, isolationOk, x, Phi: m?.Phi })]
     if (this.pointerMode) events = this.afterPointerEvents(events, feedback)
 
-    // кути суглобів у момент найбільшого u поточної спроби
+    // joint angles at the moment of maximum u of the current attempt
     if (m && this.fsm.attempt && (!this.peak || u > this.peak.u)) {
       this.peak = { u, joints: m.joints }
     }
@@ -340,9 +340,9 @@ export class ExerciseEngine {
   }
 
   /**
-   * Вказування: палець-вказівник і кінчик на екрані. Натискання — утримання пальця на наступній
-   * правильній цифрі dwellS секунд: u = t_утр / dwellS. Палець зійшов з клавіші — відлік з нуля,
-   * а розпочата спроба скасовується. Неправильні цифри не натискаються.
+   * Pointing: the pointing finger and its tip on screen. A press is holding the finger on the next
+   * correct digit for dwellS seconds: u = t_hold / dwellS. Finger left the key — the countdown restarts from zero,
+   * and the started attempt is cancelled. Wrong digits are not pressed.
    */
   private pointerStep(
     t: number,
@@ -357,7 +357,7 @@ export class ExerciseEngine {
     if (!P || !m || finger === null) {
       fb.pointer = null
       this.dwell = null
-      // палець зігнули або кисть зникла — натискання скасовується
+      // the finger was bent or the hand disappeared — the press is cancelled
       if (finger === null && this.fsm.attempt && state !== 'Returning') this.cancelPointerAttempt()
       return { x: undefined, u: 0, isolationOk: undefined }
     }
@@ -366,7 +366,7 @@ export class ExerciseEngine {
     const pos = { x: this.options.mirrored === false ? sx : 1 - sx, y: tip.y / frame.height }
     const hover = this.judge?.hitTest(pos.x, pos.y) ?? null
 
-    // після зарахування палець має зійти з клавіші (або відлік почнеться після кінця повторення)
+    // after counting, the finger must leave the key (or the countdown starts after the repetition ends)
     const target = state !== 'Returning' && hover !== null && this.judge?.isCorrect(hover) ? hover : null
     if (target === null) this.dwell = null
     else if (this.dwell?.key !== target) this.dwell = { key: target, since: t }
@@ -379,7 +379,7 @@ export class ExerciseEngine {
     return { x: undefined, u, isolationOk: undefined }
   }
 
-  /** Початок натискання фіксує клавішу; натискання поза клавішами не вважається спробою */
+  /** The start of a press fixes the key; a press outside the keys is not considered an attempt */
   private afterPointerEvents(events: FsmEvent[], fb: EngineFeedback): FsmEvent[] {
     if (events.some((e) => e.type === 'repetitionEnd')) this.lockedKey = null
     if (!events.some((e) => e.type === 'moveStart')) return events
@@ -401,16 +401,16 @@ export class ExerciseEngine {
     this.peak = null
   }
 
-  /** Статистика кадрів для звіту */
+  /** Frame statistics for the report */
   frameStats(): FrameStatsSummary {
     return { ...this.stats }
   }
 
-  /** Додаткова умова переходу в «Утримання» і зворотний зв'язок для гри */
+  /** Extra condition for the transition to "Holding" and feedback for the game */
   private extraCondition(m: FrameMetrics, fb: EngineFeedback): boolean | undefined {
     const k = this._target
     if (this.definition.id === 'opposition' && k && k !== 1) {
-      // d_k заданого пальця — найменша серед d_2..d_5
+      // d_k of the target finger is the smallest among d_2..d_5
       let best: OpposedFinger = 2
       for (const j of OPPOSED_FINGERS) if (m.d[j] < m.d[best]) best = j
       if (best !== k) {
@@ -423,7 +423,7 @@ export class ExerciseEngine {
     if (this.definition.id === 'isolatedFinger' && k) {
       const att = this.fsm.attempt
       if (!att?.Phi) return true
-      // ΔΦ_j — розмах Φ_j від початку повторення до поточного кадру
+      // ΔΦ_j — range of Φ_j from the start of the repetition to the current frame
       const delta = {} as Record<Finger, number>
       for (const j of [1, 2, 3, 4, 5] as Finger[]) {
         const series = att.Phi[j]
@@ -441,7 +441,7 @@ export class ExerciseEngine {
     return undefined
   }
 
-  /** Точки кисті в екранних частках (дзеркально) */
+  /** Hand points in screen fractions (mirrored) */
   private screenPoints(P: Vec3[], W: number, H: number): { x: number; y: number }[] {
     const mirrored = this.options.mirrored !== false
     return P.map((p) => ({ x: mirrored ? 1 - p.x / W : p.x / W, y: p.y / H }))
@@ -471,7 +471,7 @@ export class ExerciseEngine {
     return null
   }
 
-  /** Помітне зниження частки успішних спроб і середньої амплітуди наприкінці серії */
+  /** Noticeable drop of the success share and the mean amplitude towards the end of the series */
   private checkFatigue(): boolean {
     const h = this.config.hints
     const n = h.fatigueWindow

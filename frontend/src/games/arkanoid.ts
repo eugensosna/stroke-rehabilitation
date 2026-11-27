@@ -1,14 +1,14 @@
 /**
- * «Арканоїд» для вправи на рух кисті ліворуч і праворуч. Ракетку веде центр долоні (u — положення
- * на полі), над ракеткою напівпрозоро показано кисть пацієнта. Відбитий м'яч — успішне повторення,
- * пропущений — невдале (результат повідомляє вправі компонент гри).
- * Рівень складності: вища швидкість м'яча і вужча ракетка.
+ * "Arkanoid" for the exercise of moving the hand left and right. The paddle follows the palm centre (u — position
+ * on the field); the patient's hand is shown semi-transparently above the paddle. A hit ball is a successful repetition,
+ * a missed one is a failed one (the game component reports the result to the exercise).
+ * Difficulty level: higher ball speed and a narrower paddle.
  */
 import { clamp, COLORS, label, msg, roundRect, Smoothed, type GameScene, type Msg, type SceneInput } from './common'
 import { t } from '@/i18n'
 import { drawHandOverlay } from './handOverlay'
 
-/** Віртуальне поле; на полотні масштабується зі збереженням пропорцій */
+/** Virtual field; scaled onto the canvas preserving the aspect ratio */
 export const FIELD_W = 800
 export const FIELD_H = 500
 
@@ -22,7 +22,7 @@ const PADDLE_Y = FIELD_H - 36
 const PADDLE_H = 16
 const BALL_R = 10
 const ROW_COLORS = ['#f472b6', '#fb7185', '#fb923c', '#facc15', '#4ade80']
-/** Пауза перед автоматичним запуском м'яча, с (кнопки пацієнтові не потрібні) */
+/** Pause before the ball is launched automatically, s (the patient does not need buttons) */
 const LAUNCH_DELAY = 1.2
 
 interface Brick {
@@ -33,15 +33,15 @@ interface Brick {
 }
 
 export interface ArkanoidCallbacks {
-  /** М'яч відбито ракеткою */
+  /** Ball hit by the paddle */
   onHit(): void
-  /** М'яч пропущено */
+  /** Ball missed */
   onMiss(): void
 }
 
-/** Ширина ракетки на рівні L (віртуальні пікселі) */
+/** Paddle width at level L (virtual pixels) */
 export const paddleWidth = (level: number) => clamp(170 - 9 * (level - 1), 90, 170)
-/** Швидкість м'яча на рівні L (віртуальні пікселі за секунду) */
+/** Ball speed at level L (virtual pixels per second) */
 export const ballSpeed = (level: number) => clamp(260 + 22 * (level - 1), 260, 480)
 
 export class ArkanoidScene implements GameScene {
@@ -67,7 +67,7 @@ export class ArkanoidScene implements GameScene {
     this.level = level
   }
 
-  /** Гра йде лише під час серії (не на екранах початку і результату) */
+  /** The game runs only during a series (not on the start and result screens) */
   setActive(active: boolean) {
     if (active && !this.active) this.stickBall()
     this.active = active
@@ -105,7 +105,7 @@ export class ArkanoidScene implements GameScene {
 
   update(dt: number, input: SceneInput) {
     const pw = paddleWidth(this.level)
-    // u — положення долоні в робочому діапазоні → центр ракетки
+    // u — palm position in the working range → paddle centre
     this.paddleX.step(pw / 2 + clamp(input.u, 0, 1) * (FIELD_W - pw), dt)
     if (this.flash) {
       this.flash.t -= dt
@@ -125,7 +125,7 @@ export class ArkanoidScene implements GameScene {
       return
     }
 
-    // кілька підкроків, щоб швидкий м'яч не проскакував цеглинки
+    // several substeps so that a fast ball does not skip bricks
     const steps = Math.max(1, Math.ceil((Math.hypot(b.vx, b.vy) * dt) / 8))
     const h = dt / steps
     for (let i = 0; i < steps; i++) {
@@ -133,7 +133,7 @@ export class ArkanoidScene implements GameScene {
     }
   }
 
-  /** true — м'яч пропущено (подальші підкроки не потрібні) */
+  /** true — the ball was missed (no further substeps needed) */
   private stepBall(dt: number, pw: number): boolean {
     const b = this.ball
     b.x += b.vx * dt
@@ -151,7 +151,7 @@ export class ArkanoidScene implements GameScene {
       b.vy = Math.abs(b.vy)
     }
 
-    // ракетка
+    // paddle
     const px = this.paddleX.value - pw / 2
     if (b.vy > 0 && b.y + BALL_R >= PADDLE_Y && b.y - BALL_R <= PADDLE_Y + PADDLE_H && b.x >= px - BALL_R && b.x <= px + pw + BALL_R) {
       b.y = PADDLE_Y - BALL_R
@@ -165,7 +165,7 @@ export class ArkanoidScene implements GameScene {
       this.callbacks.onHit()
     }
 
-    // цеглинки
+    // bricks
     for (const br of this.bricks) {
       if (!br.alive) continue
       if (b.x + BALL_R > br.x && b.x - BALL_R < br.x + BRICK_W && b.y + BALL_R > br.y && b.y - BALL_R < br.y + BRICK_H) {
@@ -186,7 +186,7 @@ export class ArkanoidScene implements GameScene {
       return true
     }
 
-    // пропущено
+    // missed
     if (b.y - BALL_R > FIELD_H) {
       this.flash = { ok: false, t: 0.6 }
       this.message = msg('games.arkanoid.missed')
@@ -200,7 +200,7 @@ export class ArkanoidScene implements GameScene {
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, input: SceneInput) {
     ctx.fillStyle = '#0b1026'
     ctx.fillRect(0, 0, w, h)
-    // поле вписано в полотно
+    // the field is fitted into the canvas
     const k = Math.min(w / FIELD_W, h / FIELD_H)
     const ox = (w - FIELD_W * k) / 2
     const oy = (h - FIELD_H * k) / 2
@@ -224,14 +224,14 @@ export class ArkanoidScene implements GameScene {
 
     this.drawHand(ctx)
 
-    // ракетка
+    // paddle
     const pw = paddleWidth(this.level)
     const px = this.paddleX.value - pw / 2
     ctx.fillStyle = this.flash?.ok ? COLORS.success : '#38bdf8'
     roundRect(ctx, px, PADDLE_Y, pw, PADDLE_H, PADDLE_H / 2)
     ctx.fill()
 
-    // м'яч
+    // ball
     ctx.fillStyle = '#f8fafc'
     ctx.beginPath()
     ctx.arc(this.ball.x, this.ball.y, BALL_R, 0, Math.PI * 2)
@@ -255,7 +255,7 @@ export class ArkanoidScene implements GameScene {
     ctx.restore()
   }
 
-  /** Кисть пацієнта над ракеткою (центр долоні — над центром ракетки) */
+  /** The patient's hand above the paddle (palm centre above the paddle centre) */
   private drawHand(ctx: CanvasRenderingContext2D) {
     drawHandOverlay(ctx, this.hand, this.paddleX.value, PADDLE_Y - 110)
   }

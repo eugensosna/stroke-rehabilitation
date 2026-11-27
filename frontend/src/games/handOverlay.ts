@@ -1,10 +1,10 @@
 /**
- * Напівпрозорий скелет кисті пацієнта на ігровому полі (керування положенням долоні).
- * Точки — екранні частки 0..1 (дзеркально) з рушія вправи; форма кисті зберігається,
- * центр долоні ставиться в задану точку, розмір сталий.
+ * Semi-transparent skeleton of the patient's hand on the game field (palm position control).
+ * Points are screen fractions 0..1 (mirrored) from the exercise engine; the hand shape is preserved,
+ * the palm centre is placed at the given point, the size is constant.
  */
 
-/** З'єднання ключових точок кисті */
+/** Connections between hand landmarks */
 const HAND_LINKS: [number, number][] = [
   [0, 1], [1, 2], [2, 3], [3, 4],
   [0, 5], [5, 6], [6, 7], [7, 8],
@@ -15,8 +15,8 @@ const HAND_LINKS: [number, number][] = [
 ]
 
 /**
- * @param ax, ay центр долоні на полі
- * @param span довжина «зап'ясток — п'ястковий суглоб середнього пальця» на полі, пікс.
+ * @param ax, ay palm centre on the field
+ * @param span length "wrist — middle finger knuckle" on the field, px
  */
 export function drawHandOverlay(
   ctx: CanvasRenderingContext2D,

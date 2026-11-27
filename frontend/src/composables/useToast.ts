@@ -1,4 +1,4 @@
-// Прості toast-сповіщення без сторонніх бібліотек. Показує ToastHost (підключений в App.vue).
+// Simple toast notifications without third-party libraries. Shown by ToastHost (mounted in App.vue).
 import { readonly, ref } from 'vue'
 
 export type ToastKind = 'success' | 'error' | 'info'
@@ -18,7 +18,7 @@ function dismiss(id: number) {
 
 function show(kind: ToastKind, message: string, timeoutMs = kind === 'error' ? 6000 : 3500) {
   const id = nextId++
-  // не більше трьох одночасно
+  // at most three at a time
   toasts.value = [...toasts.value.slice(-2), { id, kind, message }]
   if (timeoutMs > 0) setTimeout(() => dismiss(id), timeoutMs)
   return id

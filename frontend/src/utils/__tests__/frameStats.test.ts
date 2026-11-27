@@ -17,9 +17,9 @@ describe('частота обробки і частка кадрів з кист
   it('lowFps — лише після того, як частота нижча за мінімум довше інтервалу усереднення, і один раз', () => {
     const s = new FrameStats(2000, 25)
     const fired: number[] = []
-    for (let i = 0; i <= 100; i++) if (s.push(i * 60, true)) fired.push(i * 60) // ≈16,7 кадр/с
+    for (let i = 0; i <= 100; i++) if (s.push(i * 60, true)) fired.push(i * 60) // ≈16.7 frames/s
     expect(fired).toHaveLength(1)
-    // вікно заповнюється за ~1,8 с, потім ще 2 с низької частоти
+    // the window fills in ~1.8 s, then another 2 s at a low rate
     expect(fired[0]).toBeGreaterThanOrEqual(3600)
   })
   it('достатня частота не викликає lowFps; reset() очищає вікно', () => {

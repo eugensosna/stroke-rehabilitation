@@ -126,7 +126,7 @@
           </div>
         </div>
       </nav>
-      <!-- юридичні посилання та керування згодою на cookies (GDPR) -->
+      <!-- legal links and cookie consent management (GDPR) -->
       <div
         v-if="isExpanded || isHovered || isMobileOpen"
         class="mt-auto mb-6 flex flex-col gap-1 border-t border-gray-200 pt-4 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400"
@@ -166,8 +166,8 @@ const route = useRoute();
 const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar();
 const { openPreferences } = useConsent();
 
-// Демонстраційні сторінки шаблону TailAdmin і старі ігри не показуються пацієнтові.
-// Ролей користувачів ще немає (задача 5), тому вони вмикаються лише змінною VITE_SHOW_TEMPLATE_MENU=true.
+// TailAdmin demo pages and old games are not shown to patients.
+// There are no user roles yet (task 5), so they are enabled only by the VITE_SHOW_TEMPLATE_MENU=true variable.
 const showTemplateMenu = import.meta.env.VITE_SHOW_TEMPLATE_MENU === "true";
 
 interface MenuItem {

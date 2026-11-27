@@ -16,8 +16,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Звіт серії ігрової вправи (табл. 2.2 роботи). Повний звіт — JSON у {@link #report}
- * (лише числові показники), ключові поля винесено в стовпці для вибірок кабінету фахівця.
+ * Report of a game exercise series (table 2.2 of the thesis). The full report is JSON in {@link #report}
+ * (numerical metrics only); key fields are extracted into columns for the specialist dashboard queries.
  */
 @Entity
 @Table(name = "exercise_series")

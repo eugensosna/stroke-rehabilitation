@@ -6,11 +6,11 @@ export interface ArkanoidInputHandlers {
   onPrimary: () => void
   /** P / Escape */
   onPause: () => void
-  /** Клік / дотик по канвасу */
+  /** Click / touch on the canvas */
   onLaunch: () => void
 }
 
-// Клавіатура (стрілки, Space, P) і миша/дотик над канвасом
+// Keyboard (arrows, Space, P) and mouse/touch over the canvas
 export function useArkanoidInput(canvasRef: Ref<HTMLCanvasElement | null>, handlers: ArkanoidInputHandlers) {
   const keys = { left: false, right: false }
   let mouseX = W / 2
@@ -19,7 +19,7 @@ export function useArkanoidInput(canvasRef: Ref<HTMLCanvasElement | null>, handl
   function onKeyDown(e: KeyboardEvent) {
     if (e.code === 'ArrowLeft') keys.left = true
     if (e.code === 'ArrowRight') keys.right = true
-    // клавіші перехоплюють керування у миші, поки її знову не зрушать
+    // keys take over control from the mouse until it is moved again
     if (keys.left || keys.right) mouseMoved = false
     if (e.code === 'Space') {
       e.preventDefault()
@@ -50,10 +50,10 @@ export function useArkanoidInput(canvasRef: Ref<HTMLCanvasElement | null>, handl
     handlers.onLaunch()
   }
 
-  /** -1 — вліво, 1 — вправо, 0 — нічого */
+  /** -1 — left, 1 — right, 0 — nothing */
   const keyDirection = () => (keys.right ? 1 : 0) - (keys.left ? 1 : 0)
 
-  /** Центр ракетки за мишею або null, якщо миша не керує */
+  /** Paddle centre following the mouse, or null if the mouse is not in control */
   const pointerX = () => (mouseMoved ? mouseX : null)
 
   onMounted(() => {

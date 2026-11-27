@@ -1,6 +1,6 @@
 <template>
   <div :class="['overflow-hidden rounded-lg', aspectRatioClass, className]">
-    <!-- youtube-nocookie і лише після згоди на сторонній вміст (категорія «маркетинг») -->
+    <!-- youtube-nocookie and only after consent to third-party content (the "marketing" category) -->
     <iframe
       v-if="allowed"
       :src="`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`"
@@ -48,7 +48,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const { hasConsent, openPreferences } = useConsent()
-/** Разова згода саме на це відео (клік користувача) */
+/** One-time consent for this particular video (user click) */
 const loadOnce = ref(false)
 const allowed = computed(() => loadOnce.value || hasConsent('marketing'))
 

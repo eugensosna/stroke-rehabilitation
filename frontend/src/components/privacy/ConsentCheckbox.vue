@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// Явна згода у формах (реєстрація, зворотний зв'язок): чекбокс ніколи не позначений за замовчуванням,
-// з посиланням на Політику конфіденційності.
+// Explicit consent in forms (registration, feedback): the checkbox is never ticked by default,
+// with a link to the Privacy Policy.
 import { useId } from 'vue'
 
 const model = defineModel<boolean>({ required: true })
 
 withDefaults(
   defineProps<{
-    /** Згода на обробку даних про здоров'я (результати вправ) — ст. 9(2)(a) GDPR */
+    /** Consent to processing health data (exercise results) — GDPR Art. 9(2)(a) */
     healthData?: boolean
     error?: string | null
   }>(),

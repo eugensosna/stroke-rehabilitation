@@ -1,6 +1,6 @@
-# Версія 1.1 — ігрові вправи (задачі 3–4): звіти серій, калібрування, налаштування вправ.
-# Звіт серії та діапазони калібрування зберігаються як JSON (лише числові показники,
-# без координат ключових точок і зображень); ключові поля винесено в стовпці для вибірок.
+# Version 1.1 — game exercises (tasks 3–4): series reports, calibration, exercise settings.
+# The series report and calibration ranges are stored as JSON (numerical metrics only,
+# no landmark coordinates or images); key fields are extracted into columns for queries.
 databaseChangeLog:
   - changeSet:
       id: 1.1-01-exercise-series

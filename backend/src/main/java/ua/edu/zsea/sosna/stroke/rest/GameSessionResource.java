@@ -20,7 +20,7 @@ import ua.edu.zsea.sosna.stroke.model.GameSessionResponse;
 import ua.edu.zsea.sosna.stroke.service.GameSessionService;
 
 /**
- * Ігрові сесії поточного користувача (визначається з JWT).
+ * Game sessions of the current user (determined from the JWT).
  */
 @RestController
 @RequestMapping(value = "/api/game-sessions", produces = MediaType.APPLICATION_JSON_VALUE)

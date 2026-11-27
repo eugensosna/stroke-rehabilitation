@@ -1,13 +1,13 @@
 /**
- * Процентиль з лінійною інтерполяцією за NIST/SEMATECH e-Handbook of Statistical Methods,
- * розд. 7.2.6.2 «Percentiles» (підрозділ «Калібрування показників під кисть пацієнта»).
+ * Percentile with linear interpolation per the NIST/SEMATECH e-Handbook of Statistical Methods,
+ * sec. 7.2.6.2 "Percentiles" (section "Calibrating the metrics to the patient's hand").
  *
- * Ранг p(N + 1) у впорядкованій вибірці; між сусідніми елементами — лінійна інтерполяція;
- * для рангу ≤ 1 — найменший елемент, для рангу ≥ N — найбільший.
+ * Rank p(N + 1) in the sorted sample; linear interpolation between adjacent elements;
+ * for rank ≤ 1 — the smallest element, for rank ≥ N — the largest.
  *
- * @param values вибірка (не обов'язково впорядкована)
- * @param p частка, 0..1 (наприклад, 0,05 для 5-го процентиля)
- * @returns null для порожньої вибірки
+ * @param values sample (not necessarily sorted)
+ * @param p fraction, 0..1 (e.g. 0.05 for the 5th percentile)
+ * @returns null for an empty sample
  */
 export function percentile(values: readonly number[], p: number): number | null {
   const n = values.length

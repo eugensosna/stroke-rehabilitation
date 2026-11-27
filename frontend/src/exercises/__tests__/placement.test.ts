@@ -8,8 +8,8 @@ const W = 640
 const H = 480
 
 /**
- * Пласка розкрита долоня у нормованих координатах: зап'ясток (cx, cy + 0.5·size),
- * п'ясткові суглоби на size вище, пальці ще вище.
+ * Flat open palm in normalised coordinates: wrist (cx, cy + 0.5·size),
+ * knuckles size higher, fingers even higher.
  */
 function hand(cx: number, cy: number, size: number, widthK = 1): Vec3[] {
   const P: Vec3[] = Array.from({ length: 21 }, () => ({ x: cx, y: cy, z: 0 }))
@@ -41,7 +41,7 @@ describe('розміщення кисті в кадрі', () => {
   it('дзеркальний екран: кисть ліворуч на екрані (великий x кадру) — посунути праворуч', () => {
     expect(assessPlacement(hand(0.9, 0.55, 0.22), W, H, params).issues[0]).toBe('moveRight')
     expect(assessPlacement(hand(0.1, 0.55, 0.22), W, H, params).issues[0]).toBe('moveLeft')
-    // без дзеркала напрямки протилежні
+    // without mirroring the directions are opposite
     expect(assessPlacement(hand(0.9, 0.55, 0.22), W, H, params, false).issues[0]).toBe('moveLeft')
   })
 
@@ -65,7 +65,7 @@ describe('журнал підказок', () => {
     const g = new PlacementGuide(params)
     expect(g.update(null, W, H, 0)?.issue).toBe('noHand')
     expect(g.update(null, W, H, 0.1)).toBeNull()
-    // коротка поява кисті не змінює підказку
+    // a brief appearance of the hand does not change the hint
     expect(g.update(hand(0.5, 0.55, 0.22), W, H, 0.2)).toBeNull()
     expect(g.update(hand(0.5, 0.55, 0.22), W, H, 0.5)).toBeNull()
     expect(g.update(hand(0.5, 0.55, 0.22), W, H, 0.75)?.issue).toBe('ok')

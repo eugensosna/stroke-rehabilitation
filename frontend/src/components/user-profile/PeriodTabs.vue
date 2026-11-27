@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Перемикач періоду графіків: 7 днів / 30 днів / Весь час
+// Chart period switch: 7 days / 30 days / All time
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { StatsPeriod } from '@/types/profile'

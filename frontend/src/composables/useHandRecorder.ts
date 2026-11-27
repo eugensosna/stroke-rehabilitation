@@ -1,12 +1,12 @@
 /**
- * Режим запису для експерименту (лише dev, вмикається параметром `?record=1`).
- * Зберігає всі HandFrame сеансу і вивантажує їх у JSON — без зображень.
+ * Recording mode for experiments (dev only, enabled by the `?record=1` parameter).
+ * Stores all HandFrames of the session and exports them as JSON — without images.
  */
 import { getCurrentInstance, onUnmounted, ref } from 'vue'
 import type { HandLandmarksSource } from '@/composables/useHandLandmarks'
 import type { HandFrame, HandRecording } from '@/types/landmarks'
 
-/** Режим запису ввімкнено: dev-збірка і параметр ?record=1 */
+/** Recording mode is on: dev build and the ?record=1 parameter */
 export function isRecordingEnabled(): boolean {
   if (!import.meta.env.DEV) return false
   return new URLSearchParams(window.location.search).get('record') === '1'
@@ -29,7 +29,7 @@ export function useHandRecorder(source: Pick<HandLandmarksSource, 'onFrame'>) {
     count.value = 0
   }
 
-  /** Вивантаження запису у файл JSON */
+  /** Export the recording to a JSON file */
   function download() {
     const recording: HandRecording = {
       version: 1,
