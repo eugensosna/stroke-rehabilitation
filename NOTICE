@@ -1,0 +1,47 @@
+Hand Rehabilitation (stroke-rehabilitation)
+Copyright 2026 Yevhen Sosna
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+-------------------------------------------------------------------------------
+Third-party components
+-------------------------------------------------------------------------------
+
+The frontend is based on the TailAdmin Vue free admin dashboard template
+(https://github.com/TailAdmin/vue-tailwind-admin-dashboard), licensed under the
+MIT License:
+
+    Copyright (c) TailAdmin
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+The initial backend skeleton was generated with Bootify.io.
+
+Hand landmark detection uses MediaPipe Tasks Vision (@mediapipe/tasks-vision) and
+the MediaPipe Hand Landmarker model, Copyright Google LLC, licensed under the
+Apache License, Version 2.0. The model is downloaded at runtime and is not part
+of this repository.
+
+Runtime dependencies are pulled in by npm and Gradle and keep their own licenses
+(mostly MIT, BSD, ISC and Apache-2.0). Notable exceptions:
+
+  * Liquibase 5.x (database migrations) is distributed under the Functional
+    Source License, Version 1.1, ALv2 Future License (FSL-1.1-ALv2). It permits
+    this use; it is not an OSI-approved open-source license.
+  * H2 Database (tests only) is dual-licensed under MPL 2.0 / EPL 1.0.
