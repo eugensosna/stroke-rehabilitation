@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
  * Спільна оболонка ігрової вправи: полотно гри (слот), мініатюра камери зі скелетом,
- * підказки, прогрес серії, бали, рівень, звук, пауза, резервний режим, екран результату.
+ * підказки, прогрес серії, бали, рівень, звук, пауза, екран результату.
  */
 import { computed, onMounted, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import BigButton from './BigButton.vue'
-import BigDialog from './BigDialog.vue'
 import CameraThumbnail from './CameraThumbnail.vue'
 import HandDevPanel from './HandDevPanel.vue'
 import { useExercise } from '@/composables/useExercise'
@@ -47,8 +46,6 @@ const audio = useExerciseAudio()
 
 type Screen = 'intro' | 'playing' | 'result'
 const screen = ref<Screen>('intro')
-const showLowFps = ref(false)
-const switching = ref(false)
 
 exercise.on('goalReached', () => audio.goal())
 exercise.on('success', () => {
@@ -58,9 +55,6 @@ exercise.on('seriesComplete', async () => {
   screen.value = 'result'
   const saved = await exercise.save()
   if (saved) store.addSeries(saved)
-})
-source.onLowFps(() => {
-  if (screen.value !== 'result') showLowFps.value = true
 })
 
 onMounted(() => {
@@ -92,14 +86,6 @@ function begin() {
 function again() {
   screen.value = 'playing'
   exercise.restart()
-}
-
-async function acceptRemote() {
-  switching.value = true
-  const ok = await source.setMode('remote')
-  switching.value = false
-  showLowFps.value = false
-  if (!ok && !source.error.value) source.error.value = 'Не вдалося увімкнути резервний режим.'
 }
 
 // підсвічується кінчик заданого пальця або пальця-вказівника
@@ -254,9 +240,6 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
 
     <aside class="flex flex-col gap-4">
       <CameraThumbnail ref="thumb" :frame="source.lastFrame.value" :highlight="highlight" label="Ваша кисть у вебкамері" />
-      <p v-if="source.mode.value === 'remote'" class="rounded-xl bg-blue-50 px-4 py-2 text-lg text-blue-950">
-        Резервний режим: кадри обробляються на сервері й не зберігаються.
-      </p>
       <BigButton variant="secondary" :aria-pressed="audio.enabled.value" @click="audio.enabled.value = !audio.enabled.value">
         {{ audio.enabled.value ? 'Звук увімкнено' : 'Звук вимкнено' }}
       </BigButton>
@@ -265,19 +248,6 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
       <HandDevPanel :source="source" />
     </aside>
 
-    <BigDialog v-if="showLowFps" title="Відео обробляється повільно" @close="showLowFps = false">
-      <p>
-        Ваш пристрій обробляє лише {{ fmt(source.fps.value) }} кадрів за секунду. Через це гра може реагувати із запізненням.
-      </p>
-      <p>
-        Можна перейти в резервний режим: кадри з камери будуть передаватися на сервер захищеним з'єднанням, там
-        розпізнаватимуться і одразу видалятимуться. Зображення не зберігаються.
-      </p>
-      <template #actions>
-        <BigButton :disabled="switching" @click="acceptRemote">Перейти в резервний режим</BigButton>
-        <BigButton variant="secondary" @click="showLowFps = false">Залишитися</BigButton>
-      </template>
-    </BigDialog>
   </div>
 </template>
 

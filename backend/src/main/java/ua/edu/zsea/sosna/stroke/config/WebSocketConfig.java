@@ -3,6 +3,7 @@ package ua.edu.zsea.sosna.stroke.config;
 import java.util.Arrays;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -17,8 +18,12 @@ import ua.edu.zsea.sosna.stroke.landmarks.LandmarksWebSocketHandler;
 /**
  * WebSocket резервного режиму розпізнавання кисті {@code /ws/landmarks}. Автентифікація — першим
  * повідомленням (браузер не може передати заголовок Authorization під час встановлення з'єднання).
+ * <p>
+ * Тимчасово вимкнено: розпізнавання виконується лише на клієнті. Увімкнути —
+ * {@code stroke.landmarks.remote-enabled=true}.
  */
 @Configuration
+@ConditionalOnProperty(name = "stroke.landmarks.remote-enabled", havingValue = "true")
 @EnableWebSocket
 public class WebSocketConfig implements WebSocketConfigurer {
 

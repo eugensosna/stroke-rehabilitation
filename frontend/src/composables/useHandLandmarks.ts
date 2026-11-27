@@ -1,14 +1,13 @@
 /**
  * Джерело ключових точок кисті (задача 1).
  *
- * Однаково віддає кадри з локального (MediaPipe Hand Landmarker, WASM) і серверного
- * (WebSocket, резервний режим) розпізнавання, тож подальша обробка не знає, звідки дані.
+ * Розпізнавання виконується лише локально в браузері (MediaPipe Hand Landmarker, WASM).
+ * Серверний (резервний) режим тимчасово вимкнено.
  * Моделі передається кадр без відображення; дзеркалиться лише зображення на екрані (CSS).
  */
 import { getCurrentInstance, onUnmounted, readonly, ref, shallowRef, type Ref } from 'vue'
 import { FilesetResolver, HandLandmarker, type HandLandmarkerResult } from '@mediapipe/tasks-vision'
 import { DEFAULT_TRACKING_CONFIG, type TrackingConfig } from '@/config/tracking'
-import { LandmarksSocket, type RemoteLandmarksResult } from '@/services/landmarks_socket'
 import type { HandFrame, Handedness, Landmark, TrackingMode } from '@/types/landmarks'
 import { FrameStats } from '@/utils/frameStats'
 import { demoLandmarks, isDemoMode } from '@/dev/demoHand'
@@ -65,11 +64,7 @@ function describeCameraError(err: unknown): string {
 }
 
 export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>>, options: HandLandmarksOptions = {}) {
-  const cfg: TrackingConfig = {
-    ...DEFAULT_TRACKING_CONFIG,
-    ...options.config,
-    remote: { ...DEFAULT_TRACKING_CONFIG.remote, ...options.config?.remote },
-  }
+  const cfg: TrackingConfig = { ...DEFAULT_TRACKING_CONFIG, ...options.config }
 
   const mode = ref<TrackingMode>('local')
   const fps = ref(0)
@@ -78,15 +73,11 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
   const error = ref<string | null>(null)
   const loading = ref(false)
   const running = ref(false)
-  /** Частота нижча за мінімальну — слід запропонувати резервний режим */
-  const lowFps = ref(false)
 
   const frameListeners = new Set<FrameListener>()
-  const lowFpsListeners = new Set<() => void>()
   const stats = new FrameStats(cfg.fpsWindowS * 1000, cfg.minFps)
 
   let landmarker: HandLandmarker | null = null
-  let socket: LandmarksSocket | null = null
   let ownStream: MediaStream | null = null
   let pumpId: number | null = null
   let isSending = false
@@ -99,21 +90,11 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     return () => frameListeners.delete(cb)
   }
 
-  /** Подія lowFps: fps < minFps довше за інтервал усереднення (лише в локальному режимі) */
-  function onLowFps(cb: () => void): () => void {
-    lowFpsListeners.add(cb)
-    return () => lowFpsListeners.delete(cb)
-  }
-
   function emit(frame: HandFrame) {
     lastFrame.value = frame
-    const fired = stats.push(frame.timestamp, frame.landmarks !== null)
+    stats.push(frame.timestamp, frame.landmarks !== null)
     fps.value = stats.fps
     detectionRate.value = stats.detectionRate
-    if (fired && mode.value === 'local') {
-      lowFps.value = true
-      lowFpsListeners.forEach((cb) => cb())
-    }
     frameListeners.forEach((cb) => cb(frame))
   }
 
@@ -126,19 +107,6 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
       height: video.videoHeight,
       timestamp: t,
       source: 'local',
-    }
-  }
-
-  function frameFromRemote(r: RemoteLandmarksResult): HandFrame {
-    const video = videoRef.value
-    const has = Array.isArray(r.landmarks) && r.landmarks.length === 21
-    return {
-      landmarks: has ? r.landmarks!.map(([x, y, z]) => ({ x, y, z })) : null,
-      handedness: has ? fixHandedness(r.handedness ?? undefined, cfg.invertHandedness) : null,
-      width: video?.videoWidth ?? 0,
-      height: video?.videoHeight ?? 0,
-      timestamp: r.timestamp,
-      source: 'remote',
     }
   }
 
@@ -175,10 +143,6 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     lastVideoTime = video.currentTime
     const t = performance.now()
 
-    if (mode.value === 'remote') {
-      socket?.sendFrame(video, t)
-      return
-    }
     if (!landmarker) return
     isSending = true
     try {
@@ -216,14 +180,12 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     loading.value = true
     try {
       if (!(await ensureCamera(video))) return false
-      if (mode.value === 'local') {
-        try {
-          landmarker = await loadLandmarker(cfg)
-        } catch (err) {
-          console.error(err)
-          error.value = 'Не вдалося завантажити модель розпізнавання кисті. Перевірте підключення до інтернету.'
-          return false
-        }
+      try {
+        landmarker = await loadLandmarker(cfg)
+      } catch (err) {
+        console.error(err)
+        error.value = 'Не вдалося завантажити модель розпізнавання кисті. Перевірте підключення до інтернету.'
+        return false
       }
       stats.reset()
       lastVideoTime = -1
@@ -242,8 +204,6 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     pumpId = null
     running.value = false
     isSending = false
-    socket?.close()
-    socket = null
     if (ownStream) {
       ownStream.getTracks().forEach((t) => t.stop())
       if (videoRef.value?.srcObject === ownStream) videoRef.value.srcObject = null
@@ -251,57 +211,13 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     }
   }
 
-  /**
-   * Перемикання режиму. Перехід у резервний режим — лише після згоди користувача
-   * (діалог в оболонці гри), не автоматично.
-   */
-  async function setMode(next: TrackingMode): Promise<boolean> {
-    if (next === mode.value) return true
-    error.value = null
-    if (next === 'remote') {
-      const s = new LandmarksSocket(cfg.remote)
-      s.onResult = (r) => {
-        if (mode.value === 'remote') emit(frameFromRemote(r))
-      }
-      s.onStatus = (status, message) => {
-        if (status === 'error' && message) error.value = message
-        if (status === 'closed' && mode.value === 'remote') {
-          error.value = "З'єднання з сервером розпізнавання розірвано. Повернено локальний режим."
-          void setMode('local')
-        }
-      }
-      try {
-        await s.connect(sessionStorage.getItem('token'))
-      } catch {
-        s.close()
-        return false
-      }
-      socket = s
-      mode.value = 'remote'
-    } else {
-      socket?.close()
-      socket = null
-      try {
-        landmarker = await loadLandmarker(cfg)
-      } catch {
-        error.value = 'Не вдалося завантажити модель розпізнавання кисті.'
-        return false
-      }
-      mode.value = 'local'
-    }
-    stats.reset()
-    lowFps.value = false
-    return true
-  }
 
   if (getCurrentInstance()) onUnmounted(stop)
 
   return {
     start,
     stop,
-    setMode,
     onFrame,
-    onLowFps,
     mode: readonly(mode),
     fps: readonly(fps),
     detectionRate: readonly(detectionRate),
@@ -309,7 +225,6 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     error,
     loading: readonly(loading),
     running: readonly(running),
-    lowFps,
     config: cfg,
   }
 }

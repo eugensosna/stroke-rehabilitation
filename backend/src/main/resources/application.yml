@@ -57,6 +57,8 @@ stroke:
       # OAuth 2.0 Web client ID з Google Cloud Console; порожній — вхід через Google вимкнено
       client-id: ${GOOGLE_CLIENT_ID:}
   landmarks:
+    # серверний (резервний) режим розпізнавання через WebSocket /ws/landmarks; тимчасово вимкнено
+    remote-enabled: ${STROKE_LANDMARKS_REMOTE_ENABLED:false}
     # mock — заглушка Python-сервісу розпізнавання (синтетична кисть); gRPC-клієнт ще не реалізовано
     detector: ${STROKE_LANDMARKS_DETECTOR:mock}
     # ліміт кадрів від одного клієнта, кадр/с

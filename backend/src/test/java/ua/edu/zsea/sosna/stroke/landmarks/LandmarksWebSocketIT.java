@@ -31,7 +31,8 @@ import ua.edu.zsea.sosna.stroke.StrokeApplication;
 /**
  * WebSocket резервного режиму з заглушкою сервісу розпізнавання.
  */
-@SpringBootTest(classes = StrokeApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(classes = StrokeApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+		properties = "stroke.landmarks.remote-enabled=true")
 @ActiveProfiles("test")
 class LandmarksWebSocketIT {
 

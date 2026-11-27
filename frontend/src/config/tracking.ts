@@ -24,23 +24,11 @@ export interface TrackingConfig {
   invertHandedness: boolean
   /** Інтервал усереднення частоти обробки і частки кадрів з кистю, с */
   fpsWindowS: number
-  /** Мінімальна частота обробки, кадр/с; нижче протягом інтервалу усереднення — подія lowFps */
+  /** Мінімальна частота обробки, кадр/с; для індикації в dev-панелі */
   minFps: number
   /** Роздільна здатність, яку запитуємо у вебкамери */
   cameraWidth: number
   cameraHeight: number
-  remote: {
-    /** Шлях WebSocket на сервері застосунку */
-    path: string
-    /** Коротка сторона кадру після зменшення, пікс. */
-    shortSide: number
-    /** Формат стиснення кадру */
-    mimeType: 'image/webp' | 'image/jpeg'
-    /** Якість стиснення 0..1 */
-    quality: number
-    /** Тайм-аут очікування відповіді на кадр, мс (після нього кадр вважається втраченим) */
-    responseTimeoutMs: number
-  }
 }
 
 export const DEFAULT_TRACKING_CONFIG: TrackingConfig = {
@@ -56,11 +44,4 @@ export const DEFAULT_TRACKING_CONFIG: TrackingConfig = {
   minFps: 12,
   cameraWidth: 1280,
   cameraHeight: 720,
-  remote: {
-    path: '/ws/landmarks',
-    shortSide: 256,
-    mimeType: 'image/webp',
-    quality: 0.7,
-    responseTimeoutMs: 2000,
-  },
 }
