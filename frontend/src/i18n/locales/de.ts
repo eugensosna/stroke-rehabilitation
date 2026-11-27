@@ -37,6 +37,7 @@ const de = {
     exercise: 'Übung',
     calibration: 'Kalibrierung',
     profile: 'Profil',
+    about: 'Über das Projekt',
   },
   header: {
     online: 'Online',
@@ -695,6 +696,88 @@ const de = {
         cancelled: 'Löschantrag zurückgezogen',
         localCleared: 'Lokale Daten gelöscht',
       },
+    },
+  },
+  landing: {
+    pageTitle: 'Willkommen',
+    getStarted: 'Jetzt starten',
+    openApp: 'Zur App',
+    hero: {
+      badge: 'Handrehabilitation nach einem Schlaganfall',
+      title: 'Trainieren Sie Ihre Hand spielerisch — eine Webcam genügt',
+      subtitle:
+        'Kurze, spielerische Übungen reagieren auf echte Fingerbewegungen. Die App passt sich Ihrem Bewegungsumfang an und misst jede Wiederholung, sodass Sie und Ihre Therapeutin oder Ihr Therapeut den Fortschritt sehen.',
+      note: 'kostenlos · keine Spezialhardware · Kamerabilder bleiben in Ihrem Browser',
+    },
+    about: {
+      title: 'Warum es dieses Projekt gibt',
+      problemTitle: 'Das Problem',
+      problemText:
+        'Nach einem Schlaganfall erholt sich die Handfunktion durch viele Wiederholungen derselben Bewegungen — täglich, oft über Monate. Zu Hause werden diese Übungen schnell eintönig, man weiß nicht, ob man sie richtig ausführt, und die Therapeutin oder der Therapeut sieht selten, wie das Training zwischen den Terminen läuft.',
+      solutionTitle: 'Unsere Lösung',
+      solutionText:
+        'Handrehabilitation macht aus therapeutischen Bewegungen einfache Spiele. Die Webcam erkennt 21 Punkte der Hand direkt im Browser; die App prüft jede Bewegung, gibt verständliche Hinweise und erfasst objektive Kennwerte — ohne Sensoren, Handschuhe oder Videoaufzeichnungen.',
+    },
+    features: {
+      title: 'Was Sie erwartet',
+      webcam: {
+        title: 'Nur eine Webcam',
+        text: 'Läuft auf einem normalen Laptop oder PC im Browser. Keine Handschuhe, Sensoren oder Controller nötig.',
+      },
+      privacy: {
+        title: 'Datenschutz von Anfang an',
+        text: 'Die Hand wird lokal in Ihrem Browser erkannt. Kamerabilder werden nirgendwohin gesendet — gespeichert werden nur Zahlen zu den Bewegungen.',
+      },
+      adaptive: {
+        title: 'Passt sich Ihnen an',
+        text: 'Eine kurze Kalibrierung misst Ihren eigenen Bewegungsumfang, und der Schwierigkeitsgrad richtet sich nach Ihren Ergebnissen: erreichbar, aber nicht zu leicht.',
+      },
+      progress: {
+        title: 'Sichtbarer Fortschritt',
+        text: 'Jede Serie wird gemessen: Erfolgsquote, Amplitude, Tempo, Isolation der Fingerbewegungen. Diagramme zeigen Trainingszeit und Tagesserien.',
+      },
+    },
+    games: {
+      title: 'Übungen als Spiele',
+      subtitle: 'Jedes Spiel trainiert eine bestimmte Bewegung der Hand und der Finger.',
+    },
+    steps: {
+      title: 'So funktioniert es',
+      s1: {
+        title: 'Registrieren oder als Gast testen',
+        text: 'Erstellen Sie ein kostenloses Konto, um Ihre Ergebnisse zu speichern — oder probieren Sie alle Übungen sofort ohne Registrierung aus.',
+      },
+      s2: {
+        title: 'In wenigen Minuten kalibrieren',
+        text: 'Folgen Sie den Bildern und zeigen Sie, wie weit Sie Ihre Finger heute bewegen können. Die Übungen passen sich daran an.',
+      },
+      s3: {
+        title: 'Spielen und Fortschritt verfolgen',
+        text: 'Trainieren Sie jeden Tag ein wenig. Die App zählt Wiederholungen, gibt Hinweise und zeigt, wie sich Ihre Hand verbessert.',
+      },
+    },
+    audience: {
+      title: 'Für wen',
+      patients: {
+        title: 'Patientinnen und Patienten',
+        text: 'Menschen, die nach einem Schlaganfall die Beweglichkeit von Hand und Fingern zurückgewinnen und regelmäßig zu Hause trainieren möchten.',
+      },
+      therapists: {
+        title: 'Rehabilitationsfachkräfte',
+        text: 'Objektive Kennwerte jeder Serie helfen, das Training zwischen den Terminen zu verfolgen und den Plan anzupassen.',
+      },
+      families: {
+        title: 'Angehörige und Pflegende',
+        text: 'Eine einfache, motivierende Möglichkeit, das tägliche Üben zu unterstützen — die Spiele erklären sich selbst.',
+      },
+    },
+    cta: {
+      title: 'Bereit für das Training?',
+      text: 'Erstellen Sie ein kostenloses Konto, um Ihre Ergebnisse zu speichern und mit Ihrer Rehabilitationsfachkraft zu teilen.',
+    },
+    footer: {
+      disclaimer: 'Eine Trainingshilfe, kein Medizinprodukt. Stimmen Sie die Übungen mit Ihrer Rehabilitationsfachkraft ab.',
+      license: 'Open Source · Apache License 2.0',
     },
   },
   cookiePolicy: {

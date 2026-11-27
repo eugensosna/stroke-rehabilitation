@@ -1,6 +1,7 @@
 import { watch } from 'vue'
 import { createRouter, createWebHistory, type RouteMeta } from 'vue-router'
 import { i18n, t } from '@/i18n'
+import { hasToken } from '@/services/mock_adapter'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -9,8 +10,19 @@ const router = createRouter({
   },
   routes: [
     {
+      // landing page for visitors; signed-in users go straight to their exercises
       path: '/',
-      redirect: '/exercises',
+      name: 'Landing',
+      component: () => import('../views/Landing/LandingPage.vue'),
+      meta: { titleKey: 'landing.pageTitle' },
+      beforeEnter: () => (hasToken() ? { path: '/exercises', replace: true } : true),
+    },
+    {
+      // the same page, always available (also for signed-in users)
+      path: '/about',
+      name: 'About',
+      component: () => import('../views/Landing/LandingPage.vue'),
+      meta: { titleKey: 'landing.pageTitle' },
     },
     {
       path: '/exercises',

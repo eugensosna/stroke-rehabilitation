@@ -154,6 +154,7 @@ import {
   ChevronDownIcon,
   HorizontalDots,
   PlugInIcon,
+  InfoCircleIcon,
 } from "../../icons";
 import SidebarWidget from "./SidebarWidget.vue";
 import BoxCubeIcon from "@/icons/BoxCubeIcon.vue";
@@ -195,6 +196,13 @@ const patientMenu: { title: string; items: MenuItem[] } = {
         return t("nav.calibration");
       },
       path: "/calibration",
+    },
+    {
+      icon: InfoCircleIcon,
+      get name() {
+        return t("nav.about");
+      },
+      path: "/about",
     },
   ],
 };

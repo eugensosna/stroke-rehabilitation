@@ -35,6 +35,7 @@ const en: Messages = {
     exercise: 'Exercise',
     calibration: 'Calibration',
     profile: 'Profile',
+    about: 'About the project',
   },
   header: {
     online: 'Online',
@@ -677,6 +678,88 @@ const en: Messages = {
         cancelled: 'Deletion request cancelled',
         localCleared: 'Local data deleted',
       },
+    },
+  },
+  landing: {
+    pageTitle: 'Welcome',
+    getStarted: 'Get started',
+    openApp: 'Open the app',
+    hero: {
+      badge: 'Hand rehabilitation after a stroke',
+      title: 'Train your hand with games — all you need is a webcam',
+      subtitle:
+        'Short, playful exercises react to real finger movements. The app adapts to your range of motion and measures every repetition, so you and your therapist can see the progress.',
+      note: 'free · no special hardware · camera images stay in your browser',
+    },
+    about: {
+      title: 'Why this project exists',
+      problemTitle: 'The problem',
+      problemText:
+        'After a stroke, hand function recovers through many repetitions of the same movements — every day, often for months. At home these exercises quickly become monotonous, it is hard to tell whether they are done correctly, and the therapist rarely sees how training goes between appointments.',
+      solutionTitle: 'Our solution',
+      solutionText:
+        'Hand Rehabilitation turns therapeutic movements into simple games. The webcam recognises 21 points of the hand directly in the browser; the app checks each movement, gives hints in plain language and records objective metrics — without sensors, gloves or video recordings.',
+    },
+    features: {
+      title: 'What you get',
+      webcam: {
+        title: 'Just a webcam',
+        text: 'Works on an ordinary laptop or PC in the browser. No gloves, sensors or controllers to buy or set up.',
+      },
+      privacy: {
+        title: 'Privacy by design',
+        text: 'The hand is recognised locally in your browser. Camera images are never sent anywhere — only numbers about the movements are saved.',
+      },
+      adaptive: {
+        title: 'Adapts to you',
+        text: 'A short calibration measures your own range of motion, and the difficulty changes with your results: achievable, but not too easy.',
+      },
+      progress: {
+        title: 'Visible progress',
+        text: 'Every series is measured: success rate, amplitude, pace, isolation of finger movements. Charts show training time and day streaks.',
+      },
+    },
+    games: {
+      title: 'Exercises as games',
+      subtitle: 'Each game trains a specific movement of the hand and fingers.',
+    },
+    steps: {
+      title: 'How it works',
+      s1: {
+        title: 'Sign up or try as a guest',
+        text: 'Create a free account to keep your results — or try every exercise right away without registering.',
+      },
+      s2: {
+        title: 'Calibrate in a few minutes',
+        text: 'Follow the pictures and show how far you can move your fingers today. The exercises adjust to it.',
+      },
+      s3: {
+        title: 'Play and track progress',
+        text: 'Train a little every day. The app counts repetitions, gives hints and shows how your hand improves.',
+      },
+    },
+    audience: {
+      title: 'Who it is for',
+      patients: {
+        title: 'Patients',
+        text: 'People recovering hand and finger mobility after a stroke who want to train regularly at home.',
+      },
+      therapists: {
+        title: 'Rehabilitation specialists',
+        text: 'Objective metrics of every series help to follow training between appointments and adjust the plan.',
+      },
+      families: {
+        title: 'Relatives and carers',
+        text: 'A simple, motivating way to support daily practice — the games explain themselves.',
+      },
+    },
+    cta: {
+      title: 'Ready to start training?',
+      text: 'Create a free account to save your results and share them with your rehabilitation specialist.',
+    },
+    footer: {
+      disclaimer: 'A training aid, not a medical device. Agree on the exercises with your rehabilitation specialist.',
+      license: 'Open source · Apache License 2.0',
     },
   },
   cookiePolicy: {
