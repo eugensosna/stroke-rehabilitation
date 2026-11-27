@@ -77,7 +77,7 @@ class ExerciseFlowIT {
 
 	private String register(final String email) {
 		final Result r = post("/auth/register",
-				"{\"fullname\":\"Test Patient\",\"email\":\"" + email + "\",\"password\":\"secret123\"}", null);
+				"{\"fullname\":\"Test Patient\",\"email\":\"" + email + "\",\"password\":\"secret123\",\"acceptPrivacy\":true}", null);
 		assertThat(r.status()).isEqualTo(200);
 		return (String) json.parseMap(r.body()).get("accessToken");
 	}

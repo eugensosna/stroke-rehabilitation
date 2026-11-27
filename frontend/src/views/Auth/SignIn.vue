@@ -26,10 +26,8 @@
               </div>
               <div>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
-                  <!-- Google Identity Services малює тут свою кнопку -->
-                  <div ref="googleButton" class="flex items-center justify-center min-h-11" data-testid="google-signin">
-                    <span v-if="!googleAvailable" class="text-sm text-gray-400">Google sign-in unavailable</span>
-                  </div>
+                  <!-- скрипт Google завантажується лише після натискання (мінімізація даних) -->
+                  <GoogleSignInButton :disabled="isSubmitting" @credential="handleGoogleCredential" />
                   <div hidden>
  
                   <button
@@ -163,13 +161,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import CommonGridShape from '@/components/common/CommonGridShape.vue'
 import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
 import { AuthStore } from '@/store/auth_store'
-import { renderGoogleButton } from '@/services/google_identity'
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -184,9 +182,6 @@ const togglePasswordVisibility = () => {
   showPassword.value = !showPassword.value
 }
 
-const googleButton = ref<HTMLElement | null>(null)
-const googleAvailable = ref(true)
-
 const goAfterLogin = async () => {
   // повертаємо користувача туди, звідки його перенаправили на вхід
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
@@ -200,22 +195,18 @@ const handleGoogleCredential = async (credential: string) => {
     await AuthStore().loginWithGoogle(credential)
     await goAfterLogin()
   } catch (error) {
-    errorMessage.value = 'Google sign in failed. Please try again later.'
+    if (axios.isAxiosError(error) && error.response?.status === 428) {
+      // акаунта ще немає: створюємо його лише після явної згоди на сторінці реєстрації
+      errorMessage.value =
+        'Акаунт для цієї адреси Google ще не створено. Зареєструйтеся на сторінці Sign Up і погодьтеся з Політикою конфіденційності.'
+    } else {
+      errorMessage.value = 'Google sign in failed. Please try again later.'
+    }
     console.error('Google sign in failed', error)
   } finally {
     isSubmitting.value = false
   }
 }
-
-onMounted(async () => {
-  if (!googleButton.value) return
-  try {
-    googleAvailable.value = await renderGoogleButton(googleButton.value, handleGoogleCredential)
-  } catch (error) {
-    googleAvailable.value = false
-    console.error(error)
-  }
-})
 
 const handleSubmit = async () => {
   errorMessage.value = null

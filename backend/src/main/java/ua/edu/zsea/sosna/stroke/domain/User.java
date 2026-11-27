@@ -92,6 +92,25 @@ public class User {
     @Builder.Default
     private AuthProvider authProvider = AuthProvider.LOCAL;
 
+    /** Коли і з якою версією Політики конфіденційності погодився користувач */
+    @Column
+    private OffsetDateTime privacyAcceptedAt;
+
+    @Column(length = 16)
+    private String privacyPolicyVersion;
+
+    /** Останній вхід — основа для строку зберігання неактивних профілів */
+    @Column
+    private OffsetDateTime lastLoginAt;
+
+    /** Запит на видалення акаунта; після пільгового строку акаунт видаляється */
+    @Column
+    private OffsetDateTime deletionRequestedAt;
+
+    /** Профіль знеособлено: персональні дані видалено, лишилась числова статистика */
+    @Column
+    private OffsetDateTime anonymizedAt;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private OffsetDateTime dateCreated;

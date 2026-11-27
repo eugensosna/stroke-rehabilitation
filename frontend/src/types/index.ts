@@ -8,6 +8,8 @@ export interface RegisterRequest {
   fullname: string
   email: string
   password: string
+  /** Явна згода з Політикою конфіденційності (обов'язкова) */
+  acceptPrivacy: boolean
 }
 export interface AuthResponse {
   tokenType: string,

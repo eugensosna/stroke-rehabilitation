@@ -40,8 +40,8 @@ export const AuthStore = defineStore("auth", () => {
     await saveAuthToken(response)
   }
 
-  async function loginWithGoogle(credential: string): Promise<void> {
-    const response = await AuthService.loginWithGoogle(credential)
+  async function loginWithGoogle(credential: string, acceptPrivacy = false): Promise<void> {
+    const response = await AuthService.loginWithGoogle(credential, acceptPrivacy)
     sessionStorage.removeItem('userInfo')
     await saveAuthToken(response)
   }

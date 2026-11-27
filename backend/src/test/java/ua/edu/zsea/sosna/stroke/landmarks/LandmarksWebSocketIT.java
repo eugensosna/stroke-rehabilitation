@@ -66,7 +66,7 @@ class LandmarksWebSocketIT {
 		final String body = RestClient.create("http://localhost:" + port + "/api").post().uri("/auth/register")
 				.contentType(MediaType.APPLICATION_JSON)
 				.body("{\"fullname\":\"Ws Patient\",\"email\":\"ws-" + System.nanoTime()
-						+ "@example.com\",\"password\":\"secret123\"}")
+						+ "@example.com\",\"password\":\"secret123\",\"acceptPrivacy\":true}")
 				.retrieve().body(String.class);
 		return (String) json.parseMap(body).get("accessToken");
 	}

@@ -1,6 +1,7 @@
 import { AuthStore } from '@/store/auth_store'
 import axios from 'axios'
 import { installMockAdapter } from './mock_adapter'
+import { redact } from '@/utils/redact'
 let baseURL = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '' + '/api'
 if (!baseURL.endsWith('/api')) {
   baseURL += '/api'
@@ -31,7 +32,7 @@ api.interceptors.request.use(
         'Axios Outgoing Request:',
         request.method?.toUpperCase(),
         request.url,
-        request.data,
+        redact(request.data),
       )
     }
     return request
@@ -59,7 +60,7 @@ function redirectToSignIn() {
 api.interceptors.response.use(
   (response) => {
     if (import.meta.env.DEV) {
-      console.log('Axios Incoming Response:', response.status, response.data)
+      console.log('Axios Incoming Response:', response.status, redact(response.data))
     }
     // Unwrap ApiResponse<T> envelope from Spring Boot backend
     if (
@@ -78,7 +79,7 @@ api.interceptors.response.use(
       console.error(
         'Axios Error Object:',
         error.response?.status,
-        error.response?.data || error.message,
+        redact(error.response?.data) || error.message,
       )
     }
     const original = error.config
@@ -111,7 +112,7 @@ api.interceptors.response.use(
 axios.interceptors.response.use(
   (response) => {
     if (import.meta.env.DEV) {
-      console.log('Axios Incoming Response:', response.status, response.data)
+      console.log('Axios Incoming Response:', response.status, redact(response.data))
     }
     return response
   },
@@ -120,7 +121,7 @@ axios.interceptors.response.use(
       console.error(
         'Axios Error Object:',
         error.response?.status,
-        error.response?.data || error.message,
+        redact(error.response?.data) || error.message,
       )
     }
     return Promise.reject(error)

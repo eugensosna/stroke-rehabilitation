@@ -52,8 +52,8 @@ public class InitData {
 		String result = password;
 		if (password == null || password.isBlank()) {
 			result = UUID.randomUUID().toString();
-			builder.append(" password is empty, set new password: ");
-			builder.append(password);
+			// згенерований пароль не логується; його треба скинути через адміністратора
+			builder.append(" password is empty, random password generated");
 			log.warn(builder.toString());
 		}
 		return result;

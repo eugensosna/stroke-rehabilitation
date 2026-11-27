@@ -71,7 +71,7 @@ class AuthAndGameSessionFlowIT {
 	@Test
 	void registeredUserCanSaveAndReadMovementStatistics() {
 		final String register = """
-				{"fullname":"Test Patient","email":"patient-flow@example.com","password":"secret123"}""";
+				{"fullname":"Test Patient","email":"patient-flow@example.com","password":"secret123","acceptPrivacy":true}""";
 
 		final Result registered = post("/auth/register", register, null);
 		assertThat(registered.status()).isEqualTo(200);
@@ -108,10 +108,10 @@ class AuthAndGameSessionFlowIT {
 	@Test
 	void otherUserDoesNotSeeForeignSessions() {
 		final String a = (String) json.parseMap(post("/auth/register",
-				"{\"fullname\":\"A A\",\"email\":\"a-iso@example.com\",\"password\":\"secret123\"}", null).body())
+				"{\"fullname\":\"A A\",\"email\":\"a-iso@example.com\",\"password\":\"secret123\",\"acceptPrivacy\":true}", null).body())
 				.get("accessToken");
 		final String b = (String) json.parseMap(post("/auth/register",
-				"{\"fullname\":\"B B\",\"email\":\"b-iso@example.com\",\"password\":\"secret123\"}", null).body())
+				"{\"fullname\":\"B B\",\"email\":\"b-iso@example.com\",\"password\":\"secret123\",\"acceptPrivacy\":true}", null).body())
 				.get("accessToken");
 
 		assertThat(post("/game-sessions", SESSION_JSON, a).status()).isEqualTo(201);

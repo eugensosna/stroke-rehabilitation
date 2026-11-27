@@ -17,6 +17,7 @@ import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 import ua.edu.zsea.sosna.stroke.model.UserDTO;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
+import ua.edu.zsea.sosna.stroke.service.privacy.AccountErasureService;
 import ua.edu.zsea.sosna.stroke.util.CustomCollectors;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
@@ -29,6 +30,7 @@ public class UserServiceImpl implements UserEntityService {
 
 	private final ApplicationEventPublisher publisher;
 	private final PasswordEncoder passwordEncoder;
+	private final AccountErasureService erasureService;
 
 	@Override
 	public List<UserDTO> findAll() {
@@ -60,9 +62,9 @@ public class UserServiceImpl implements UserEntityService {
 
 	@Override
 	public void delete(final Long id) {
-		final User user = userRepository.findById(id).orElseThrow(NotFoundException::new);
-//        publisher.publishEvent(new BeforeDeleteUser(id));
-		userRepository.delete(user);
+		userRepository.findById(id).orElseThrow(NotFoundException::new);
+		// каскадне видалення всіх пов'язаних даних (GDPR, право на видалення)
+		erasureService.delete(id);
 	}
 
 	private UserDTO mapToDTO(final User user, final UserDTO userDTO) {
@@ -122,13 +124,13 @@ public class UserServiceImpl implements UserEntityService {
 @Override
 public User findByEmail(String email) {
 	// TODO Auto-generated method stub
-	return userRepository.findByEmail(email).orElseThrow(()-> new NotFoundException(String.format("user entity by email '%s' not found in db", email)));
+	return userRepository.findByEmail(email).orElseThrow(()-> new NotFoundException("user not found"));
 }
 
 @Override
 public User findByName(String name) {
 	// TODO Auto-generated method stub
-	return userRepository.findByName(name).orElseThrow(()-> new NotFoundException(String.format("user entity by name '%s' not found in db", name)));
+	return userRepository.findByName(name).orElseThrow(()-> new NotFoundException("user not found"));
 }
 
 }

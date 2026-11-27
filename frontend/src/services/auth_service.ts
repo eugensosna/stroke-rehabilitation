@@ -4,12 +4,12 @@ import { api } from './api'
 export const AuthService = {
   async login(credentials: LoginCredentials): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/auth/login', credentials)
-    console.log('AuthService.login response:', response.status, response.data)
     return response.data
   },
 
-  async loginWithGoogle(credential: string): Promise<AuthResponse> {
-    const response = await api.post<AuthResponse>('/auth/google', { credential })
+  /** acceptPrivacy обов'язковий лише для першого входу (створення акаунта); інакше бекенд поверне 428 */
+  async loginWithGoogle(credential: string, acceptPrivacy = false): Promise<AuthResponse> {
+    const response = await api.post<AuthResponse>('/auth/google', { credential, acceptPrivacy })
     return response.data
   },
 
@@ -20,7 +20,6 @@ export const AuthService = {
 
   async refreshToken(refreshToken: string): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/auth/refreshToken', { refreshToken })
-    console.log('AuthService.refreshToken response:', response.status, response.data)
     return response.data
   },
 }

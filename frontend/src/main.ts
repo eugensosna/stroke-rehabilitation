@@ -11,6 +11,7 @@ import App from './App.vue'
 import router from './router'
 import VueApexCharts from 'vue3-apexcharts'
 import { createPinia } from 'pinia'
+import { applyConsent } from './services/consent'
 const app = createApp(App)
 
 const pinia = createPinia();
@@ -21,3 +22,6 @@ app.use(pinia);
 app.use(VueApexCharts)
 
 app.mount('#app')
+
+// необов'язкові трекери вмикаються лише за збереженою згодою користувача
+applyConsent()

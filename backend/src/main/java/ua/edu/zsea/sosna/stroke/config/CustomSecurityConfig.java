@@ -59,6 +59,9 @@ public class CustomSecurityConfig {
 					authz.requestMatchers("/ws/**").permitAll();
 
 					// Authenticated API endpoints
+					// керування чужими акаунтами — лише адміністратор (@PreAuthorize не діє без @EnableMethodSecurity)
+					authz.requestMatchers("/api/users/profile").authenticated();
+					authz.requestMatchers("/api/users/**", "/api/users").hasAuthority("ADMIN");
 					authz.requestMatchers("/api/**").authenticated();
 					authz.requestMatchers("/actuator/health/ping").permitAll();
 					authz.requestMatchers("/actuator/**").authenticated();

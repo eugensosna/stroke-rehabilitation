@@ -126,6 +126,18 @@
           </div>
         </div>
       </nav>
+      <!-- юридичні посилання та керування згодою на cookies (GDPR) -->
+      <div
+        v-if="isExpanded || isHovered || isMobileOpen"
+        class="mt-auto mb-6 flex flex-col gap-1 border-t border-gray-200 pt-4 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400"
+        data-testid="sidebar-legal"
+      >
+        <router-link to="/privacy-policy" class="hover:text-gray-700 dark:hover:text-gray-300">Політика конфіденційності</router-link>
+        <router-link to="/cookie-policy" class="hover:text-gray-700 dark:hover:text-gray-300">Політика cookies</router-link>
+        <button type="button" class="text-left hover:text-gray-700 dark:hover:text-gray-300" @click="openPreferences">
+          Налаштування cookies
+        </button>
+      </div>
       <SidebarWidget v-if="showTemplateMenu && (isExpanded || isHovered || isMobileOpen)" />
     </div>
   </aside>
@@ -146,10 +158,12 @@ import {
 import SidebarWidget from "./SidebarWidget.vue";
 import BoxCubeIcon from "@/icons/BoxCubeIcon.vue";
 import { useSidebar } from "@/composables/useSidebar";
+import { useConsent } from "@/services/consent";
 
 const route = useRoute();
 
 const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar();
+const { openPreferences } = useConsent();
 
 // Демонстраційні сторінки шаблону TailAdmin і старі ігри не показуються пацієнтові.
 // Ролей користувачів ще немає (задача 5), тому вони вмикаються лише змінною VITE_SHOW_TEMPLATE_MENU=true.

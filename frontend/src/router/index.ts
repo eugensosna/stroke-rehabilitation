@@ -150,6 +150,18 @@ const router = createRouter({
     },
 
     {
+      path: '/privacy-policy',
+      name: 'PrivacyPolicy',
+      component: () => import('../views/Legal/PrivacyPolicy.vue'),
+      meta: { title: 'Політика конфіденційності' },
+    },
+    {
+      path: '/cookie-policy',
+      name: 'CookiePolicy',
+      component: () => import('../views/Legal/CookiePolicy.vue'),
+      meta: { title: 'Політика cookies' },
+    },
+    {
       path: '/signin',
       name: 'SignIn',
       component: () => import('../views/Auth/SignIn.vue'),

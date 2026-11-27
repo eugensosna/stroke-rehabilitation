@@ -1,0 +1,38 @@
+# Версія 1.3 — вимоги GDPR: облік згоди з Політикою конфіденційності, активності (для строків
+# зберігання), запиту на видалення акаунта й анонімізації; токени більше не зберігаються відкрито.
+databaseChangeLog:
+  - changeSet:
+      id: 1.3-01-users-privacy
+      author: yevhen.sosna
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              # момент і версія Політики конфіденційності, з якою погодився користувач (ст. 7(1) GDPR)
+              - column:
+                  name: privacy_accepted_at
+                  type: timestamp with time zone
+              - column:
+                  name: privacy_policy_version
+                  type: varchar(16)
+              # останній вхід — основа для строку зберігання неактивних профілів
+              - column:
+                  name: last_login_at
+                  type: timestamp with time zone
+              # запит на видалення: акаунт видаляється після пільгового строку
+              - column:
+                  name: deletion_requested_at
+                  type: timestamp with time zone
+              # профіль знеособлено (персональні дані видалено, лишилась числова статистика)
+              - column:
+                  name: anonymized_at
+                  type: timestamp with time zone
+  - changeSet:
+      id: 1.3-02-access-tokens-hash-only
+      author: yevhen.sosna
+      comment: >-
+        Відтепер у БД зберігається лише SHA-256 refresh-токена, access-токен не зберігається.
+        Наявні записи містять токени відкрито, тож їх видаляємо (користувачі увійдуть знову).
+      changes:
+        - delete:
+            tableName: access_tokens

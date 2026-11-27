@@ -54,15 +54,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 		try {
 			var decJWT = jwtService.validateToken(jwtToken, response);
 			if (decJWT == null) {
-				log.error("Invalid to validate token {} for request {}", jwtToken, request.getContextPath());
+				log.debug("invalid token for request {}", request.getRequestURI()); // сам токен не логується
 				filterChain.doFilter(request, response);
 				return;
 			}
 			username = decJWT.getSubject();
 
 			if (jwtService.isTokenExpired(decJWT)) {
-				log.debug("Invalid or expired token for user: {} expiredAt: {} and now is: {}", username,
-								decJWT.getExpiresAtAsInstant().toString(), Instant.now().toString());
+				log.debug("expired token, expiredAt: {} now: {}", decJWT.getExpiresAtAsInstant(), Instant.now());
 				filterChain.doFilter(request, response);
 				return;
 			}

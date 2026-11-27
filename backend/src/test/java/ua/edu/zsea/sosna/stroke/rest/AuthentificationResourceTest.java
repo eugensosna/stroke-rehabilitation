@@ -1,6 +1,5 @@
 package ua.edu.zsea.sosna.stroke.rest;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,7 +25,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import ua.edu.zsea.sosna.stroke.model.auth.AuthResponse;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequest;
-import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequestDto;
 import ua.edu.zsea.sosna.stroke.model.auth.UserLoginRequest;
 import ua.edu.zsea.sosna.stroke.service.auth.GoogleTokenVerifier;
 import ua.edu.zsea.sosna.stroke.service.auth.UserService;
@@ -63,7 +61,7 @@ class AuthentificationResourceTest {
 
 	@Test
 	void googleLogin_returnsAuthResponse() throws Exception {
-		when(userService.loginWithGoogle("id-token"))
+		when(userService.loginWithGoogle("id-token", false))
 				.thenReturn(AuthResponse.builder().accessToken("a").refreshToken("r").expiresIn(600L).build());
 		mockMvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"credential\":\"id-token\"}")).andExpect(status().isOk())
@@ -86,18 +84,6 @@ class AuthentificationResourceTest {
 		mockMvc.perform(get("/api/auth/test")).andExpect(status().isOk()).andExpect(content().string("ok"));
 	}
 
-	@Test
-	void testPost_echoesBody() throws Exception {
-		final UserApiRegisterRequestDto dto = new UserApiRegisterRequestDto();
-		dto.setEmail("u@example.com");
-		dto.setPassword("p");
-		dto.setFullName("User");
-
-		mockMvc.perform(post("/api/auth/test").contentType(MediaType.APPLICATION_JSON)
-				.content(objectMapper.writeValueAsString(dto))).andExpect(status().isOk())
-				.andExpect(jsonPath("$.email").value("u@example.com"))
-				.andExpect(jsonPath("$.password").value("p")).andExpect(jsonPath("$.fullName").value("User"));
-	}
 
 	@Test
 	void login_returnsAuthResponse() throws Exception {
@@ -113,14 +99,14 @@ class AuthentificationResourceTest {
 	}
 
 	@Test
-	void register_setsCookieAndReturnsAuthResponse() throws Exception {
+	void register_returnsAuthResponseWithoutCookie() throws Exception {
 		when(userService.register(any(UserApiRegisterRequest.class)))
 				.thenReturn(AuthResponse.of("access", "refresh", 123L));
 
 		mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(
-				objectMapper.writeValueAsString(new UserApiRegisterRequest("User User", "u@example.com", "password"))))
+				objectMapper.writeValueAsString(new UserApiRegisterRequest("User User", "u@example.com", "password", true))))
 				.andExpect(status().isOk())
-				.andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("user-token=access")))
+				.andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE))
 				.andExpect(jsonPath("$.accessToken").value("access"))
 				.andExpect(jsonPath("$.refreshToken").value("refresh"));
 
@@ -130,8 +116,27 @@ class AuthentificationResourceTest {
 	@Test
 	void register_rejectsInvalidEmail() throws Exception {
 		mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(
-				objectMapper.writeValueAsString(new UserApiRegisterRequest("User User", "not-an-email", "password"))))
+				objectMapper.writeValueAsString(new UserApiRegisterRequest("User User", "not-an-email", "password", true))))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void register_rejectsMissingPrivacyConsent() throws Exception {
+		mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(
+				objectMapper.writeValueAsString(new UserApiRegisterRequest("User User", "u@example.com", "password", false))))
+				.andExpect(status().isBadRequest());
+		mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"fullname\":\"User\",\"email\":\"u@example.com\",\"password\":\"password\"}"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void googleLogin_passesPrivacyConsent() throws Exception {
+		when(userService.loginWithGoogle("id-token", true))
+				.thenReturn(AuthResponse.builder().accessToken("a").refreshToken("r").expiresIn(600L).build());
+		mockMvc.perform(post("/api/auth/google").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"credential\":\"id-token\",\"acceptPrivacy\":true}")).andExpect(status().isOk());
+		verify(userService).loginWithGoogle("id-token", true);
 	}
 
 	@Test

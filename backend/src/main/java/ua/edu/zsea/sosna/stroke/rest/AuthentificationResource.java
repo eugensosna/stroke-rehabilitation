@@ -7,7 +7,6 @@ import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.boot.health.contributor.Status;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +22,6 @@ import ua.edu.zsea.sosna.stroke.model.auth.AuthResponse;
 import ua.edu.zsea.sosna.stroke.model.auth.GoogleLoginRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.RefreshTokenRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequest;
-import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequestDto;
 import ua.edu.zsea.sosna.stroke.model.auth.UserLoginRequest;
 import ua.edu.zsea.sosna.stroke.service.auth.GoogleTokenVerifier;
 import ua.edu.zsea.sosna.stroke.service.auth.UserService;
@@ -65,16 +63,10 @@ public class AuthentificationResource {
 		return "Current user: " + principal.getName();
 	}
 
-	@PostMapping("/test")
-	public ResponseEntity<UserApiRegisterRequestDto> testPost(@RequestBody UserApiRegisterRequestDto user) {
-		return ResponseEntity.ok(user);
-
-	}
-
 	@PostMapping("/login")
 	@Transactional
 	public ResponseEntity<AuthResponse> login(@RequestBody UserLoginRequest loginUser) {
-		log.info("start login for user: {}", loginUser.email());
+		// email та інші персональні дані не логуються (Data Minimization)
 		var result = userService.login(loginUser);
 		// ResponseCookie cookieToken = ResponseCookie.from("user-token",
 		// result.accessToken()).httpOnly(true) // Protects
@@ -86,7 +78,6 @@ public class AuthentificationResource {
 		// .maxAge(7 * 24 * 60 * 60) // Expires in 7 days (in seconds)
 		// .sameSite("Lax") // Protects against CSRF attacks
 		// .build();
-		log.info("login is successful");
 		// return
 		// ResponseEntity.ok().header(org.springframework.http.HttpHeaders.SET_COOKIE,
 		// cookieToken.toString())
@@ -107,7 +98,7 @@ public class AuthentificationResource {
 	@PostMapping("/google")
 	@Transactional
 	public ResponseEntity<AuthResponse> loginWithGoogle(@RequestBody @Valid GoogleLoginRequest request) {
-		var result = userService.loginWithGoogle(request.credential());
+		var result = userService.loginWithGoogle(request.credential(), Boolean.TRUE.equals(request.acceptPrivacy()));
 		return ResponseEntity.ok().body(result);
 	}
 
@@ -121,19 +112,8 @@ public class AuthentificationResource {
 	@PostMapping("/register")
 	@Transactional
 	public ResponseEntity<AuthResponse> register(@RequestBody @Valid UserApiRegisterRequest newUser) {
-		var result = userService.register(newUser);
-		ResponseCookie cookieToken = ResponseCookie.from("user-token", result.accessToken()).httpOnly(true) // Protects
-																											// against
-																											// XSS
-																											// attacks
-				.secure(true) // Ensures cookie is only sent over HTTPS
-				.path("/") // Available everywhere on the domain
-				.maxAge(7 * 24 * 60 * 60) // Expires in 7 days (in seconds)
-				.sameSite("Lax") // Protects against CSRF attacks
-				.build();
-
-		return ResponseEntity.ok().header(org.springframework.http.HttpHeaders.SET_COOKIE, cookieToken.toString())
-				.body(result);
+		// токен повертається лише в тілі відповіді, як і для /login: окрема cookie не потрібна (Data Minimization)
+		return ResponseEntity.ok().body(userService.register(newUser));
 
 	}
 
