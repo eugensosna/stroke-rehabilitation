@@ -107,17 +107,19 @@ const btnSecondary =
             </p>
           </div>
 
-          <!-- illustration: the games as cards -->
+          <!-- the games as cards; keyboard and screen reader users have the same links in the list below -->
           <div class="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-hidden="true">
-            <div
+            <router-link
               v-for="(g, i) in games"
               :key="g.id"
-              class="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-4 text-center shadow-theme-sm dark:border-gray-800 dark:bg-white/[0.03]"
+              :to="`/exercises/${g.id}`"
+              tabindex="-1"
+              class="flex flex-col items-center justify-center rounded-2xl border border-gray-200 bg-white p-4 text-center shadow-theme-sm transition hover:border-brand-300 hover:shadow-theme-md dark:border-gray-800 dark:bg-white/[0.03] dark:hover:border-brand-500/50"
               :class="i % 2 === 0 ? 'sm:translate-y-3' : ''"
             >
               <span class="text-4xl">{{ g.icon }}</span>
               <span class="mt-2 text-sm font-semibold">{{ g.game }}</span>
-            </div>
+            </router-link>
           </div>
         </div>
       </section>
@@ -160,18 +162,22 @@ const btnSecondary =
       <!-- games -->
       <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <h2 class="text-2xl font-bold sm:text-3xl">{{ t('landing.games.title') }}</h2>
-        <p class="mt-2 text-gray-600 dark:text-gray-300">{{ t('landing.games.subtitle') }}</p>
+        <p class="mt-2 text-gray-600 dark:text-gray-300">{{ t('landing.games.subtitle') }} <template v-if="!signedIn">{{ t('landing.games.guest') }}</template></p>
         <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <li
-            v-for="g in games"
-            :key="g.id"
-            class="flex items-center gap-4 rounded-2xl border border-gray-200 p-4 dark:border-gray-800"
-          >
-            <span class="text-3xl" aria-hidden="true">{{ g.icon }}</span>
-            <span>
-              <span class="block font-semibold">{{ g.game }}</span>
-              <span class="block text-sm text-gray-600 dark:text-gray-400">{{ g.movement }}</span>
-            </span>
+          <li v-for="g in games" :key="g.id">
+            <!-- works without an account: a guest's results stay in the browser -->
+            <router-link
+              :to="`/exercises/${g.id}`"
+              class="flex h-full items-center gap-4 rounded-2xl border border-gray-200 p-4 transition hover:border-brand-300 hover:bg-brand-50 focus:outline-hidden focus-visible:ring-3 focus-visible:ring-brand-500/50 dark:border-gray-800 dark:hover:border-brand-500/50 dark:hover:bg-brand-500/10"
+              data-testid="landing-game"
+            >
+              <span class="text-3xl" aria-hidden="true">{{ g.icon }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold">{{ g.game }}</span>
+                <span class="block text-sm text-gray-600 dark:text-gray-400">{{ g.movement }}</span>
+              </span>
+              <span class="shrink-0 text-sm font-semibold text-brand-500 dark:text-brand-400">{{ t('landing.games.play') }} →</span>
+            </router-link>
           </li>
         </ul>
       </section>

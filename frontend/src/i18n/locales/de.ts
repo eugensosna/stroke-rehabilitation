@@ -810,6 +810,8 @@ const de = {
       },
     },
     games: {
+      guest: 'Probieren Sie jedes sofort aus, ohne Konto.',
+      play: 'Spielen',
       title: 'Übungen als Spiele',
       subtitle: 'Jedes Spiel trainiert eine bestimmte Bewegung der Hand und der Finger.',
     },

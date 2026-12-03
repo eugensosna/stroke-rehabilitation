@@ -793,6 +793,8 @@ const en: Messages = {
       },
     },
     games: {
+      guest: 'Try any of them right now, without an account.',
+      play: 'Play',
       title: 'Exercises as games',
       subtitle: 'Each game trains a specific movement of the hand and fingers.',
     },
