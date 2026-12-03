@@ -22,6 +22,7 @@ import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.model.AuthProvider;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 import ua.edu.zsea.sosna.stroke.model.auth.AuthResponse;
+import ua.edu.zsea.sosna.stroke.model.auth.PasswordChangeRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.UserApiRegisterRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.UserLoginRequest;
 import ua.edu.zsea.sosna.stroke.model.auth.UserNewInitial;
@@ -30,6 +31,7 @@ import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.util.CustomCollectors;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
+import ua.edu.zsea.sosna.stroke.util.Passwords;
 import ua.edu.zsea.sosna.stroke.util.TokenHasher;
 
 @Service
@@ -113,7 +115,7 @@ public class UserService {
 		var newItem = new User();
 		newItem.setEmail(user.email());
 		newItem.setFullName(user.fullname());
-		newItem.setPassword(passwordEncoder.encode(user.password()));
+		newItem.setPassword(Passwords.encode(passwordEncoder, user.password()));
 		newItem.setRole(Roles.valueOf(user.role()));
 		newItem.setAuthProvider(provider);
 		var now = OffsetDateTime.now();
@@ -136,6 +138,26 @@ public class UserService {
 				.role(Roles.PATIENT.name()).build();
 		return register(newItem, AuthProvider.LOCAL, Boolean.TRUE.equals(user.acceptPrivacy()));
 
+	}
+
+	/**
+	 * Change of the user's own password. All refresh tokens are revoked, so the other devices have to sign in again;
+	 * the current session goes on with the returned tokens.
+	 */
+	@Transactional
+	public AuthResponse changePassword(String email, PasswordChangeRequest request) {
+		var user = userRepository.findByEmail(email)
+				.orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
+		if (user.getAuthProvider() == AuthProvider.GOOGLE) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.password.google"));
+		}
+		if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, Messages.get("error.password.wrongCurrent"));
+		}
+		user.setPassword(Passwords.encode(passwordEncoder, request.newPassword()));
+		accessTokenRepository.hardDeleteByUserId(user.getId());
+		var role = user.getRole() == null ? Roles.PATIENT : user.getRole();
+		return buildAuthResponse(user, user.getEmail(), role.name(), false);
 	}
 
 	public AuthResponse buildAuthResponse(User user, String email, String role, boolean isNewUser) {

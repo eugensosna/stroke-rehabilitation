@@ -121,6 +121,40 @@ class PrivacyFlowIT {
 	}
 
 	@Test
+	void userChangesOwnPassword() {
+		String email = "privacy-password@example.com";
+		Map<String, Object> old = register(email);
+		String token = (String) old.get("accessToken");
+		String change = "{\"currentPassword\":\"%s\",\"newPassword\":\"%s\"}";
+		String login = "{\"email\":\"" + email + "\",\"password\":\"%s\"}";
+		String refresh = "{\"refreshToken\":\"%s\"}";
+
+		assertThat(call(HttpMethod.PUT, "/user/me/password", change.formatted("secret123", "newSecret1"), null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.PUT, "/user/me/password", change.formatted("wrong", "newSecret1"), token).status()).isEqualTo(403);
+		assertThat(call(HttpMethod.PUT, "/user/me/password", change.formatted("secret123", "123"), token).status()).isEqualTo(400);
+		// 40 Cyrillic letters are 80 bytes, bcrypt accepts 72
+		assertThat(call(HttpMethod.PUT, "/user/me/password", change.formatted("secret123", "ж".repeat(40)), token).status())
+				.isEqualTo(400);
+		assertThat(call(HttpMethod.POST, "/auth/login", login.formatted("secret123"), null).status()).isEqualTo(200);
+
+		Result changed = call(HttpMethod.PUT, "/user/me/password", change.formatted("secret123", "newSecret1"), token);
+		assertThat(changed.status()).isEqualTo(200);
+		assertThat(call(HttpMethod.POST, "/auth/login", login.formatted("secret123"), null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.POST, "/auth/login", login.formatted("newSecret1"), null).status()).isEqualTo(200);
+		// the other sessions are ended, the current one goes on
+		assertThat(call(HttpMethod.POST, "/auth/refreshToken", refresh.formatted(old.get("refreshToken")), null).status())
+				.isEqualTo(401);
+		assertThat(call(HttpMethod.POST, "/auth/refreshToken",
+				refresh.formatted(json.parseMap(changed.text()).get("refreshToken")), null).status()).isEqualTo(200);
+
+		var user = userRepository.findByEmail(email).orElseThrow();
+		user.setAuthProvider(ua.edu.zsea.sosna.stroke.model.AuthProvider.GOOGLE);
+		userRepository.save(user);
+		assertThat(call(HttpMethod.PUT, "/user/me/password", change.formatted("newSecret1", "newSecret2"), token).status())
+				.isEqualTo(400);
+	}
+
+	@Test
 	void exportContainsAllPersonalData() throws IOException {
 		String token = (String) register("privacy-export@example.com").get("accessToken");
 		assertThat(call(HttpMethod.POST, "/game-sessions", SESSION_JSON, token).status()).isEqualTo(201);

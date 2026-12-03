@@ -18,6 +18,12 @@ export const AuthService = {
     return response.data
   },
 
+  /** Returns new tokens: the old refresh tokens are revoked */
+  async changePassword(currentPassword: string, newPassword: string): Promise<AuthResponse> {
+    const response = await api.put<AuthResponse>('/user/me/password', { currentPassword, newPassword })
+    return response.data
+  },
+
   async refreshToken(refreshToken: string): Promise<AuthResponse> {
     const response = await api.post<AuthResponse>('/auth/refreshToken', { refreshToken })
     return response.data

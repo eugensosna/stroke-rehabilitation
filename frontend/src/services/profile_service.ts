@@ -22,6 +22,9 @@ export const ProfileService = {
   },
 }
 
+/** ResponseStatusException arrives as `403 FORBIDDEN "text"`: only the text is for the user */
+const plainMessage = (message?: string) => message?.replace(/^\d{3} [A-Z_]+ "([\s\S]*)"$/, '$1')
+
 /** Human-readable message for a request error (error-handling-spring-boot-starter body) */
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
@@ -29,9 +32,10 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     const data = error.response.data as { message?: string; fieldErrors?: { message?: string }[] } | undefined
     const field = data?.fieldErrors?.find((f) => f.message)?.message
     if (field) return field
-    if (error.response.status === 409) return data?.message || t('errors.nameTaken')
+    const message = plainMessage(data?.message)
+    if (error.response.status === 409) return message || t('errors.nameTaken')
     if (error.response.status === 401) return t('errors.sessionExpired')
-    if (error.response.status < 500 && data?.message) return data.message
+    if (error.response.status < 500 && message) return message
   }
   return fallback
 }

@@ -28,6 +28,7 @@ import ua.edu.zsea.sosna.stroke.service.privacy.AccountErasureService;
 import ua.edu.zsea.sosna.stroke.util.CustomCollectors;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
+import ua.edu.zsea.sosna.stroke.util.Passwords;
 
 @Service
 @Transactional(rollbackFor = Exception.class)
@@ -63,7 +64,7 @@ public class UserServiceImpl implements UserEntityService {
 		final User user = new User();
 		user.setFullName(request.fullName().trim());
 		user.setEmail(email);
-		user.setPassword(passwordEncoder.encode(request.password()));
+		user.setPassword(Passwords.encode(passwordEncoder, request.password()));
 		user.setRole(request.role());
 		return AdminUser.from(userRepository.save(user));
 	}

@@ -53,6 +53,10 @@ export const AuthStore = defineStore("auth", () => {
     await saveAuthToken(response)
   }
 
+  async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await saveAuthToken(await AuthService.changePassword(currentPassword, newPassword))
+  }
+
   async function saveAuthToken(param: AuthResponse | null) {
     if (param) {
       sessionStorage.setItem('token', param.accessToken)
@@ -99,5 +103,5 @@ export const AuthStore = defineStore("auth", () => {
 
   });
 
-  return { authToken, isAuthenticated, login, loginWithGoogle, register, logout, userName, refreshToken, saveAuthToken }
+  return { authToken, isAuthenticated, login, loginWithGoogle, register, changePassword, logout, userName, refreshToken, saveAuthToken }
 });

@@ -496,6 +496,17 @@ const en: Messages = {
     reset: 'Reset',
   },
   profile: {
+    password: {
+      title: 'Password',
+      change: 'Change password',
+      current: 'Current password',
+      new: 'New password',
+      repeat: 'New password again',
+      hint: 'At least {n} characters. You will have to sign in again on other devices.',
+      mismatch: 'The new passwords do not match.',
+      changed: 'Password changed',
+      error: 'Failed to change the password',
+    },
     toExercises: 'To exercises',
     activity: 'Activity',
     signInTitle: 'Sign in to see your profile',

@@ -508,6 +508,17 @@ const de = {
     reset: 'Zurücksetzen',
   },
   profile: {
+    password: {
+      title: 'Passwort',
+      change: 'Passwort ändern',
+      current: 'Aktuelles Passwort',
+      new: 'Neues Passwort',
+      repeat: 'Neues Passwort wiederholen',
+      hint: 'Mindestens {n} Zeichen. Auf anderen Geräten müssen Sie sich neu anmelden.',
+      mismatch: 'Die neuen Passwörter stimmen nicht überein.',
+      changed: 'Passwort geändert',
+      error: 'Das Passwort konnte nicht geändert werden',
+    },
     toExercises: 'Zu den Übungen',
     activity: 'Aktivität',
     signInTitle: 'Melden Sie sich an, um Ihr Profil zu sehen',
