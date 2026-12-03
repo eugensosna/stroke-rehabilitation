@@ -225,6 +225,22 @@ const therapistMenu: { title: string; items: MenuItem[] } = {
   ],
 };
 
+const adminMenu: { title: string; items: MenuItem[] } = {
+  get title() {
+    return t("nav.menu");
+  },
+  items: [
+    {
+      icon: UserGroupIcon,
+      get name() {
+        return t("admin.users.title");
+      },
+      path: "/admin/users",
+    },
+    ...patientMenu.items,
+  ],
+};
+
 const templateMenu: { title: string; items: MenuItem[] }[] = [
   {
     get title() {
@@ -273,7 +289,8 @@ const templateMenu: { title: string; items: MenuItem[] }[] = [
   },
 ];
 
-const mainMenu = currentRole() === "SPECIALIST" ? therapistMenu : patientMenu;
+const role = currentRole();
+const mainMenu = role === "SPECIALIST" ? therapistMenu : role === "ADMIN" ? adminMenu : patientMenu;
 const menuGroups = showTemplateMenu ? [mainMenu, ...templateMenu] : [mainMenu];
 
 const isActive = (path: string) => route.path === path;

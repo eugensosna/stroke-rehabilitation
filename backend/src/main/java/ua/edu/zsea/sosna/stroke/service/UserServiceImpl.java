@@ -8,12 +8,17 @@ import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.web.server.ResponseStatusException;
+
 import lombok.AllArgsConstructor;
 import ua.edu.zsea.sosna.stroke.domain.User;
+import ua.edu.zsea.sosna.stroke.model.AdminUser;
+import ua.edu.zsea.sosna.stroke.model.AdminUserRequest;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 import ua.edu.zsea.sosna.stroke.model.UserDTO;
 import ua.edu.zsea.sosna.stroke.repos.TherapistInvitationRepository;
@@ -38,9 +43,9 @@ public class UserServiceImpl implements UserEntityService {
 	private final TherapistInvitationRepository invitationRepository;
 
 	@Override
-	public List<UserDTO> findAll() {
-		final List<User> users = userRepository.findAll(Sort.by("id"));
-		return users.stream().map(user -> mapToDTO(user, new UserDTO())).toList();
+	public List<AdminUser> findAll() {
+		return userRepository.findAll(Sort.by("id")).stream().filter(u -> u.getAnonymizedAt() == null)
+				.map(AdminUser::from).toList();
 	}
 
 	@Override
@@ -50,10 +55,17 @@ public class UserServiceImpl implements UserEntityService {
 	}
 
 	@Override
-	public Long create(final UserDTO userDTO) {
+	public AdminUser create(final AdminUserRequest request) {
+		final String email = request.email().trim();
+		if (userRepository.existsByEmail(email)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.get("error.auth.emailExists"));
+		}
 		final User user = new User();
-		mapToEntity(userDTO, user);
-		return userRepository.save(user).getId();
+		user.setFullName(request.fullName().trim());
+		user.setEmail(email);
+		user.setPassword(passwordEncoder.encode(request.password()));
+		user.setRole(request.role());
+		return AdminUser.from(userRepository.save(user));
 	}
 
 	@Override
@@ -66,8 +78,12 @@ public class UserServiceImpl implements UserEntityService {
 	
 
 	@Override
-	public void setRole(final Long id, final Roles role) {
+	public void setRole(final String adminEmail, final Long id, final Roles role) {
 		final User user = get(id.longValue());
+		if (user.getEmail().equals(adminEmail)) {
+			// otherwise the last administrator could lock everybody out
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.user.ownRole"));
+		}
 		if (user.getRole() == Roles.SPECIALIST && role != Roles.SPECIALIST) {
 			// the former specialist must not regain access if the role is returned later
 			therapistPatientRepository.deleteAllOfTherapist(id);

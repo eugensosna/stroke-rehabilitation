@@ -6,10 +6,11 @@ import { useRouter } from 'vue-router'
 import { PrivacyService } from '@/services/privacy_service'
 import { apiErrorMessage } from '@/services/profile_service'
 import { useConsent } from '@/services/consent'
+import { usePrivacyStatus } from '@/composables/usePrivacyStatus'
 import { useToast } from '@/composables/useToast'
 import { AuthStore } from '@/store/auth_store'
 import { formatDate } from '@/utils/profileFormat'
-import type { ExportFormat, PrivacyStatus } from '@/types/privacy'
+import type { ExportFormat } from '@/types/privacy'
 import type { UserProfile } from '@/types/profile'
 import { useI18n } from 'vue-i18n'
 
@@ -21,7 +22,7 @@ const router = useRouter()
 const toast = useToast()
 const { openPreferences } = useConsent()
 
-const status = ref<PrivacyStatus | null>(null)
+const { status, load: loadStatus, acceptPolicy: saveConsent } = usePrivacyStatus()
 const loadError = ref<string | null>(null)
 const exporting = ref<ExportFormat | null>(null)
 const busy = ref(false)
@@ -36,7 +37,7 @@ const needsPassword = computed(() => props.profile?.authProvider !== 'GOOGLE')
 async function load() {
   loadError.value = null
   try {
-    status.value = await PrivacyService.getStatus()
+    await loadStatus()
   } catch (error) {
     loadError.value = apiErrorMessage(error, t('privacy.card.errors.load'))
   }
@@ -58,7 +59,7 @@ async function exportData(format: ExportFormat) {
 async function acceptPolicy() {
   busy.value = true
   try {
-    status.value = await PrivacyService.acceptPolicy()
+    await saveConsent()
     toast.success(t('privacy.card.toast.consentSaved'))
   } catch (error) {
     toast.error(apiErrorMessage(error, t('privacy.card.errors.consent')))
@@ -164,7 +165,7 @@ const btn =
         </i18n-t>
       </template>
       <div v-if="status && !status.consentUpToDate" class="mt-2">
-        <p>{{ t('privacy.card.policyUpdated', { v: status.currentPolicyVersion }) }}</p>
+        <p v-if="status.privacyAcceptedAt">{{ t('privacy.card.policyUpdated', { v: status.currentPolicyVersion }) }}</p>
         <button type="button" :class="[btn, 'mt-2']" :disabled="busy" @click="acceptPolicy">{{ t('privacy.card.acceptCurrent') }}</button>
       </div>
     </div>

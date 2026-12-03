@@ -6,11 +6,14 @@ import java.util.UUID;
 
 import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.model.Roles;
+import ua.edu.zsea.sosna.stroke.model.AdminUser;
+import ua.edu.zsea.sosna.stroke.model.AdminUserRequest;
 import ua.edu.zsea.sosna.stroke.model.UserDTO;
 
 public interface UserEntityService {
 
-	List<UserDTO> findAll();
+	/** Accounts for the administrator, without the anonymised ones */
+	List<AdminUser> findAll();
 
 	UserDTO get(Long id);
 
@@ -18,12 +21,13 @@ public interface UserEntityService {
 
 	User findByName(String name);
 
-	Long create(UserDTO userDTO);
+	/** 409 if the email is taken */
+	AdminUser create(AdminUserRequest request);
 
 	void update(Long id, UserDTO userDTO);
 
-	/** Assigning a role by an administrator; a user who is no longer a specialist loses access to the patients */
-	void setRole(Long id, Roles role);
+	/** Assigning a role by an administrator (not to oneself); a user who is no longer a specialist loses access to the patients */
+	void setRole(String adminEmail, Long id, Roles role);
 
 	void delete(Long id);
 

@@ -60,6 +60,12 @@ const router = createRouter({
       meta: { titleKey: 'therapist.report.title', roles: ['SPECIALIST'] },
     },
     {
+      path: '/admin/users',
+      name: 'AdminUsers',
+      component: () => import('../views/admin/UsersView.vue'),
+      meta: { titleKey: 'admin.users.title', roles: ['ADMIN'] },
+    },
+    {
       // link from a specialist; the patient signs in first and then decides
       path: '/invite/:code',
       name: 'Invite',

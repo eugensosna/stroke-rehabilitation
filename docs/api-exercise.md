@@ -259,6 +259,16 @@ CSV або PDF через вікно друку браузера.
 
 Межі значень налаштувань перевіряє `ExercisePayloads.validateSettings`; такі самі межі у формі — `frontend/src/utils/settingsForm.ts`.
 
+# Користувачі (роль `ADMIN`)
+
+Сторінка `/admin/users`. Реалізація — `rest/UserResource.java`, `service/UserServiceImpl.java`.
+
+| Запит | Зміст |
+|---|---|
+| `GET /api/users` | `{ id, fullName, email, role, authProvider, registeredAt, lastLoginAt }[]`, без знеособлених акаунтів |
+| `POST /api/users` | створити: `{ fullName, email, password, role }`, відповідь `201`; `409` — email зайнятий |
+| `PUT /api/users/{id}/role` | змінити роль (нижче); власну роль змінити не можна — `400` |
+
 ## `PUT /api/users/{id}/role` (роль `ADMIN`)
 
 Тіло `{ "role": "SPECIALIST" }` (`ADMIN`, `PATIENT`, `SPECIALIST`), відповідь `204`. Якщо користувач перестає бути фахівцем, його зв'язки

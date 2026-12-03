@@ -21,6 +21,8 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 import ua.edu.zsea.sosna.stroke.model.RoleUpdateRequest;
+import ua.edu.zsea.sosna.stroke.model.AdminUser;
+import ua.edu.zsea.sosna.stroke.model.AdminUserRequest;
 import ua.edu.zsea.sosna.stroke.model.UserDTO;
 import ua.edu.zsea.sosna.stroke.model.UserProfileResponse;
 import ua.edu.zsea.sosna.stroke.service.UserEntityService;
@@ -40,7 +42,7 @@ public class UserResource {
 
 	@GetMapping
 	@PreAuthorize("hasAuthority('ADMIN')")
-	public ResponseEntity<List<UserDTO>> getAllUsers() {
+	public ResponseEntity<List<AdminUser>> getAllUsers() {
 		return ResponseEntity.ok(userService.findAll());
 	}
 
@@ -62,9 +64,8 @@ public class UserResource {
 
 	@PostMapping
 	@ApiResponse(responseCode = "201")
-	public ResponseEntity<Long> createUser(@RequestBody @Valid final UserDTO userDTO) {
-		final Long createdId = userService.create(userDTO);
-		return new ResponseEntity<>(createdId, HttpStatus.CREATED);
+	public ResponseEntity<AdminUser> createUser(@RequestBody @Valid final AdminUserRequest request) {
+		return new ResponseEntity<>(userService.create(request), HttpStatus.CREATED);
 	}
 
 	@PutMapping("/{id}")
@@ -76,9 +77,9 @@ public class UserResource {
 
 	@PutMapping("/{id}/role")
 	@ApiResponse(responseCode = "204")
-	public ResponseEntity<Void> setRole(@PathVariable(name = "id") final Long id,
+	public ResponseEntity<Void> setRole(final Authentication authentication, @PathVariable(name = "id") final Long id,
 			@RequestBody @Valid final RoleUpdateRequest request) {
-		userService.setRole(id, request.role());
+		userService.setRole(authentication.getName(), id, request.role());
 		return ResponseEntity.noContent().build();
 	}
 

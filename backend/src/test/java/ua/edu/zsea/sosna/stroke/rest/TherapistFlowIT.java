@@ -312,6 +312,34 @@ class TherapistFlowIT {
 	}
 
 	@Test
+	void administratorListsAndCreatesUsers() {
+		final String admin = registerWithRole("th9-admin@example.com", Roles.ADMIN);
+		final String patient = register("th9-patient@example.com");
+		final String body = "{\"fullName\":\"New Doctor\",\"email\":\"th9-new@example.com\",\"password\":\"secret123\",\"role\":\"SPECIALIST\"}";
+		assertThat(get("/users", patient).status()).isEqualTo(403);
+		assertThat(call(HttpMethod.POST, "/users", body, patient).status()).isEqualTo(403);
+
+		assertThat(call(HttpMethod.POST, "/users", body, admin).status()).isEqualTo(201);
+		assertThat(call(HttpMethod.POST, "/users", body, admin).status()).isEqualTo(409);
+		for (final String wrong : new String[] { body.replace("secret123", "123"), body.replace("New Doctor", " "),
+				body.replace("th9-new@example.com", "nobody"), body.replace("SPECIALIST", "KING") }) {
+			assertThat(call(HttpMethod.POST, "/users", wrong, admin).status()).as(wrong).isEqualTo(400);
+		}
+		final Result list = get("/users", admin);
+		assertThat(list.body()).contains("New Doctor").doesNotContain("password");
+
+		// the new specialist can sign in and work
+		final Result login = call(HttpMethod.POST, "/auth/login",
+				"{\"email\":\"th9-new@example.com\",\"password\":\"secret123\"}", null);
+		assertThat(login.status()).isEqualTo(200);
+		assertThat(get("/v1/specialists/patients", (String) json.parseMap(login.body()).get("accessToken")).status())
+				.isEqualTo(200);
+
+		assertThat(call(HttpMethod.PUT, "/users/" + idOf("th9-admin@example.com") + "/role", "{\"role\":\"PATIENT\"}",
+				admin).status()).isEqualTo(400);
+	}
+
+	@Test
 	void erasureRemovesLinks() {
 		registerWithRole("th5@example.com", Roles.SPECIALIST);
 		final String a = register("th5-a@example.com");

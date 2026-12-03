@@ -636,6 +636,11 @@ const en: Messages = {
       'Template. Before publishing, replace the values in square brackets (src/config/privacy.ts) and have the text reviewed by a lawyer.',
   },
   privacy: {
+    reminder: {
+      title: 'Your consent to data processing is needed',
+      text: 'Your account was created without consent to the processing of personal data. Please read the Privacy Policy and confirm your consent.',
+      accept: 'Give consent',
+    },
     consent: {
       text: 'I have read the {link} and agree to the processing of my personal data{health}. Consent can be withdrawn at any time by deleting the account in the profile.',
       policyLink: 'Privacy Policy',
@@ -811,6 +816,39 @@ const en: Messages = {
       disclaimer:
         'A training aid, not a medical device. Agree on the exercises with your rehabilitation specialist.',
       license: 'Open source · Apache License 2.0',
+    },
+  },
+  admin: {
+    users: {
+      title: 'Users',
+      search: 'Search by name or email',
+      loadError: 'Failed to load the users',
+      notFound: 'Nothing found',
+      never: 'never',
+      you: 'you',
+      add: 'Add a user',
+      create: 'Create',
+      cancel: 'Cancel',
+      created: 'Created: {name}',
+      createError: 'Failed to create the user',
+      passwordHint:
+        'At least {n} characters. Pass the password on personally: it is not shown after creation.',
+      confirmRole: 'Change the role of {name} to “{label}”?',
+      losesPatients: 'The specialist will lose access to all their patients.',
+      roleChanged: 'Role changed. The user has to sign out and sign in again',
+      roleError: 'Failed to change the role',
+      columns: {
+        name: 'Full name',
+        email: 'Email',
+        role: 'Role',
+        registered: 'Registered',
+        lastLogin: 'Last sign-in',
+      },
+    },
+    roles: {
+      PATIENT: 'Patient',
+      SPECIALIST: 'Doctor / specialist',
+      ADMIN: 'Administrator',
     },
   },
   therapist: {

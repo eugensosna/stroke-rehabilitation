@@ -6,6 +6,7 @@
       :class="[isExpanded || isHovered ? 'lg:ml-[290px]' : 'lg:ml-[90px]']">
       <app-header />
       <div class="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
+        <ConsentReminder />
         <slot></slot>
       </div>
     </div>
@@ -16,6 +17,7 @@
 import AppSidebar from './AppSidebar.vue'
 import AppHeader from './AppHeader.vue'
 import { useSidebar } from '@/composables/useSidebar'
+import ConsentReminder from '@/components/privacy/ConsentReminder.vue'
 import Backdrop from './SidebarBackdrop.vue'
 const { isExpanded, isHovered } = useSidebar()
 </script>

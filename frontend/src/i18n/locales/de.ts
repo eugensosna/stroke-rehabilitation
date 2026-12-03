@@ -649,6 +649,11 @@ const de = {
       'Vorlage. Ersetzen Sie vor der Veröffentlichung die Werte in eckigen Klammern (src/config/privacy.ts) und lassen Sie den Text juristisch prüfen.',
   },
   privacy: {
+    reminder: {
+      title: 'Ihre Einwilligung zur Datenverarbeitung fehlt',
+      text: 'Ihr Konto wurde ohne Einwilligung in die Verarbeitung personenbezogener Daten erstellt. Bitte lesen Sie die Datenschutzerklärung und bestätigen Sie Ihre Einwilligung.',
+      accept: 'Einwilligung erteilen',
+    },
     consent: {
       text: 'Ich habe die {link} gelesen und willige in die Verarbeitung meiner personenbezogenen Daten{health} ein. Die Einwilligung kann jederzeit widerrufen werden, indem das Konto im Profil gelöscht wird.',
       policyLink: 'Datenschutzerklärung',
@@ -827,6 +832,39 @@ const de = {
       disclaimer:
         'Eine Trainingshilfe, kein Medizinprodukt. Stimmen Sie die Übungen mit Ihrer Rehabilitationsfachkraft ab.',
       license: 'Open Source · Apache License 2.0',
+    },
+  },
+  admin: {
+    users: {
+      title: 'Benutzer',
+      search: 'Suche nach Name oder E-Mail',
+      loadError: 'Die Benutzer konnten nicht geladen werden',
+      notFound: 'Nichts gefunden',
+      never: 'noch nie',
+      you: 'das sind Sie',
+      add: 'Benutzer hinzufügen',
+      create: 'Erstellen',
+      cancel: 'Abbrechen',
+      created: 'Erstellt: {name}',
+      createError: 'Der Benutzer konnte nicht erstellt werden',
+      passwordHint:
+        'Mindestens {n} Zeichen. Geben Sie das Passwort persönlich weiter: Es wird später nicht mehr angezeigt.',
+      confirmRole: 'Rolle von {name} auf „{label}“ ändern?',
+      losesPatients: 'Die Fachkraft verliert den Zugriff auf alle Patienten.',
+      roleChanged: 'Rolle geändert. Die Person muss sich ab- und wieder anmelden',
+      roleError: 'Die Rolle konnte nicht geändert werden',
+      columns: {
+        name: 'Vor- und Nachname',
+        email: 'E-Mail',
+        role: 'Rolle',
+        registered: 'Registriert',
+        lastLogin: 'Letzte Anmeldung',
+      },
+    },
+    roles: {
+      PATIENT: 'Patient',
+      SPECIALIST: 'Arzt / Fachkraft',
+      ADMIN: 'Administrator',
     },
   },
   therapist: {
