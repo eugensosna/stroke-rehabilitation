@@ -32,7 +32,7 @@ const dialogOpen = ref(false)
 const password = ref('')
 const confirmed = ref(false)
 const dialogError = ref<string | null>(null)
-const needsPassword = computed(() => props.profile?.authProvider !== 'GOOGLE')
+const needsPassword = computed(() => props.profile?.hasPassword !== false)
 
 async function load() {
   loadError.value = null

@@ -183,7 +183,7 @@ public class ProfileService {
 
 	private ProfileResponse toResponse(User user, double playTimeMin) {
 		return new ProfileResponse(user.getId(), user.getEmail(), user.getName(), user.getFullName(), user.getBio(),
-				user.getAvatar(), user.getAuthProvider() == null ? null : user.getAuthProvider().name(),
+				user.getAvatar(), user.getAuthProvider() == null ? null : user.getAuthProvider().name(), user.isPasswordSet(),
 				user.getRole() == null ? null : user.getRole().name(), user.getDateCreated(), rank(playTimeMin));
 	}
 

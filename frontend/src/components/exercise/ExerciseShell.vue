@@ -7,6 +7,7 @@ import { computed, onMounted, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import BigButton from './BigButton.vue'
 import CameraThumbnail from './CameraThumbnail.vue'
+import ConsentReminder from '@/components/privacy/ConsentReminder.vue'
 import HandDevPanel from './HandDevPanel.vue'
 import { useExercise } from '@/composables/useExercise'
 import { useExerciseAudio } from '@/composables/useExerciseAudio'
@@ -56,10 +57,13 @@ exercise.on('goalReached', () => {
 exercise.on('success', () => {
   if (props.successSound) audio.success()
 })
-exercise.on('seriesComplete', async () => {
-  screen.value = 'result'
+async function saveSeries() {
   const saved = await exercise.save()
   if (saved) store.addSeries(saved)
+}
+exercise.on('seriesComplete', () => {
+  screen.value = 'result'
+  void saveSeries()
 })
 
 onMounted(() => {
@@ -236,13 +240,15 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           </p>
           <div class="mt-6 flex flex-wrap gap-3">
             <BigButton variant="success" @click="again">{{ $t('exercise.result.again') }}</BigButton>
-            <BigButton v-if="exercise.saveStatus.value?.type === 'error'" variant="secondary" @click="exercise.save()">
+            <BigButton v-if="exercise.saveStatus.value?.type === 'error' && !exercise.consentRequired.value" variant="secondary" @click="saveSeries">
               {{ $t('exercise.result.saveAgain') }}
             </BigButton>
             <BigButton variant="secondary" @click="router.push('/exercises')">{{ $t('exercise.toList') }}</BigButton>
           </div>
         </div>
       </div>
+      <!-- below the panel and not inside it: there the button would be hidden under the scroll -->
+      <ConsentReminder v-if="screen === 'result' && exercise.consentRequired.value" inline class="mt-5" @accepted="saveSeries" />
     </section>
 
     <aside class="flex flex-col gap-4">

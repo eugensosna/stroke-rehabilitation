@@ -22,3 +22,5 @@ databaseChangeLog:
       file: db/changelog/v1.4/db.changelog-v1.4.yaml
   - include:
       file: db/changelog/v1.5/db.changelog-v1.5.yaml
+  - include:
+      file: db/changelog/v1.6/db.changelog-v1.6.yaml

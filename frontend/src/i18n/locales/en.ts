@@ -233,6 +233,7 @@ const en: Messages = {
       saveAgain: 'Save again',
     },
     save: {
+      consent: 'The results were not saved: your consent to data processing is needed.',
       nothing: 'There were no attempts in this series — nothing to save.',
       saving: 'Saving results…',
       savedLocal:
@@ -242,6 +243,8 @@ const en: Messages = {
     },
   },
   calibration: {
+    saveConsent:
+      'The calibration was not saved: your consent to data processing is needed. It works until the page is closed.',
     short: 'Quick calibration',
     full: 'Full calibration',
     start: 'Start calibration',
@@ -497,6 +500,10 @@ const en: Messages = {
   },
   profile: {
     password: {
+      create: 'Create a password',
+      created: 'Password created. You can now sign in with Google or with the password',
+      google:
+        'You sign in with Google now. Create a password to be able to sign in with {email} and the password as well.',
       title: 'Password',
       change: 'Change password',
       current: 'Current password',
@@ -649,7 +656,7 @@ const en: Messages = {
   privacy: {
     reminder: {
       title: 'Your consent to data processing is needed',
-      text: 'Your account was created without consent to the processing of personal data. Please read the Privacy Policy and confirm your consent.',
+      text: 'Your account was created without consent to the processing of personal data. Please read the Privacy Policy and confirm your consent. Until then, exercise results and calibrations are not stored.',
       accept: 'Give consent',
     },
     consent: {

@@ -1,4 +1,5 @@
 // Data subject rights: consent status, data export, account deletion request. Contract — docs/api-privacy.md.
+import { isAxiosError } from 'axios'
 import { api } from './api'
 import { GUEST_KEY } from './mock_adapter'
 import { CONSENT_STORAGE_KEY } from './consent'
@@ -22,6 +23,9 @@ function saveBlob(blob: Blob, filename: string) {
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+/** The server does not store training results until the user has given consent */
+export const isConsentRequired = (error: unknown): boolean => isAxiosError(error) && error.response?.status === 428
 
 export const PrivacyService = {
   async getStatus(): Promise<PrivacyStatus> {

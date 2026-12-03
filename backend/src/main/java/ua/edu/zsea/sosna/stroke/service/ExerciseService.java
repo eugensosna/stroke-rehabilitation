@@ -21,6 +21,7 @@ import ua.edu.zsea.sosna.stroke.repos.ExerciseSeriesRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSettingsRepository;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
+import ua.edu.zsea.sosna.stroke.service.privacy.ConsentGuard;
 
 /**
  * Series reports, calibration and exercise settings of the current patient (user — from the JWT).
@@ -44,6 +45,7 @@ public class ExerciseService {
 	public JsonNode saveSeries(final String userEmail, final JsonNode body) {
 		ExercisePayloads.validateSeries(body);
 		final User user = userEntityService.findByEmail(userEmail);
+		ConsentGuard.requireConsent(user);
 		final ObjectNode report = ((ObjectNode) body).deepCopy();
 		report.remove("id");
 		report.remove("savedAt");
@@ -81,6 +83,7 @@ public class ExerciseService {
 	public JsonNode saveCalibration(final String userEmail, final JsonNode body) {
 		ExercisePayloads.validateCalibration(body);
 		final User user = userEntityService.findByEmail(userEmail);
+		ConsentGuard.requireConsent(user);
 		final OffsetDateTime createdAt = ExercisePayloads.optionalDate(body, "createdAt");
 
 		final Calibration calibration = new Calibration();

@@ -18,8 +18,8 @@ export const AuthService = {
     return response.data
   },
 
-  /** Returns new tokens: the old refresh tokens are revoked */
-  async changePassword(currentPassword: string, newPassword: string): Promise<AuthResponse> {
+  /** currentPassword is null only for the first password of a Google account. Returns new tokens: the old refresh tokens are revoked */
+  async changePassword(currentPassword: string | null, newPassword: string): Promise<AuthResponse> {
     const response = await api.put<AuthResponse>('/user/me/password', { currentPassword, newPassword })
     return response.data
   },

@@ -11,7 +11,6 @@ import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 import ua.edu.zsea.sosna.stroke.config.PrivacyProperties;
 import ua.edu.zsea.sosna.stroke.domain.User;
-import ua.edu.zsea.sosna.stroke.model.AuthProvider;
 import ua.edu.zsea.sosna.stroke.model.privacy.DeletionRequest;
 import ua.edu.zsea.sosna.stroke.model.privacy.PrivacyStatusResponse;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
@@ -60,7 +59,7 @@ public class PrivacyService {
 	@Transactional
 	public PrivacyStatusResponse requestDeletion(String email, DeletionRequest request) {
 		User user = user(email);
-		if (user.getAuthProvider() != AuthProvider.GOOGLE
+		if (user.isPasswordSet()
 				&& (request.password() == null || !passwordEncoder.matches(request.password(), user.getPassword()))) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, Messages.get("error.privacy.wrongPassword"));
 		}

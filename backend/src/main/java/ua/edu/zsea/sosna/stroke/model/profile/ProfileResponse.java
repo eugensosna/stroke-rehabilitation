@@ -8,7 +8,7 @@ import java.time.OffsetDateTime;
  * @param avatar "preset:{id}", image data URL or null
  */
 public record ProfileResponse(Long id, String email, String name, String fullName, String bio, String avatar,
-		String authProvider, String role, OffsetDateTime registeredAt, Rank rank) {
+		String authProvider, boolean hasPassword, String role, OffsetDateTime registeredAt, Rank rank) {
 
 	/**
 	 * Status based on the total training time.

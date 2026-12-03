@@ -15,6 +15,7 @@ import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 import ua.edu.zsea.sosna.stroke.util.ReferencedException;
+import ua.edu.zsea.sosna.stroke.service.privacy.ConsentGuard;
 
 
 @Service
@@ -78,6 +79,9 @@ public class GameService {
         game.setStatistic(statistic);
         final User user = gameDTO.getUser() == null ? null : userRepository.findById(gameDTO.getUser())
                 .orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
+        if (user != null) {
+            ConsentGuard.requireConsent(user);
+        }
         game.setUser(user);
         return game;
     }

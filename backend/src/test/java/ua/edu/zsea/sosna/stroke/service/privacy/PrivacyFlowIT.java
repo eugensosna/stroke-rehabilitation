@@ -146,12 +146,71 @@ class PrivacyFlowIT {
 				.isEqualTo(401);
 		assertThat(call(HttpMethod.POST, "/auth/refreshToken",
 				refresh.formatted(json.parseMap(changed.text()).get("refreshToken")), null).status()).isEqualTo(200);
+	}
 
+	@Test
+	void googleAccountCreatesPassword() {
+		String email = "privacy-google@example.com";
+		String token = (String) register(email).get("accessToken");
 		var user = userRepository.findByEmail(email).orElseThrow();
 		user.setAuthProvider(ua.edu.zsea.sosna.stroke.model.AuthProvider.GOOGLE);
+		user.setPasswordSet(false);
 		userRepository.save(user);
-		assertThat(call(HttpMethod.PUT, "/user/me/password", change.formatted("newSecret1", "newSecret2"), token).status())
-				.isEqualTo(400);
+		assertThat(json.parseMap(call(HttpMethod.GET, "/user/profile", null, token).text())).containsEntry("hasPassword", false);
+
+		assertThat(call(HttpMethod.PUT, "/user/me/password", "{\"newPassword\":\"newSecret1\"}", token).status()).isEqualTo(200);
+		assertThat(json.parseMap(call(HttpMethod.GET, "/user/profile", null, token).text())).containsEntry("hasPassword", true)
+				.containsEntry("authProvider", "GOOGLE");
+		assertThat(call(HttpMethod.POST, "/auth/login", "{\"email\":\"" + email + "\",\"password\":\"newSecret1\"}", null).status())
+				.isEqualTo(200);
+		// from now on the password is asked for
+		assertThat(call(HttpMethod.PUT, "/user/me/password", "{\"newPassword\":\"newSecret2\"}", token).status()).isEqualTo(403);
+		assertThat(call(HttpMethod.POST, "/user/me/deletion-request", "{\"confirm\":true}", token).status()).isEqualTo(403);
+	}
+
+	@Test
+	void recordsOfAllUsersAreOnlyForAdministrators() {
+		String email = "privacy-crud@example.com";
+		String token = (String) register(email).get("accessToken");
+		for (String path : new String[] { "/games", "/games/1", "/games/userValues", "/gameStatss", "/gameStatss/1" }) {
+			assertThat(call(HttpMethod.GET, path, null, token).status()).as(path).isEqualTo(403);
+			assertThat(call(HttpMethod.DELETE, path, null, token).status()).as(path).isEqualTo(403);
+		}
+		// own games are still available
+		assertThat(call(HttpMethod.GET, "/game-sessions/my", null, token).status()).isEqualTo(200);
+
+		var user = userRepository.findByEmail(email).orElseThrow();
+		user.setRole(ua.edu.zsea.sosna.stroke.model.Roles.ADMIN);
+		userRepository.save(user);
+		assertThat(call(HttpMethod.GET, "/games", null, token).status()).isEqualTo(200);
+		assertThat(call(HttpMethod.GET, "/gameStatss", null, token).status()).isEqualTo(200);
+	}
+
+	@Test
+	void nothingIsStoredWithoutConsent() {
+		String email = "privacy-no-consent@example.com";
+		String token = (String) register(email).get("accessToken");
+		var user = userRepository.findByEmail(email).orElseThrow();
+		user.setPrivacyAcceptedAt(null);
+		userRepository.save(user);
+		String series = """
+				{"exerciseId":"pinch","startedAt":"2026-10-07T10:00:00Z","attempts":10,"successes":5,"startLevel":1,"endLevel":2}""";
+		String calibration = """
+				{"kind":"full","ranges":{"d2":{"xr":0.9,"xg":0.3,"unavailable":false}}}""";
+
+		Result refused = call(HttpMethod.POST, "/exercise-series", series, token);
+		assertThat(refused.status()).isEqualTo(428);
+		assertThat(refused.text()).contains("PRIVACY_CONSENT_REQUIRED");
+		assertThat(call(HttpMethod.POST, "/calibrations", calibration, token).status()).isEqualTo(428);
+		assertThat(call(HttpMethod.POST, "/game-sessions", SESSION_JSON, token).status()).isEqualTo(428);
+		assertThat(call(HttpMethod.GET, "/exercise-series/my", null, token).text()).isEqualTo("[]");
+		assertThat(call(HttpMethod.GET, "/calibrations/latest", null, token).status()).isEqualTo(404);
+		assertThat(call(HttpMethod.GET, "/game-sessions/my", null, token).text()).isEqualTo("[]");
+
+		assertThat(call(HttpMethod.POST, "/user/me/privacy/consent", null, token).status()).isEqualTo(200);
+		assertThat(call(HttpMethod.POST, "/exercise-series", series, token).status()).isEqualTo(201);
+		assertThat(call(HttpMethod.POST, "/calibrations", calibration, token).status()).isEqualTo(201);
+		assertThat(call(HttpMethod.POST, "/game-sessions", SESSION_JSON, token).status()).isEqualTo(201);
 	}
 
 	@Test

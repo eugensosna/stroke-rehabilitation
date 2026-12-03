@@ -18,6 +18,7 @@ import ua.edu.zsea.sosna.stroke.model.GameSessionRequest;
 import ua.edu.zsea.sosna.stroke.model.GameSessionResponse;
 import ua.edu.zsea.sosna.stroke.repos.GameRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
+import ua.edu.zsea.sosna.stroke.service.privacy.ConsentGuard;
 
 /**
  * Stores the movement statistics of a game session for the authenticated user.
@@ -34,6 +35,7 @@ public class GameSessionService {
 	@Transactional
 	public GameSessionResponse save(final String userEmail, final GameSessionRequest request) {
 		final User user = userEntityService.findByEmail(userEmail);
+		ConsentGuard.requireConsent(user);
 
 		final GameStats stats = new GameStats();
 		stats.setUser(user);

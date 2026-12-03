@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Change of the user's own password; not shown for Google accounts, they have no password
+// Change of the user's own password; a Google account without one creates its first password here
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AuthStore } from '@/store/auth_store'
@@ -9,7 +9,8 @@ import { useToast } from '@/composables/useToast'
 // must match PasswordChangeRequest in the backend
 const MIN_PASSWORD_LENGTH = 6
 
-defineProps<{ email: string }>()
+const props = defineProps<{ email: string; hasPassword: boolean }>()
+const emit = defineEmits<{ created: [] }>()
 
 const { t } = useI18n()
 const toast = useToast()
@@ -33,9 +34,10 @@ async function save() {
   if (error.value) return
   busy.value = true
   try {
-    await AuthStore().changePassword(current.value, next.value)
+    await AuthStore().changePassword(props.hasPassword ? current.value : null, next.value)
     close()
-    toast.success(t('profile.password.changed'))
+    toast.success(t(props.hasPassword ? 'profile.password.changed' : 'profile.password.created'))
+    if (!props.hasPassword) emit('created')
   } catch (e) {
     error.value = apiErrorMessage(e, t('profile.password.error'))
   } finally {
@@ -57,11 +59,12 @@ const label = 'block text-sm font-medium text-gray-700 dark:text-gray-400'
     data-testid="password-card"
   >
     <h3 id="password-card-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ t('profile.password.title') }}</h3>
-    <button v-if="!open" type="button" :class="[btn, 'mt-3']" @click="open = true">{{ t('profile.password.change') }}</button>
+    <p v-if="!hasPassword" class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ t('profile.password.google', { email }) }}</p>
+    <button v-if="!open" type="button" :class="[btn, 'mt-3']" @click="open = true">{{ t(hasPassword ? 'profile.password.change' : 'profile.password.create') }}</button>
     <form v-else class="mt-4 space-y-4" @submit.prevent="save">
       <!-- lets password managers update the right account -->
       <input type="text" autocomplete="username" :value="email" readonly hidden />
-      <label :class="label">
+      <label v-if="hasPassword" :class="label">
         {{ t('profile.password.current') }}
         <input v-model="current" name="currentPassword" type="password" required autocomplete="current-password" :class="input" />
       </label>

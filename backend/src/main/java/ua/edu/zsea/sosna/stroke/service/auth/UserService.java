@@ -33,6 +33,7 @@ import ua.edu.zsea.sosna.stroke.util.Messages;
 import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 import ua.edu.zsea.sosna.stroke.util.Passwords;
 import ua.edu.zsea.sosna.stroke.util.TokenHasher;
+import ua.edu.zsea.sosna.stroke.service.privacy.ConsentGuard;
 
 @Service
 // @NoArgsConstructor
@@ -47,9 +48,6 @@ public class UserService {
 	private final UserDetailsService userDetailsService;
 	private final GoogleTokenVerifier googleTokenVerifier;
 	private final PrivacyProperties privacyProperties;
-
-	/** Response code when a new Google account is created without consent to the Privacy Policy */
-	public static final String PRIVACY_CONSENT_REQUIRED = "PRIVACY_CONSENT_REQUIRED";
 
 	/*
 	 * public UserService(final UserRepository userRepository) { this.userRepository
@@ -87,7 +85,7 @@ public class UserService {
 
 	/**
 	 * @param acceptPrivacy explicit consent to the Privacy Policy; without it no new account is created (428
-	 *                      {@value #PRIVACY_CONSENT_REQUIRED})
+	 *                      {@value ConsentGuard#PRIVACY_CONSENT_REQUIRED})
 	 */
 	@Transactional
 	public AuthResponse loginWithGoogle(String credential, boolean acceptPrivacy) {
@@ -99,7 +97,7 @@ public class UserService {
 			return buildAuthResponse(userDb, userDb.getEmail(), userDb.getRole().name(), false);
 		}
 		if (!acceptPrivacy) {
-			throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED, PRIVACY_CONSENT_REQUIRED);
+			throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED, ConsentGuard.PRIVACY_CONSENT_REQUIRED);
 		}
 		var newItem = UserNewInitial.builder().email(googleUser.email()).fullname(googleUser.fullName())
 				.password(UUID.randomUUID().toString() + UUID.randomUUID()).role(Roles.PATIENT.name()).build();
@@ -118,6 +116,7 @@ public class UserService {
 		newItem.setPassword(Passwords.encode(passwordEncoder, user.password()));
 		newItem.setRole(Roles.valueOf(user.role()));
 		newItem.setAuthProvider(provider);
+		newItem.setPasswordSet(provider != AuthProvider.GOOGLE);
 		var now = OffsetDateTime.now();
 		if (privacyAccepted) {
 			newItem.setPrivacyAcceptedAt(now);
@@ -141,20 +140,20 @@ public class UserService {
 	}
 
 	/**
-	 * Change of the user's own password. All refresh tokens are revoked, so the other devices have to sign in again;
+	 * Change of the user's own password; a Google account without a password creates its first one, and then both ways
+	 * of signing in work. All refresh tokens are revoked, so the other devices have to sign in again;
 	 * the current session goes on with the returned tokens.
 	 */
 	@Transactional
 	public AuthResponse changePassword(String email, PasswordChangeRequest request) {
 		var user = userRepository.findByEmail(email)
 				.orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
-		if (user.getAuthProvider() == AuthProvider.GOOGLE) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.password.google"));
-		}
-		if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+		if (user.isPasswordSet() && (request.currentPassword() == null
+				|| !passwordEncoder.matches(request.currentPassword(), user.getPassword()))) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, Messages.get("error.password.wrongCurrent"));
 		}
 		user.setPassword(Passwords.encode(passwordEncoder, request.newPassword()));
+		user.setPasswordSet(true);
 		accessTokenRepository.hardDeleteByUserId(user.getId());
 		var role = user.getRole() == null ? Roles.PATIENT : user.getRole();
 		return buildAuthResponse(user, user.getEmail(), role.name(), false);

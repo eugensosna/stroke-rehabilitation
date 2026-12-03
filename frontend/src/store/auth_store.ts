@@ -53,7 +53,7 @@ export const AuthStore = defineStore("auth", () => {
     await saveAuthToken(response)
   }
 
-  async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  async function changePassword(currentPassword: string | null, newPassword: string): Promise<void> {
     await saveAuthToken(await AuthService.changePassword(currentPassword, newPassword))
   }
 

@@ -20,7 +20,10 @@ export interface UserProfile {
   bio: string | null
   /** "preset:<id>", image data URL or null */
   avatar: string | null
+  /** How the account was registered */
   authProvider: 'LOCAL' | 'GOOGLE' | null
+  /** false — a Google account that has not created a password yet */
+  hasPassword: boolean
   role: string | null
   registeredAt: string | null
   rank: ProfileRank

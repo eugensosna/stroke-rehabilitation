@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import BigButton from '@/components/exercise/BigButton.vue'
+import ConsentReminder from '@/components/privacy/ConsentReminder.vue'
 import CameraThumbnail from '@/components/exercise/CameraThumbnail.vue'
 import HandDevPanel from '@/components/exercise/HandDevPanel.vue'
 import { useCalibration } from '@/composables/useCalibration'
@@ -36,6 +37,7 @@ const calib = shallowRef<ReturnType<typeof useCalibration> | null>(null)
 const started = ref(false)
 const saving = ref(false)
 const saveError = ref<string | null>(null)
+const consentRequired = ref(false)
 const kind = ref<'full' | 'short'>('full')
 
 const nextPath = computed(() => (typeof route.query.next === 'string' ? route.query.next : null))
@@ -81,9 +83,11 @@ async function finish() {
   if (!record) return
   saving.value = true
   saveError.value = null
-  const ok = await store.saveCalibration(record)
+  const result = await store.saveCalibration(record)
   saving.value = false
-  if (!ok) saveError.value = t('calibration.saveError')
+  consentRequired.value = result === 'consentRequired'
+  if (result === 'error') saveError.value = t('calibration.saveError')
+  else if (consentRequired.value) saveError.value = t('calibration.saveConsent')
 }
 
 // calibration finished — save the result right away
@@ -190,6 +194,7 @@ function restartFull() {
             </li>
           </ul>
           <p v-if="saveError" class="text-2xl text-red-800 dark:text-red-300" role="alert">{{ saveError }}</p>
+          <ConsentReminder v-if="consentRequired" inline @accepted="finish" />
           <div class="flex flex-wrap gap-3">
             <BigButton variant="success" :disabled="saving" @click="goOn">
               {{ nextPath ? t('calibration.startExercise') : t('profile.toExercises') }}

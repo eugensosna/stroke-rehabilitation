@@ -1,5 +1,7 @@
 import { ref } from 'vue'
 import { AuthStore } from '@/store/auth_store'
+import { t } from '@/i18n'
+import { isConsentRequired } from '@/services/privacy_service'
 import { GameSessionService } from '@/services/game_session_service'
 import type { GameMotionRecord, GameSessionRequest, MotionResult, SaveStatus } from '@/types/game'
 
@@ -56,7 +58,10 @@ export function useGameSession(gameName: string, getMotions: () => MotionResult[
       }
     } catch (error) {
       console.error('Failed to save game statistics', error)
-      saveStatus.value = { type: 'error', text: 'Could not save statistics to the server.' }
+      saveStatus.value = {
+        type: 'error',
+        text: isConsentRequired(error) ? t('exercise.save.consent') : 'Could not save statistics to the server.',
+      }
     }
   }
 

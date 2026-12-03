@@ -5,7 +5,8 @@ import { metricInfo } from '@/exercises/definitions'
 import { effectiveRanges, withCurrentDxMin } from '@/exercises/calibration'
 import { CalibrationService } from '@/services/calibration_service'
 import { ExerciseService, settingsFor } from '@/services/exercise_service'
-import { hasToken } from '@/services/mock_adapter'
+import { isConsentRequired } from '@/services/privacy_service'
+import { currentEmail } from '@/utils/role'
 import { t } from '@/i18n'
 import type { CalibrationRecord, ControlMetric, ExerciseId, ExercisePlan, ExerciseSettings, SeriesRecord } from '@/types/exercise'
 
@@ -25,13 +26,25 @@ export const useExerciseStore = defineStore('exercise', () => {
   const loadError = ref<string | null>(null)
   const calibratedThisSession = ref(sessionStorage.getItem(SESSION_KEY) === '1')
   let loaded: Promise<void> | null = null
-  /** For whom the data was loaded: after sign-in or sign-out the guest data must be reloaded */
-  let loadedWithToken = hasToken()
+  /** For whom the data was loaded (null — a guest): another user must not see or use it */
+  let owner = currentEmail()
+
+  function reset() {
+    settings.value = null
+    plan.value = { date: null, items: [] }
+    calibration.value = null
+    series.value = []
+    calibratedThisSession.value = false
+    sessionStorage.removeItem(SESSION_KEY)
+  }
 
   /** Loading settings, the latest calibration and series (once per page session) */
   function load(force = false): Promise<void> {
-    if (loaded && !force && loadedWithToken === hasToken()) return loaded
-    loadedWithToken = hasToken()
+    const user = currentEmail()
+    if (loaded && !force && owner === user) return loaded
+    // a guest who signs in keeps the calibration just made; after another user nothing is left
+    if (owner !== null && owner !== user) reset()
+    owner = user
     loading.value = true
     loadError.value = null
     loaded = (async () => {
@@ -76,17 +89,20 @@ export const useExerciseStore = defineStore('exercise', () => {
   /** A full calibration is needed if there is no previous one */
   const needsFullCalibration = computed(() => calibration.value === null)
 
-  /** Saving the calibration result on the server and a flag for the current session */
-  async function saveCalibration(record: CalibrationRecord): Promise<boolean> {
+  /**
+   * Saving the calibration result on the server and a flag for the current session. Without consent nothing is stored,
+   * the calibration is used only until the page is closed.
+   */
+  async function saveCalibration(record: CalibrationRecord): Promise<'saved' | 'consentRequired' | 'error'> {
     calibration.value = record
     calibratedThisSession.value = true
     sessionStorage.setItem(SESSION_KEY, '1')
     try {
       calibration.value = await CalibrationService.save(record)
-      return true
+      return 'saved'
     } catch (err) {
       console.error('Failed to save the calibration', err)
-      return false
+      return isConsentRequired(err) ? 'consentRequired' : 'error'
     }
   }
 

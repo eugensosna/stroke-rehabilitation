@@ -1,0 +1,22 @@
+# Version 1.6 — Google accounts may have their own password.
+databaseChangeLog:
+  - changeSet:
+      id: 1.6-01-users-password-set
+      author: yevhen.sosna
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              # false — the password is random and unknown to the user (registration through Google)
+              - column:
+                  name: password_set
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: UPDATE users SET password_set = false WHERE auth_provider = 'GOOGLE'
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: password_set

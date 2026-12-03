@@ -241,6 +241,8 @@ const de = {
       saveAgain: 'Erneut speichern',
     },
     save: {
+      consent:
+        'Die Ergebnisse wurden nicht gespeichert: Ihre Einwilligung zur Datenverarbeitung fehlt.',
       nothing: 'In dieser Serie gab es keine Versuche — nichts zu speichern.',
       saving: 'Ergebnisse werden gespeichert…',
       savedLocal:
@@ -251,6 +253,8 @@ const de = {
     },
   },
   calibration: {
+    saveConsent:
+      'Die Kalibrierung wurde nicht gespeichert: Ihre Einwilligung zur Datenverarbeitung fehlt. Sie gilt, bis die Seite geschlossen wird.',
     short: 'Kurze Kalibrierung',
     full: 'Vollständige Kalibrierung',
     start: 'Kalibrierung starten',
@@ -509,6 +513,10 @@ const de = {
   },
   profile: {
     password: {
+      create: 'Passwort erstellen',
+      created: 'Passwort erstellt. Sie können sich jetzt mit Google oder mit dem Passwort anmelden',
+      google:
+        'Sie melden sich derzeit mit Google an. Erstellen Sie ein Passwort, um sich auch mit {email} und Passwort anzumelden.',
       title: 'Passwort',
       change: 'Passwort ändern',
       current: 'Aktuelles Passwort',
@@ -662,7 +670,7 @@ const de = {
   privacy: {
     reminder: {
       title: 'Ihre Einwilligung zur Datenverarbeitung fehlt',
-      text: 'Ihr Konto wurde ohne Einwilligung in die Verarbeitung personenbezogener Daten erstellt. Bitte lesen Sie die Datenschutzerklärung und bestätigen Sie Ihre Einwilligung.',
+      text: 'Ihr Konto wurde ohne Einwilligung in die Verarbeitung personenbezogener Daten erstellt. Bitte lesen Sie die Datenschutzerklärung und bestätigen Sie Ihre Einwilligung. Bis dahin werden Übungsergebnisse und Kalibrierungen nicht gespeichert.',
       accept: 'Einwilligung erteilen',
     },
     consent: {

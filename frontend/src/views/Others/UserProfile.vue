@@ -87,7 +87,12 @@ onMounted(() => {
           />
           <ProfileCard v-else :profile="profile" :loading="profileLoading" :saving="saving" :save="save" />
           <TherapistAccessCard v-if="!useMocks && profile && profile.role !== 'SPECIALIST'" />
-          <PasswordCard v-if="!useMocks && profile && profile.authProvider !== 'GOOGLE'" :email="profile.email" />
+          <PasswordCard
+            v-if="!useMocks && profile"
+            :email="profile.email"
+            :has-password="profile.hasPassword"
+            @created="profile.hasPassword = true"
+          />
           <PrivacyCard v-if="!useMocks" :profile="profile" />
 
           <div

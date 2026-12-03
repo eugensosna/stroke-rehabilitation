@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 /**
  * Account deletion request.
  *
- * @param password current password — required for password accounts (not for Google sign-in)
+ * @param password current password — required unless it is a Google account without a password
  * @param confirm  explicit confirmation
  */
 public record DeletionRequest(String password,

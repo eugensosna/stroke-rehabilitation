@@ -25,6 +25,7 @@
   "bio": "Відновлюю моторику правої руки після інсульту. Займаюся щоранку.",
   "avatar": "preset:owl",
   "authProvider": "GOOGLE",
+  "hasPassword": false,
   "role": "PATIENT",
   "registeredAt": "2026-09-02T08:15:00Z",
   "rank": {
@@ -44,6 +45,7 @@
 | `bio` | `string \| null` | Про себе, до 300 символів |
 | `avatar` | `string \| null` | `"preset:<id>"` (`fox`, `owl`, `cat`, `bear`, `panda`, `rabbit`, `turtle`, `lion`) або data URL `data:image/(png\|jpeg\|webp);base64,...` до 400 000 символів |
 | `authProvider` | `"LOCAL" \| "GOOGLE"` | Як створено обліковий запис |
+| `hasPassword` | `boolean` | `false` — акаунт Google, для якого ще не створено пароль |
 | `registeredAt` | ISO 8601 | Дата реєстрації |
 | `rank` | об'єкт | Статус за загальним часом тренувань |
 

@@ -92,6 +92,11 @@ public class User {
     @Builder.Default
     private AuthProvider authProvider = AuthProvider.LOCAL;
 
+    /** false — registered through Google and has not created a password yet (the stored one is random) */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean passwordSet = true;
+
     /** When and with which Privacy Policy version the user gave consent */
     @Column
     private OffsetDateTime privacyAcceptedAt;

@@ -9,6 +9,7 @@ import type { ExerciseDefinition } from '@/exercises/definitions'
 import { thetaG } from '@/model/adaptation'
 import type { Finger } from '@/model/config'
 import type { FsmEvent, FsmEventType, FsmState } from '@/model/exerciseFsm'
+import { isConsentRequired } from '@/services/privacy_service'
 import { ExerciseService } from '@/services/exercise_service'
 import type { CalibrationRanges, ExerciseSettings, SeriesRecord, SeriesReport } from '@/types/exercise'
 import type { SaveStatus } from '@/types/game'
@@ -55,6 +56,8 @@ export function useExercise(
   const running = ref(false)
   const target = ref<Finger | null>(engine.value.target)
   const saveStatus = ref<SaveStatus | null>(null)
+  /** The series was not saved because the user has not given consent */
+  const consentRequired = ref(false)
   const savedRecord = shallowRef<SeriesRecord | null>(null)
 
   const total = computed(() => settings.repetitionsPerSeries)
@@ -193,6 +196,7 @@ export function useExercise(
       return null
     }
     saveStatus.value = { type: 'info', text: t('exercise.save.saving') }
+    consentRequired.value = false
     try {
       const saved = await ExerciseService.saveSeries(r)
       savedRecord.value = saved
@@ -202,7 +206,8 @@ export function useExercise(
       return saved
     } catch (err) {
       console.error('Failed to save the series', err)
-      saveStatus.value = { type: 'error', text: t('exercise.save.error') }
+      consentRequired.value = isConsentRequired(err)
+      saveStatus.value = { type: 'error', text: t(consentRequired.value ? 'exercise.save.consent' : 'exercise.save.error') }
       return null
     }
   }
@@ -224,6 +229,7 @@ export function useExercise(
     running: readonly(running),
     target: readonly(target),
     saveStatus,
+    consentRequired: readonly(consentRequired),
     savedRecord,
     definition,
     on,
