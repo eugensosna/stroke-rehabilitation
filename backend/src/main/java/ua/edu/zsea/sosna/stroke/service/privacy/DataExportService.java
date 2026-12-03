@@ -21,16 +21,20 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 import ua.edu.zsea.sosna.stroke.config.PrivacyProperties;
 import ua.edu.zsea.sosna.stroke.domain.Calibration;
+import ua.edu.zsea.sosna.stroke.domain.ExercisePlan;
 import ua.edu.zsea.sosna.stroke.domain.ExerciseSeries;
 import ua.edu.zsea.sosna.stroke.domain.Game;
 import ua.edu.zsea.sosna.stroke.domain.GameMotion;
 import ua.edu.zsea.sosna.stroke.domain.GameStats;
+import ua.edu.zsea.sosna.stroke.domain.TherapistPatient;
 import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.repos.CalibrationRepository;
+import ua.edu.zsea.sosna.stroke.repos.ExercisePlanRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSeriesRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSettingsRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
+import ua.edu.zsea.sosna.stroke.repos.TherapistPatientRepository;
 
 /**
  * Right of access and portability (GDPR Art. 15, 20): all user data in machine-readable form — JSON or
@@ -47,6 +51,8 @@ public class DataExportService {
 	private final ExerciseSeriesRepository seriesRepository;
 	private final CalibrationRepository calibrationRepository;
 	private final ExerciseSettingsRepository settingsRepository;
+	private final ExercisePlanRepository planRepository;
+	private final TherapistPatientRepository therapistPatientRepository;
 	private final PrivacyProperties privacyProperties;
 	private final ObjectMapper objectMapper;
 
@@ -151,6 +157,27 @@ public class DataExportService {
 			settings.add(row);
 		});
 		data.put("exercise_settings", settings);
+
+		List<Map<String, Object>> plans = new ArrayList<>();
+		for (ExercisePlan p : planRepository.findByPatientIdOrderByPlanDateAsc(id)) {
+			Map<String, Object> row = new LinkedHashMap<>();
+			row.put("from", p.getPlanDate());
+			row.put("updatedAt", p.getUpdatedAt());
+			row.put("items", p.getItems());
+			plans.add(row);
+		}
+		data.put("exercise_plans", plans);
+
+		// who has access to the training data (GDPR Art. 15(1)(c) — recipients)
+		List<Map<String, Object>> therapists = new ArrayList<>();
+		for (TherapistPatient link : therapistPatientRepository.findByPatientIdOrderByAssignedAtAsc(id)) {
+			Map<String, Object> row = new LinkedHashMap<>();
+			row.put("fullName", link.getTherapist().getFullName());
+			row.put("email", link.getTherapist().getEmail());
+			row.put("assignedAt", link.getAssignedAt());
+			therapists.add(row);
+		}
+		data.put("therapists", therapists);
 		return data;
 	}
 
@@ -161,9 +188,9 @@ public class DataExportService {
 		root.put("format", "stroke-rehabilitation/user-data-export/v1");
 		root.put("privacyPolicyVersion", privacyProperties.getPolicyVersion());
 		Map<String, List<Map<String, Object>>> data = collect(user);
-		for (String table : List.of("exercise_series", "calibrations", "exercise_settings")) {
+		for (String table : List.of("exercise_series", "calibrations", "exercise_settings", "exercise_plans")) {
 			for (Map<String, Object> row : data.get(table)) {
-				for (String key : List.of("report", "ranges", "settings")) {
+				for (String key : List.of("report", "ranges", "settings", "items")) {
 					if (row.get(key) instanceof String raw) {
 						row.put(key, parseOrRaw(raw));
 					}

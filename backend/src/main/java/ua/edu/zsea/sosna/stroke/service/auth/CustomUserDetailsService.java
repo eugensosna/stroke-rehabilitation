@@ -23,7 +23,7 @@ public class CustomUserDetailsService implements org.springframework.security.co
 		org.springframework.security.core.userdetails.User result = null;
 		User item = userRepository.findByEmail(username).orElseThrow(()-> new UsernameNotFoundException(username));
 		if (item!=null) {
-			String role = item.getRole() == null ? Roles.USER.name() : item.getRole().name();
+			String role = item.getRole() == null ? Roles.PATIENT.name() : item.getRole().name();
 			Collection<GrantedAuthority> roles = List.of(new SimpleGrantedAuthority(role));
 			result = new org.springframework.security.core.userdetails.User(
 					item.getEmail(),

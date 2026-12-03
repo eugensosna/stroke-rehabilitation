@@ -201,8 +201,8 @@ describe('додаткові умови вправ', () => {
 
 describe('калібрування', () => {
   it('скорочене калібрування — вихідне положення і рухи обраних вправ', () => {
-    // full — steps for the app exercises (touches only for opposition, which has no game)
-    expect(calibrationSteps('full').map((s) => s.id)).toEqual(['rest', 'openClose', 'pinch', 'flex1', 'flex2', 'flex3', 'flex4', 'flex5'])
+    // full — steps for all exercises of the app
+    expect(calibrationSteps('full').map((s) => s.id)).toEqual(CALIBRATION_STEPS.map((s) => s.id))
     expect(CALIBRATION_STEPS).toHaveLength(11)
     expect(calibrationSteps('short', ['keypad']).map((s) => s.id)).toEqual(['rest'])
     expect(calibrationSteps('short', ['pinch']).map((s) => s.id)).toEqual(['rest', 'pinch'])

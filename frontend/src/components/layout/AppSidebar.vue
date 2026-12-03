@@ -155,11 +155,13 @@ import {
   HorizontalDots,
   PlugInIcon,
   InfoCircleIcon,
+  UserGroupIcon,
 } from "../../icons";
 import SidebarWidget from "./SidebarWidget.vue";
 import BoxCubeIcon from "@/icons/BoxCubeIcon.vue";
 import { useSidebar } from "@/composables/useSidebar";
 import { useConsent } from "@/services/consent";
+import { currentRole } from "@/utils/role";
 import { t } from "@/i18n";
 
 const route = useRoute();
@@ -168,7 +170,7 @@ const { isExpanded, isMobileOpen, isHovered, openSubmenu } = useSidebar();
 const { openPreferences } = useConsent();
 
 // TailAdmin demo pages and old games are not shown to patients.
-// There are no user roles yet (task 5), so they are enabled only by the VITE_SHOW_TEMPLATE_MENU=true variable.
+// They are enabled only by the VITE_SHOW_TEMPLATE_MENU=true variable.
 const showTemplateMenu = import.meta.env.VITE_SHOW_TEMPLATE_MENU === "true";
 
 interface MenuItem {
@@ -204,6 +206,22 @@ const patientMenu: { title: string; items: MenuItem[] } = {
       },
       path: "/about",
     },
+  ],
+};
+
+const therapistMenu: { title: string; items: MenuItem[] } = {
+  get title() {
+    return t("nav.menu");
+  },
+  items: [
+    {
+      icon: UserGroupIcon,
+      get name() {
+        return t("therapist.patients.title");
+      },
+      path: "/therapist/patients",
+    },
+    patientMenu.items[patientMenu.items.length - 1],
   ],
 };
 
@@ -255,7 +273,8 @@ const templateMenu: { title: string; items: MenuItem[] }[] = [
   },
 ];
 
-const menuGroups = showTemplateMenu ? [patientMenu, ...templateMenu] : [patientMenu];
+const mainMenu = currentRole() === "SPECIALIST" ? therapistMenu : patientMenu;
+const menuGroups = showTemplateMenu ? [mainMenu, ...templateMenu] : [mainMenu];
 
 const isActive = (path: string) => route.path === path;
 

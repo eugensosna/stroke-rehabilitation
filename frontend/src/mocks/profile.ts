@@ -31,7 +31,7 @@ export const MOCK_PROFILE: UserProfile = {
   bio: 'Відновлюю моторику правої руки після інсульту. Займаюся щоранку.',
   avatar: 'preset:owl',
   authProvider: 'GOOGLE',
-  role: 'USER',
+  role: 'PATIENT',
   registeredAt: '2026-07-17T08:15:00Z',
   rank: mockRank(0),
 }

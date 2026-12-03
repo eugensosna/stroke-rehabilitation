@@ -100,7 +100,7 @@ public class UserService {
 			throw new ResponseStatusException(HttpStatus.PRECONDITION_REQUIRED, PRIVACY_CONSENT_REQUIRED);
 		}
 		var newItem = UserNewInitial.builder().email(googleUser.email()).fullname(googleUser.fullName())
-				.password(UUID.randomUUID().toString() + UUID.randomUUID()).role(Roles.USER.name()).build();
+				.password(UUID.randomUUID().toString() + UUID.randomUUID()).role(Roles.PATIENT.name()).build();
 		return register(newItem, AuthProvider.GOOGLE, true);
 	}
 
@@ -133,7 +133,7 @@ public class UserService {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, Messages.get("error.auth.emailExists"));
 		}
 		var newItem = UserNewInitial.builder().email(user.email()).fullname(user.fullname()).password(user.password())
-				.role(Roles.USER.name()).build();
+				.role(Roles.PATIENT.name()).build();
 		return register(newItem, AuthProvider.LOCAL, Boolean.TRUE.equals(user.acceptPrivacy()));
 
 	}

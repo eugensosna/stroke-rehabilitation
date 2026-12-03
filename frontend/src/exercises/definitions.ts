@@ -1,5 +1,5 @@
 /**
- * Description of the four game exercises (table 2.1 of the thesis): control metric, direction, extra condition.
+ * Description of the game exercises (table 2.1 of the thesis and additional ones): control metric, direction, extra condition.
  */
 import { DEFAULT_MODEL_CONFIG, type DeepPartial, type Finger, type MetricKind, type ModelConfig, type OpposedFinger } from '@/model/config'
 import type { MetricDirection } from '@/model/calibration'
@@ -211,17 +211,15 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
   },
 }
 
-/**
- * Exercises available in the app (with games). "Thumb opposition" (opposition) remains in the model description
- * and engine tests, but there is no game for it now.
- */
+/** Exercises available in the app: the four of table 2.1 of the thesis, then additional hand movement games */
 export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.pinch,
-  EXERCISES.keypad,
+  EXERCISES.opposition,
   EXERCISES.openClose,
+  EXERCISES.isolatedFinger,
+  EXERCISES.keypad,
   EXERCISES.arkanoid,
   EXERCISES.arkade2,
-  EXERCISES.isolatedFinger,
 ]
 
 /** Control metrics of the exercise (for all possible fingers) */
@@ -231,7 +229,7 @@ export function exerciseMetrics(def: ExerciseDefinition): ControlMetric[] {
 
 /** Default settings until the specialist changes them (or the backend is unavailable) */
 export const DEFAULT_EXERCISE_SETTINGS: ExerciseSettings = {
-  exercises: ['pinch', 'keypad', 'openClose', 'arkanoid', 'arkade2', 'isolatedFinger'],
+  exercises: EXERCISE_LIST.map((e) => e.id),
   repetitionsPerSeries: 10,
   levels: { ...DEFAULT_MODEL_CONFIG.levels },
   isolationMin: { ...DEFAULT_MODEL_CONFIG.isolationMin },

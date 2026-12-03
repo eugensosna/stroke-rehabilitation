@@ -62,6 +62,8 @@ export interface CalibrationParams {
   pHigh: number
   /** Δx_min — minimum allowed range by metric kind (fractions of s or radians) */
   dxMin: Record<MetricKind, number>
+  /** Own Δx_min of a control metric ('d2', 'Phi5'…) instead of the value of its kind */
+  dxMinByMetric?: Record<string, number>
   /** Duration of the preparation (countdown) and the recording of a step, s */
   prepS: number
   recordS: number

@@ -6,6 +6,8 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import BigButton from '@/components/exercise/BigButton.vue'
 import { EXERCISE_LIST, exerciseMetrics, type ExerciseDefinition } from '@/exercises/definitions'
 import { useExerciseStore } from '@/store/exercise_store'
+import { settingsFor } from '@/services/exercise_service'
+import { localDay } from '@/utils/profileFormat'
 import { isGuest } from '@/services/mock_adapter'
 import { localeTag } from '@/i18n'
 
@@ -15,8 +17,19 @@ const store = useExerciseStore()
 onMounted(() => void store.load())
 
 const assigned = computed(() =>
-  EXERCISE_LIST.filter((e) => !store.settings || store.settings.exercises.includes(e.id)),
+  EXERCISE_LIST.filter((e) => !store.settings || store.settings.exercises.includes(e.id) || planned(e)),
 )
+
+/** Planned and completed series of the exercise today; null — the exercise is not in the plan */
+function planned(def: ExerciseDefinition): { done: number; total: number; reps: number; seconds: number } | null {
+  const item = store.plan.items.find((i) => i.exerciseId === def.id)
+  if (!item || !store.settings) return null
+  const done = store.series.filter(
+    (s) => s.exerciseId === def.id && new Date(s.startedAt).toLocaleDateString('sv') === localDay(),
+  ).length
+  const own = settingsFor(store.settings, def.id)
+  return { done, total: item.series, reps: own.repetitionsPerSeries, seconds: Math.round(1 / own.targetFrequencyHz) }
+}
 
 function status(def: ExerciseDefinition): 'ok' | 'small' {
   const ranges = store.ranges
@@ -68,6 +81,15 @@ const date = (iso: string) => new Date(iso).toLocaleDateString(localeTag(), { da
           <h2 class="text-3xl font-bold">{{ ex.gameTitle }}</h2>
           <p class="text-xl font-semibold text-gray-700 dark:text-gray-300">{{ ex.title }}</p>
           <p class="text-2xl leading-snug">{{ ex.instruction }}</p>
+          <p
+            v-if="planned(ex)"
+            class="rounded-xl bg-blue-50 px-4 py-3 text-xl text-blue-950 dark:bg-blue-950 dark:text-blue-100"
+            data-testid="plan-today"
+          >
+            <b>{{ $t('exercises.plan.today', { n: Math.min(planned(ex)!.done, planned(ex)!.total), total: planned(ex)!.total }) }}</b>
+            <span v-if="planned(ex)!.done >= planned(ex)!.total"> ✓ {{ $t('exercises.plan.done') }}</span>
+            <span v-else class="block">{{ $t('exercises.plan.details', { n: planned(ex)!.reps, s: planned(ex)!.seconds }) }}</span>
+          </p>
           <p v-if="last(ex)" class="text-xl text-gray-800 dark:text-gray-200">
             {{
               $t('exercises.lastTime', {

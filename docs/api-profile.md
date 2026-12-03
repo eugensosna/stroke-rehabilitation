@@ -25,7 +25,7 @@
   "bio": "Відновлюю моторику правої руки після інсульту. Займаюся щоранку.",
   "avatar": "preset:owl",
   "authProvider": "GOOGLE",
-  "role": "USER",
+  "role": "PATIENT",
   "registeredAt": "2026-09-02T08:15:00Z",
   "rank": {
     "level": 3,

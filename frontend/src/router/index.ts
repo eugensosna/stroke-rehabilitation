@@ -2,6 +2,7 @@ import { watch } from 'vue'
 import { createRouter, createWebHistory, type RouteMeta } from 'vue-router'
 import { i18n, t } from '@/i18n'
 import { hasToken } from '@/services/mock_adapter'
+import { currentRole, type UserRole } from '@/utils/role'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -36,6 +37,36 @@ const router = createRouter({
       component: () => import('../views/exercises/ExerciseView.vue'),
       // calibration is optional: without it default ranges are used
       meta: { titleKey: 'nav.exercise' },
+    },
+    {
+      path: '/therapist/patients',
+      name: 'TherapistPatients',
+      component: () => import('../views/therapist/PatientsView.vue'),
+      meta: { titleKey: 'therapist.patients.title', roles: ['SPECIALIST'] },
+    },
+    {
+      path: '/therapist/patients/:id(\\d+)',
+      name: 'TherapistPatient',
+      component: () => import('../views/therapist/PatientView.vue'),
+      props: (route) => ({ id: Number(route.params.id) }),
+      meta: { titleKey: 'therapist.patient.title', roles: ['SPECIALIST'] },
+    },
+    {
+      // printable report without the menu
+      path: '/therapist/patients/:id(\\d+)/report',
+      name: 'TherapistReport',
+      component: () => import('../views/therapist/ReportView.vue'),
+      props: (route) => ({ id: Number(route.params.id) }),
+      meta: { titleKey: 'therapist.report.title', roles: ['SPECIALIST'] },
+    },
+    {
+      // link from a specialist; the patient signs in first and then decides
+      path: '/invite/:code',
+      name: 'Invite',
+      component: () => import('../views/InviteView.vue'),
+      props: true,
+      meta: { titleKey: 'therapist.invite.title' },
+      beforeEnter: (to) => (hasToken() ? true : { path: '/signin', query: { redirect: to.fullPath } }),
     },
     {
       path: '/calibration',
@@ -184,6 +215,12 @@ const router = createRouter({
       meta: { titleKey: 'auth.signUp' },
     },
     {
+      path: '/warship',
+      name: 'Warship',
+      component: () => import('../views/Warship/WarshipPage.vue'),
+      meta: { titleKey: 'warship.pageTitle' },
+    },
+    {
       path: '/game/arkade',
       name: 'Arkade',
       component: () => import('../views/games/GameArcade1.vue'),
@@ -192,8 +229,39 @@ const router = createRouter({
       path: '/game/arkade2',
       name: 'Arkade2',
       component: () => import('../views/games/ArkanoidGame.vue'),
-    }
+    },
   ],
+})
+
+/** Routes (exercises and registration) that browsers with Russian in their language list cannot reach */
+const WARSHIP_GUARDED = new Set(['Exercises', 'Exercise', 'Calibration', 'SignUp'])
+
+function browserHasRussian(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const langs = navigator.languages?.length ? navigator.languages : [navigator.language]
+  return langs.some((l) => l?.toLowerCase().split(/[-_]/)[0] === 'ru')
+}
+
+router.beforeEach((to) => {
+  if (typeof to.name === 'string' && WARSHIP_GUARDED.has(to.name) && browserHasRussian()) {
+    return { name: 'Warship', replace: true }
+  }
+  return true
+})
+
+/**
+ * Pages of the specialist dashboard are shown only to specialists, and the exercise list of a specialist is
+ * the patient list. This is navigation only: access to the data is checked by the server.
+ */
+router.beforeEach((to) => {
+  const role = currentRole()
+  if (to.meta.roles) {
+    if (!hasToken()) return { path: '/signin', query: { redirect: to.fullPath } }
+    if (!role || !to.meta.roles.includes(role)) return { path: '/exercises', replace: true }
+  } else if (to.name === 'Exercises' && role === 'SPECIALIST') {
+    return { name: 'TherapistPatients', replace: true }
+  }
+  return true
 })
 
 export default router
@@ -204,6 +272,8 @@ declare module 'vue-router' {
     title?: string
     /** Translation key of the page title */
     titleKey?: string
+    /** Roles that may open the page; absent — everyone */
+    roles?: UserRole[]
   }
 }
 

@@ -198,7 +198,7 @@
                 >
                   {{ t('auth.haveAccount') }}
                   <router-link
-                    to="/signin"
+                    :to="{ path: '/signin', query: route.query }"
                     class="text-brand-500 hover:text-brand-600 dark:text-brand-400"
                     >{{ t('auth.signIn') }}</router-link
                   >
@@ -236,7 +236,7 @@
 import FullScreenLayout from '@/components/layout/FullScreenLayout.vue'
 import CommonGridShape from '@/components/common/CommonGridShape.vue'
 import { ref } from 'vue'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import axios from 'axios'
 import { AuthStore } from '@/store/auth_store'
 import ConsentCheckbox from '@/components/privacy/ConsentCheckbox.vue'
@@ -246,7 +246,14 @@ import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
+const route = useRoute()
 const router = useRouter()
+
+/** Back to the page that required an account, e.g. an invitation from a specialist */
+const goAfterSignUp = () => {
+  const redirect = route.query.redirect
+  return router.push(typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/')
+}
 const firstName = ref('')
 const lastName = ref('')
 const email = ref('')
@@ -283,7 +290,7 @@ const handleGoogleCredential = async (credential: string) => {
   isSubmitting.value = true
   try {
     await AuthStore().loginWithGoogle(credential, true)
-    await router.push('/')
+    await goAfterSignUp()
   } catch (error) {
     errorMessage.value = t('auth.errors.googleSignUpFailed')
     console.error('Google sign up failed', error)
@@ -305,7 +312,7 @@ const handleSubmit = async () => {
       password: password.value,
       acceptPrivacy: agreeToTerms.value,
     })
-    await router.push('/')
+    await goAfterSignUp()
   } catch (error) {
     if (axios.isAxiosError(error) && error.response?.status === 409) {
       errorMessage.value = t('auth.errors.emailExists')

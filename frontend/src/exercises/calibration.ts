@@ -84,6 +84,23 @@ export function calibrationSteps(kind: 'full' | 'short', exercises: ExerciseId[]
   return CALIBRATION_STEPS.filter((s) => needed.has(s.id))
 }
 
+/** Δx_min of the metric: its own value or the value of its kind */
+export function dxMinOf(metric: ControlMetric, params: Pick<CalibrationParams, 'dxMin' | 'dxMinByMetric'>): number {
+  return params.dxMinByMetric?.[metric] ?? params.dxMin[metricInfo(metric).kind]
+}
+
+/** Availability for the current Δx_min: the specialist may have changed it after the calibration */
+export function withCurrentDxMin(
+  ranges: CalibrationRanges,
+  params: Pick<CalibrationParams, 'dxMin' | 'dxMinByMetric'>,
+): CalibrationRanges {
+  const out: CalibrationRanges = {}
+  for (const [m, r] of Object.entries(ranges) as [ControlMetric, StoredRange][]) {
+    out[m] = STEP_BY_METRIC[m] ? { ...r, unavailable: Math.abs(r.xg - r.xr) < dxMinOf(m, params) } : r
+  }
+  return out
+}
+
 /** Metric values of the recorded frames */
 export function sampleMetrics(frames: readonly FrameMetrics[], metrics: readonly ControlMetric[]): Record<string, number[]> {
   const out: Record<string, number[]> = {}
@@ -101,9 +118,9 @@ export function stepRange(
   stepFrames: readonly FrameMetrics[],
   params: CalibrationParams,
 ): StoredRange | null {
-  const { kind, direction } = metricInfo(metric)
+  const { direction } = metricInfo(metric)
   const values = [...restFrames, ...stepFrames].map((f) => metricValue(f, metric))
-  return calibrateRange(values, direction, params.dxMin[kind], params.pLow, params.pHigh)
+  return calibrateRange(values, direction, dxMinOf(metric, params), params.pLow, params.pHigh)
 }
 
 /**
@@ -118,7 +135,7 @@ export function mergeShortCalibration(
 ): CalibrationRanges {
   const out: CalibrationRanges = { ...(previous ?? {}) }
   for (const [metric, range] of Object.entries(fresh) as [ControlMetric, StoredRange][]) {
-    out[metric] = extendRange(range, previousAmplitudes[metric], params.dxMin[metricInfo(metric).kind])
+    out[metric] = extendRange(range, previousAmplitudes[metric], dxMinOf(metric, params))
   }
   return out
 }

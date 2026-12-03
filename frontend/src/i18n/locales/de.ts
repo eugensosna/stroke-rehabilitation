@@ -80,8 +80,10 @@ const de = {
     errors: {
       googleNoAccount:
         'Für diese Google-Adresse gibt es noch kein Konto. Bitte registrieren Sie sich und stimmen Sie der Datenschutzerklärung zu.',
-      googleFailed: 'Die Anmeldung mit Google ist fehlgeschlagen. Bitte versuchen Sie es später erneut.',
-      googleSignUpFailed: 'Die Registrierung mit Google ist fehlgeschlagen. Bitte versuchen Sie es später erneut.',
+      googleFailed:
+        'Die Anmeldung mit Google ist fehlgeschlagen. Bitte versuchen Sie es später erneut.',
+      googleSignUpFailed:
+        'Die Registrierung mit Google ist fehlgeschlagen. Bitte versuchen Sie es später erneut.',
       emptyCredentials: 'Geben Sie E-Mail-Adresse und Passwort ein.',
       invalidCredentials: 'E-Mail-Adresse oder Passwort ist falsch.',
       signInFailed: 'Die Anmeldung ist fehlgeschlagen. Bitte versuchen Sie es später erneut.',
@@ -89,13 +91,15 @@ const de = {
       emptyEmail: 'Geben Sie Ihre E-Mail-Adresse ein.',
       passwordLength: 'Das Passwort muss mindestens {n} Zeichen lang sein.',
       consentRequired: 'Um ein Konto zu erstellen, stimmen Sie bitte der Datenschutzerklärung zu.',
-      emailExists: 'Ein Benutzer mit dieser E-Mail-Adresse existiert bereits. Bitte melden Sie sich an.',
+      emailExists:
+        'Ein Benutzer mit dieser E-Mail-Adresse existiert bereits. Bitte melden Sie sich an.',
       checkData: 'Bitte überprüfen Sie Ihre Eingaben.',
       signUpFailed: 'Die Registrierung ist fehlgeschlagen. Bitte versuchen Sie es später erneut.',
     },
   },
   errors: {
-    network: 'Keine Verbindung zum Server. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
+    network:
+      'Keine Verbindung zum Server. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
     nameTaken: 'Dieser Spitzname ist bereits vergeben',
     sessionExpired: 'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.',
     notFound: {
@@ -106,11 +110,13 @@ const de = {
     },
   },
   camera: {
-    notAllowed: 'Der Zugriff auf die Webcam wurde nicht erlaubt. Erlauben Sie ihn in den Browsereinstellungen.',
+    notAllowed:
+      'Der Zugriff auf die Webcam wurde nicht erlaubt. Erlauben Sie ihn in den Browsereinstellungen.',
     notFound: 'Keine Webcam gefunden.',
     busy: 'Die Webcam wird von einem anderen Programm verwendet.',
     unavailable: 'Webcam nicht verfügbar.',
-    modelError: 'Das Modell zur Handerkennung konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung.',
+    modelError:
+      'Das Modell zur Handerkennung konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung.',
     game: {
       notAllowed: 'Der Kamerazugriff wurde nicht erlaubt — das Spiel läuft ohne Kamera.',
       notFound: 'Keine Kamera gefunden — das Spiel läuft ohne Kamera.',
@@ -134,8 +140,9 @@ const de = {
     },
     opposition: {
       title: 'Daumenopposition',
-      gameTitle: 'Zahlenschloss',
-      instruction: 'Berühren Sie mit dem Daumen die Spitze des leuchtenden Fingers. Die richtige Reihenfolge öffnet das Schloss.',
+      gameTitle: 'Tresor',
+      instruction:
+        'Berühren Sie mit dem Daumen die Spitze des leuchtenden Fingers und halten Sie die Berührung. Die richtige Reihenfolge öffnet den Tresor.',
     },
     keypad: {
       title: 'Zeigen mit gestrecktem Finger',
@@ -146,7 +153,8 @@ const de = {
     openClose: {
       title: 'Öffnen und Schließen der Hand',
       gameTitle: 'Heißluftballon',
-      instruction: 'Öffnen Sie die Handfläche, damit der Ballon steigt, und ballen Sie die Faust, damit er sinkt. Fliegen Sie durch die Lücken.',
+      instruction:
+        'Öffnen Sie die Handfläche, damit der Ballon steigt, und ballen Sie die Faust, damit er sinkt. Fliegen Sie durch die Lücken.',
     },
     arkanoid: {
       title: 'Handbewegung nach links und rechts',
@@ -186,6 +194,11 @@ const de = {
     ok: 'Die Hand ist gut positioniert',
   },
   exercises: {
+    plan: {
+      today: 'Plan für heute: {n} von {total} erledigt',
+      done: 'Geschafft!',
+      details: 'Wiederholungen pro Serie: {n}. Tempo: eine Wiederholung in etwa {s} s',
+    },
     guest: {
       title: 'Gastmodus.',
       text: 'Sie können die Kalibrierung und alle Übungen ohne Registrierung ausprobieren. Die Ergebnisse werden nur in diesem Browser gespeichert, Ihre Fachkraft sieht sie nicht.',
@@ -204,7 +217,8 @@ const de = {
     finger: 'Finger',
     progressLabel: 'Ausgeführte Wiederholungen in der Serie',
     pause: 'Pause',
-    pauseText: 'Hand nicht sichtbar. Halten Sie die Hand vor die Kamera, dann geht die Übung weiter.',
+    pauseText:
+      'Hand nicht sichtbar. Halten Sie die Hand vor die Kamera, dann geht die Übung weiter.',
     defaultRanges:
       'Es werden Durchschnittswerte verwendet. Wenn Ihnen die Übung zu leicht oder zu schwer vorkommt, führen Sie die Kalibrierung durch.',
     loadingModel: 'Webcam wird eingeschaltet und das Modell zur Handerkennung geladen…',
@@ -229,16 +243,19 @@ const de = {
     save: {
       nothing: 'In dieser Serie gab es keine Versuche — nichts zu speichern.',
       saving: 'Ergebnisse werden gespeichert…',
-      savedLocal: 'Die Ergebnisse wurden nur in diesem Browser gespeichert. Melden Sie sich an, damit Ihre Fachkraft sie sieht.',
+      savedLocal:
+        'Die Ergebnisse wurden nur in diesem Browser gespeichert. Melden Sie sich an, damit Ihre Fachkraft sie sieht.',
       saved: 'Ergebnisse gespeichert. Ihre Rehabilitationsfachkraft sieht sie in ihrem Bereich.',
-      error: 'Die Ergebnisse konnten nicht gespeichert werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
+      error:
+        'Die Ergebnisse konnten nicht gespeichert werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
     },
   },
   calibration: {
     short: 'Kurze Kalibrierung',
     full: 'Vollständige Kalibrierung',
     start: 'Kalibrierung starten',
-    intro1: 'Die App merkt sich, wie gut Sie Ihre Finger gerade bewegen können. Davon hängt der Schwierigkeitsgrad der Übungen ab.',
+    intro1:
+      'Die App merkt sich, wie gut Sie Ihre Finger gerade bewegen können. Davon hängt der Schwierigkeitsgrad der Übungen ab.',
     intro2:
       'Es folgen {steps}. Sehen Sie sich bei jedem Schritt das Bild an, warten Sie den Countdown ab und führen Sie die Bewegung aus, solange aufgezeichnet wird.',
     intro3: 'Setzen Sie sich so, dass Ihre Hand in der Webcam rechts gut zu sehen ist.',
@@ -253,11 +270,14 @@ const de = {
     beginStep: 'Schritt starten',
     retry: 'Noch einmal',
     searchingHand: 'Hand wird gesucht…',
-    saveError: 'Die Kalibrierung konnte nicht auf dem Server gespeichert werden. Sie wird nur in dieser Sitzung verwendet.',
+    saveError:
+      'Die Kalibrierung konnte nicht auf dem Server gespeichert werden. Sie wird nur in dieser Sitzung verwendet.',
     result: {
       ok: 'Fertig!',
-      noHand: 'Die Hand war schlecht zu sehen. Halten Sie die Hand vor die Kamera und versuchen Sie es erneut.',
-      small: 'Die Bewegung ist zu klein. Versuchen Sie es erneut oder überspringen Sie diesen Schritt.',
+      noHand:
+        'Die Hand war schlecht zu sehen. Halten Sie die Hand vor die Kamera und versuchen Sie es erneut.',
+      small:
+        'Die Bewegung ist zu klein. Versuchen Sie es erneut oder überspringen Sie diesen Schritt.',
     },
     log: {
       title: 'Protokoll',
@@ -270,11 +290,13 @@ const de = {
     steps: {
       rest: {
         title: 'Ausgangsposition',
-        instruction: 'Entspannen Sie die Hand und drehen Sie die Handfläche zur Kamera. Halten Sie sie still.',
+        instruction:
+          'Entspannen Sie die Hand und drehen Sie die Handfläche zur Kamera. Halten Sie sie still.',
       },
       openClose: {
         title: 'Hand öffnen und Faust',
-        instruction: 'Öffnen Sie die Handfläche so weit wie möglich und ballen Sie dann die Faust. Wiederholen Sie dies bis zum Ende der Aufnahme.',
+        instruction:
+          'Öffnen Sie die Handfläche so weit wie möglich und ballen Sie dann die Faust. Wiederholen Sie dies bis zum Ende der Aufnahme.',
       },
       pinch: {
         title: 'Pinzettengriff',
@@ -298,7 +320,8 @@ const de = {
       },
       flex1: {
         title: 'Beugen: Daumen',
-        instruction: 'Beugen Sie nur den Daumen so weit wie möglich und strecken Sie ihn dann. Wiederholen Sie dies bis zum Ende der Aufnahme.',
+        instruction:
+          'Beugen Sie nur den Daumen so weit wie möglich und strecken Sie ihn dann. Wiederholen Sie dies bis zum Ende der Aufnahme.',
       },
       flex2: {
         title: 'Beugen: Zeigefinger',
@@ -328,12 +351,23 @@ const de = {
       arkanoid: 'Arkanoid',
     },
     aria: {
+      safe: 'Spiel „Tresor“: Daumenopposition',
       arkanoid: 'Spiel „Arkanoid“: Handbewegung nach links und rechts',
       arkade2: 'Spiel „Arkanoid mit Boni“',
       balloon: 'Spiel „Heißluftballon“: Öffnen und Schließen der Hand',
       keypad: 'Spiel „Zahlenschloss“: Zeigen mit gestrecktem Finger',
       garden: 'Spiel „Garten“: Pinzettengriff',
       piano: 'Spiel „Klavier“: isolierte Fingerbewegungen',
+    },
+    safe: {
+      start: 'Berühren Sie mit dem Daumen den leuchtenden Finger',
+      hold: 'Gut! Halten Sie die Finger zusammen',
+      release: 'Gezählt! Öffnen Sie die Finger',
+      good: 'Richtig! Nächster Finger',
+      retry: 'Noch einmal: derselbe Finger',
+      wrong: 'Berührt: {x}. Gesucht: {y}',
+      opened: 'Der Tresor ist offen! Neue Kombination',
+      openedCount: 'Geöffnete Tresore: {n}',
     },
     piano: {
       hint: 'Beugen Sie nur den Finger der leuchtenden Taste',
@@ -417,7 +451,8 @@ const de = {
     tryAgain: 'Nochmal versuchen',
     livesOver: 'Keine Leben mehr — gleich beginnt ein neues Spiel',
     winRestart: 'Sieg! Gleich beginnt ein neues Spiel',
-    diffStats: 'Tempo: {speed} · Zuwachs pro Welle: +{growth}% · Schläger: {paddle}px · Leben: {lives}',
+    diffStats:
+      'Tempo: {speed} · Zuwachs pro Welle: +{growth}% · Schläger: {paddle}px · Leben: {lives}',
     hintControls: '🖱️ Maus / ⬅️➡️ Pfeiltasten / ✋ Handgelenk (Kamera) — Steuerung',
     hintKeys: '␣ Leertaste — Ball starten · P — Pause',
     hintGoal: 'Zerstören Sie alle 3 Wellen von Steinen, sammeln Sie die Boni ● und ×3',
@@ -521,7 +556,8 @@ const de = {
     },
     validation: {
       nameLength: 'Der Spitzname muss zwischen {min} und {max} Zeichen lang sein',
-      namePattern: 'Der Spitzname darf nur Buchstaben, Ziffern, Leerzeichen und die Zeichen _ . - enthalten',
+      namePattern:
+        'Der Spitzname darf nur Buchstaben, Ziffern, Leerzeichen und die Zeichen _ . - enthalten',
       fullNameLength: 'Der Name muss zwischen {min} und {max} Zeichen lang sein',
       bioLength: 'Über mich — höchstens {max} Zeichen',
     },
@@ -599,7 +635,8 @@ const de = {
       subtitleEmpty: 'Übungsversuche im gewählten Zeitraum',
       subtitle: '{pct} erfolgreiche Versuche im Zeitraum ({successes} von {attempts})',
       emptyTitle: 'Noch keine Übungsversuche',
-      emptyText: 'Hier erscheint das Verhältnis erfolgreicher und fehlgeschlagener Versuche für jede Übung.',
+      emptyText:
+        'Hier erscheint das Verhältnis erfolgreicher und fehlgeschlagener Versuche für jede Übung.',
     },
   },
   legal: {
@@ -615,7 +652,8 @@ const de = {
     consent: {
       text: 'Ich habe die {link} gelesen und willige in die Verarbeitung meiner personenbezogenen Daten{health} ein. Die Einwilligung kann jederzeit widerrufen werden, indem das Konto im Profil gelöscht wird.',
       policyLink: 'Datenschutzerklärung',
-      health: ', einschließlich Gesundheitsdaten (Übungs- und Kalibrierungsergebnisse), zu Rehabilitationszwecken',
+      health:
+        ', einschließlich Gesundheitsdaten (Übungs- und Kalibrierungsergebnisse), zu Rehabilitationszwecken',
     },
     youtube: {
       notice: 'Das Video wird auf YouTube gehostet, das eigene Cookies setzen kann.',
@@ -654,31 +692,41 @@ const de = {
     card: {
       title: 'Meine Daten und Privatsphäre',
       scheduledTitle: 'Das Konto wird am {date} gelöscht.',
-      scheduledText: 'Bis dahin können Sie den Antrag zurückziehen oder eine Kopie Ihrer Daten herunterladen.',
+      scheduledText:
+        'Bis dahin können Sie den Antrag zurückziehen oder eine Kopie Ihrer Daten herunterladen.',
       cancelDeletion: 'Löschung abbrechen',
       consentGiven: 'Die Einwilligung zur {link} (Version {version}) wurde am {date} erteilt.',
       consentMissing: 'Eine Einwilligung zur {link} ist nicht erfasst.',
       policyLink: 'Datenschutzerklärung',
-      policyUpdated: 'Die Erklärung wurde auf Version {v} aktualisiert. Bitte lesen Sie sie und bestätigen Sie Ihre Einwilligung.',
+      policyUpdated:
+        'Die Erklärung wurde auf Version {v} aktualisiert. Bitte lesen Sie sie und bestätigen Sie Ihre Einwilligung.',
       acceptCurrent: 'Ich stimme der aktuellen Version zu',
       exportTitle: 'Meine Daten herunterladen',
-      exportText: 'Profil, Übungsergebnisse, Kalibrierungen und Spielsitzungen in einem maschinenlesbaren Format.',
+      exportText:
+        'Profil, Übungsergebnisse, Kalibrierungen und Spielsitzungen in einem maschinenlesbaren Format.',
       preparing: 'Wird vorbereitet…',
       cookiesTitle: 'Cookies und Browserdaten',
       clearLocal: 'Daten in diesem Browser löschen',
-      clearConfirm: 'App-Daten aus diesem Browser löschen (Gastergebnisse, Einstellungen, Cookie-Auswahl)?',
+      clearConfirm:
+        'App-Daten aus diesem Browser löschen (Gastergebnisse, Einstellungen, Cookie-Auswahl)?',
       deleteTitle: 'Konto löschen',
-      deleteText: 'Das Konto und alle zugehörigen Daten werden gelöscht: Profil, Übungsergebnisse, Kalibrierungen, Spielsitzungen.',
-      deleteGrace: 'Die Löschung erfolgt in {days}; bis dahin kann der Antrag zurückgezogen werden.',
+      deleteText:
+        'Das Konto und alle zugehörigen Daten werden gelöscht: Profil, Übungsergebnisse, Kalibrierungen, Spielsitzungen.',
+      deleteGrace:
+        'Die Löschung erfolgt in {days}; bis dahin kann der Antrag zurückgezogen werden.',
       requestDeletion: 'Löschung beantragen',
-      inactiveDelete: 'Profile ohne Anmeldung seit mehr als {months} Monaten werden automatisch gelöscht.',
-      inactiveAnonymize: 'Profile ohne Anmeldung seit mehr als {months} Monaten werden automatisch anonymisiert.',
+      inactiveDelete:
+        'Profile ohne Anmeldung seit mehr als {months} Monaten werden automatisch gelöscht.',
+      inactiveAnonymize:
+        'Profile ohne Anmeldung seit mehr als {months} Monaten werden automatisch anonymisiert.',
       dialogTitle: 'Konto löschen?',
-      dialogText: 'Nach der Bestätigung kann diese Aktion nicht rückgängig gemacht werden. Laden Sie am besten zuerst eine Kopie Ihrer Daten herunter.',
+      dialogText:
+        'Nach der Bestätigung kann diese Aktion nicht rückgängig gemacht werden. Laden Sie am besten zuerst eine Kopie Ihrer Daten herunter.',
       dialogTextGrace:
         'Nach Ablauf von {days} kann diese Aktion nicht rückgängig gemacht werden. Laden Sie am besten zuerst eine Kopie Ihrer Daten herunter.',
       currentPassword: 'Aktuelles Passwort',
-      understand: 'Mir ist bewusst, dass mein Konto und alle personenbezogenen Daten endgültig gelöscht werden.',
+      understand:
+        'Mir ist bewusst, dass mein Konto und alle personenbezogenen Daten endgültig gelöscht werden.',
       errors: {
         load: 'Die Datenschutzeinstellungen konnten nicht geladen werden',
         export: 'Die Daten konnten nicht exportiert werden',
@@ -776,8 +824,258 @@ const de = {
       text: 'Erstellen Sie ein kostenloses Konto, um Ihre Ergebnisse zu speichern und mit Ihrer Rehabilitationsfachkraft zu teilen.',
     },
     footer: {
-      disclaimer: 'Eine Trainingshilfe, kein Medizinprodukt. Stimmen Sie die Übungen mit Ihrer Rehabilitationsfachkraft ab.',
+      disclaimer:
+        'Eine Trainingshilfe, kein Medizinprodukt. Stimmen Sie die Übungen mit Ihrer Rehabilitationsfachkraft ab.',
       license: 'Open Source · Apache License 2.0',
+    },
+  },
+  therapist: {
+    unavailable: 'Wegen zu kleinem Bewegungsumfang nicht verfügbar',
+    noSeries: 'Keine Übungen in diesem Zeitraum',
+    noSeriesText:
+      'Wählen Sie einen längeren Zeitraum oder warten Sie, bis die Person trainiert hat.',
+    truncated: 'Angezeigte letzte Serien: {n}',
+    tabs: {
+      journal: 'Sitzungsprotokoll',
+      progress: 'Verlauf',
+      tracking: 'Erkennungsqualität',
+      calibrations: 'Kalibrierungen',
+      plan: 'Plan',
+      settings: 'Übungseinstellungen',
+    },
+    patients: {
+      title: 'Patienten',
+      search: 'Suche nach Name oder E-Mail',
+      loadError: 'Die Patientenliste konnte nicht geladen werden',
+      empty: 'Noch keine Patienten',
+      emptyText: 'Erstellen Sie eine Einladung und geben Sie den Code oder Link weiter.',
+      planDone: '{n} von {total}',
+      noPlan: 'ohne Plan, Serien: {n}',
+      never: 'noch keine',
+      notFound: 'Nichts gefunden',
+      columns: {
+        name: 'Patient',
+        last: 'Letzte Sitzung',
+        sessions: 'Sitzungen in 7 Tagen',
+        success: 'Erfolgsquote in 7 Tagen',
+        calibration: 'Kalibrierung',
+        plan: 'Geplante Serien erledigt (7 Tage)',
+        attention: 'Hinweis',
+      },
+    },
+    patient: {
+      title: 'Patientenkarte',
+      assigned: 'Zugriff seit {date}',
+      loadError: 'Die Patientendaten konnten nicht geladen werden',
+    },
+    units: {
+      s: '× s',
+      deg: '°',
+      depth: 'Anteil der Entfernung',
+      frame: 'Anteil des Bildes',
+      sec: 's',
+      hz: 'Hz',
+      fps: 'Bilder/s',
+    },
+    journal: {
+      all: 'Alle Übungen',
+      export: 'CSV herunterladen',
+      details: 'Details der Serie',
+      noRepetitions: 'Keine Wiederholungen',
+      date: 'Datum und Uhrzeit',
+      time: 'Uhrzeit',
+      exercise: 'Übung',
+      result: 'Erfolgreiche / alle Versuche',
+      attempts: 'Versuche',
+      successes: 'Erfolgreiche Versuche',
+      successRate: 'Erfolgsquote, %',
+      amplitude: 'Amplitude: Mittel / max.',
+      amplitudeOne: 'Amplitude',
+      meanAmplitude: 'Mittlere Amplitude',
+      maxAmplitude: 'Maximale Amplitude',
+      unit: 'Einheit der Amplitude',
+      frequency: 'Frequenz, Hz',
+      rhythm: 'Rhythmusvariation, %',
+      hold: 'Halten, s',
+      isolation: 'Isolation',
+      range: 'Kalibrierbereich',
+      level: 'Stufe',
+      levelOne: 'Stufe',
+      startLevel: 'Anfangsstufe',
+      endLevel: 'Endstufe',
+      duration: 'Aktive Zeit, min',
+      quality: 'Erkennungsqualität',
+      detection: 'Bilder mit Hand',
+      fps: 'Bilder/s',
+      rep: '№',
+      finger: 'Finger',
+      repResult: 'Ergebnis',
+      angles: 'Gelenkwinkel (ab Fingergrundgelenk)',
+      ok: 'erfolgreich',
+      failed: 'nicht geschafft',
+    },
+    charts: {
+      mean: 'Mittel',
+      max: 'Maximum',
+      success: 'Anteil erfolgreicher Versuche',
+      successAll: 'Anteil erfolgreicher Versuche (alle Übungen)',
+      level: 'Schwierigkeitsstufe',
+      amplitude: 'Bewegungsamplitude',
+      isolation: 'Isolation der Fingerbewegungen',
+      range: 'Kalibrierbereich',
+      rangeText: 'Von der Ausgangsposition bis zur größten Bewegung',
+      rangeMetric: 'Messgröße des Kalibrierbereichs:',
+      frequency: 'Wiederholungsfrequenz',
+      rhythm: 'Rhythmusvariation',
+      rhythmText: 'Ein kleinerer Wert bedeutet einen gleichmäßigeren Rhythmus',
+      hold: 'Haltezeit',
+      flexion: 'Fingerbeugung im Vergleich zum Mittelwert',
+      flexionText:
+        'Gesamtwinkel Φₖ bei größter Öffnung: Ein Finger mit größerem Winkel als das Mittel streckt sich schlechter',
+      flexionMean: 'Mittelwert Φ̄',
+      detection: 'Anteil der Bilder mit sichtbarer Hand',
+      fps: 'Mittlere Bildverarbeitungsrate',
+      trackingText:
+        'Wenn sich die Ergebnisse zusammen mit diesen Werten verschlechtert haben, kann die Ursache bei Licht, Kamera oder Gerät liegen und nicht bei der Handbewegung.',
+    },
+    settings: {
+      loadError: 'Die Einstellungen konnten nicht geladen werden',
+      saveError: 'Die Einstellungen konnten nicht gespeichert werden',
+      saved: 'Einstellungen gespeichert. Sie gelten, sobald die App erneut geöffnet wird',
+      perExercise:
+        'Serie und Schwierigkeitsstufen werden für jede Übung festgelegt. Wählen Sie eine Übung:',
+      applyToAll: 'Diese Werte für alle Übungen übernehmen',
+      applied: 'Werte kopiert. Speichern Sie die Einstellungen, damit sie gelten',
+      hasErrors: 'Es gibt ungültige Werte',
+      save: 'Speichern',
+      reset: 'Standardwerte wiederherstellen',
+      isDefault: 'Es wurden noch keine Einstellungen festgelegt — es gelten die Standardwerte.',
+      preview: 'Stufe {level}: Ziel {pct} % des Bereichs, Halten {s} s, Zeit pro Versuch {time} s',
+      groups: {
+        exercises: 'Zugewiesene Übungen',
+        series: 'Serie',
+        levels: 'Schwierigkeitsstufen',
+        isolation: 'Mindestisolation der Fingerbewegungen',
+        ranges: 'Mindestbewegungsumfang',
+      },
+      help: {
+        series:
+          'Das Tempo wird im Tagesplan angezeigt; im „Heißluftballon“ steuert es auch die Hindernisse.',
+        levels:
+          'Ziel und Haltezeit steigen mit der Stufe, die Zeit pro Versuch sinkt. Für „Zahlenschloss“ und „Arkanoid“ gelten nur die Stufengrenzen.',
+        isolation:
+          'Eine Bewegung zählt, wenn die anderen Finger fast ruhig bleiben. 100 % bedeutet, dass sich nur der Zielfinger bewegt.',
+        ranges:
+          'Ist der kalibrierte Bereich kleiner, ist die Übung nicht verfügbar. Abstände sind Anteile der Handflächenlänge s.',
+      },
+      fields: {
+        repetitionsPerSeries: 'Wiederholungen pro Serie',
+        targetFrequencyHz: 'Gewünschte Wiederholungsfrequenz',
+        Lmin: 'Niedrigste Stufe',
+        Lmax: 'Höchste Stufe',
+        thetaG1: 'Ziel auf Stufe 1',
+        dTheta: 'Zielsteigerung pro Stufe',
+        tHold1: 'Halten auf Stufe 1',
+        dTHold: 'Steigerung der Haltezeit pro Stufe',
+        tMax1: 'Zeit pro Versuch auf Stufe 1',
+        dTMax: 'Zeitverkürzung pro Stufe',
+        tMaxMin: 'Kürzeste Zeit pro Versuch',
+        distance: 'Abstand des Daumens zur Fingerspitze: {name}',
+        openness: 'Öffnung der Hand',
+        flexion: 'Gesamtbeugung des Fingers: {name}',
+      },
+      errors: {
+        range: 'Erlaubt von {min} bis {max}',
+        noExercises: 'Weisen Sie mindestens eine Übung zu',
+        levels: 'Die höchste Stufe darf nicht unter der niedrigsten liegen',
+        attemptTime: 'Die kürzeste Zeit darf die Zeit auf Stufe 1 nicht überschreiten',
+        holdTooLong: 'Auf der höchsten Stufe ist die Haltezeit länger als die Zeit pro Versuch',
+      },
+    },
+    access: {
+      title: 'Meine Fachkraft',
+      text: 'Die Reha-Fachkraft, der Sie den Zugriff freigeben, sieht Ihren Namen, Ihre E-Mail-Adresse, Übungsergebnisse und Kalibrierung und kann Ihre Übungen anpassen. Kamerabilder sieht sie nicht. Sie können den Zugriff jederzeit widerrufen.',
+      codeOrEmail: 'Einladungscode oder E-Mail der Fachkraft',
+      confirmGrant: 'Zugriff für {name} freigeben?',
+      grant: 'Zugriff freigeben',
+      granted: 'Zugriff freigegeben: {name}',
+      revoke: 'Widerrufen',
+      confirmRevoke: 'Zugriff für {name} widerrufen?',
+      since: 'seit {date}',
+      loadError: 'Die Fachkräfte konnten nicht geladen werden',
+      error: 'Der Zugriff konnte nicht geändert werden. Versuchen Sie es erneut',
+    },
+    alerts: {
+      EXERCISE_UNAVAILABLE: 'Wegen zu kleinem Bewegungsumfang nicht verfügbar: {name}',
+      INACTIVE: 'Tage ohne Training: {n}',
+      PLAN_MISSED: 'Nur {n} % des Plans an den vorherigen Tagen erfüllt',
+      SUCCESS_DROP:
+        'Erfolgsquote innerhalb einer Woche um {n} Prozentpunkte gesunken. Prüfen Sie auch die Erkennungsqualität',
+    },
+    quality: {
+      low: 'Niedrige Erkennungsqualität',
+      ok: 'ausreichend',
+      rule: 'Hand in weniger als {pct} % der Bilder sichtbar oder Verarbeitung langsamer als {n} Bilder/s',
+      count: 'Solche Serien: {n} von {total}',
+      legend:
+        'Rotes Quadrat — Serie mit niedriger Erkennungsqualität, die Ergebnisse können ungenau sein',
+    },
+    calibrations: {
+      date: 'Datum',
+      full: 'vollständig',
+      short: 'kurz',
+      small: 'Bereich zu klein',
+      empty: 'Noch keine Kalibrierungen',
+      emptyText: 'Bis zur ersten Kalibrierung gelten Standardbereiche.',
+      help: 'Bereich von der Ausgangsposition bis zur größten Bewegung. Abstände sind Anteile der Handflächenlänge s, Winkel in Grad.',
+    },
+    plan: {
+      date: 'Plan für den Tag',
+      since: 'Plan gültig seit {date}',
+      none: 'Für diesen Tag gibt es noch keinen Plan.',
+      help: 'Ein gespeicherter Plan gilt ab dem gewählten Tag täglich, bis der nächste beginnt.',
+      rest: 'Keine Serien geplant — das sind Ruhetage.',
+      save: 'Plan speichern',
+      saved: 'Plan gespeichert',
+      loadError: 'Der Plan konnte nicht geladen werden',
+      saveError: 'Der Plan konnte nicht gespeichert werden',
+      columns: {
+        exercise: 'Übung',
+        series: 'Serien pro Tag',
+        repetitions: 'Wiederholungen pro Serie',
+        pace: 'Tempo, Hz',
+      },
+    },
+    invite: {
+      title: 'Einladung einer Fachkraft',
+      help: 'Um eine Person hinzuzufügen, erstellen Sie eine Einladung und geben Sie den Code oder Link weiter. Den Zugriff gibt die Person selbst frei.',
+      create: 'Person einladen',
+      createError: 'Die Einladung konnte nicht erstellt werden',
+      code: 'Code',
+      link: 'Link',
+      copy: 'Kopieren',
+      copied: 'Kopiert',
+      copyByHand: 'Kopieren Sie den Text von Hand',
+      valid: 'Gültig bis {date}, für eine Person. Der Code wird nur jetzt angezeigt.',
+      question: 'Zugriff für {name} freigeben?',
+      decline: 'Nicht jetzt',
+      loadError: 'Die Einladung konnte nicht geprüft werden',
+    },
+    report: {
+      title: 'Bericht über das Heimtraining',
+      open: 'Bericht für einen Zeitraum',
+      from: 'Von',
+      to: 'Bis',
+      period: 'Zeitraum: {min} — {max}',
+      created: 'erstellt am {date}',
+      pdf: 'Als PDF speichern',
+      pdfHint: 'Wählen Sie im Druckdialog „Als PDF speichern“',
+      badPeriod: 'Der Zeitraum darf nicht nach seinem Ende beginnen',
+      trends: 'Kennzahlen: erster → letzter Trainingstag',
+      trendsNote:
+        'Tagesmittelwerte. Serien mit niedriger Erkennungsqualität sind nicht berücksichtigt.',
+      volume: 'Tage / Serien',
+      sessions: 'Liste der Serien',
     },
   },
   cookiePolicy: {
@@ -800,21 +1098,39 @@ const de = {
       auth: { purpose: 'Anmeldung im Konto', term: 'Bis zum Schließen des Tabs' },
       cache: { purpose: 'Profil-Cache, Kalibrierungsstatus', term: 'Bis zum Schließen des Tabs' },
       consent: { purpose: 'Ihre Cookie-Entscheidung', term: '12 Monate' },
-      settings: { purpose: 'Von Ihnen gewähltes Design, Sprache, Ton und Spieleinstellungen', term: 'Bis zum Löschen' },
-      guest: { purpose: 'Übungsergebnisse im Gastmodus (nur in Ihrem Browser)', term: 'Bis zum Löschen' },
-      google: { purpose: 'Anmeldung mit Google — erst nach Klick auf die Schaltfläche', term: 'Gemäß der Richtlinie von Google' },
+      settings: {
+        purpose: 'Von Ihnen gewähltes Design, Sprache, Ton und Spieleinstellungen',
+        term: 'Bis zum Löschen',
+      },
+      guest: {
+        purpose: 'Übungsergebnisse im Gastmodus (nur in Ihrem Browser)',
+        term: 'Bis zum Löschen',
+      },
+      google: {
+        purpose: 'Anmeldung mit Google — erst nach Klick auf die Schaltfläche',
+        term: 'Gemäß der Richtlinie von Google',
+      },
     },
     analytics:
       'Analysedienst ({src}) — anonymisierte Besuchsstatistik. Wird erst nach Einwilligung geladen; beim Widerruf werden seine Cookies gelöscht.',
     notUsed: 'Derzeit nicht verwendet.',
     marketing:
       'Eingebettete YouTube-Videos werden über youtube-nocookie.com und erst nach Ihrer Einwilligung oder nach Klick auf „Video anzeigen“ abgespielt. Werbe-Tracker verwendet die App nicht',
-    marketingConfigured: ', abgesehen von einem vom Administrator eingerichteten Marketing-Skript, das nur mit Einwilligung geladen wird',
+    marketingConfigured:
+      ', abgesehen von einem vom Administrator eingerichteten Marketing-Skript, das nur mit Einwilligung geladen wird',
     manageTitle: 'So verwalten Sie Ihre Auswahl',
-    manage1: 'Die Schaltfläche „Cookie-Einstellungen“ im Seitenmenü, im Profil und auf dieser Seite.',
-    manage2: '„Daten in diesem Browser löschen“ im Profil entfernt alle Einträge der App aus dem localStorage.',
+    manage1:
+      'Die Schaltfläche „Cookie-Einstellungen“ im Seitenmenü, im Profil und auf dieser Seite.',
+    manage2:
+      '„Daten in diesem Browser löschen“ im Profil entfernt alle Einträge der App aus dem localStorage.',
     manage3: 'Sie können Cookies auch in den Browsereinstellungen löschen.',
     questions: 'Fragen: {email}.',
+  },
+  warship: {
+    pageTitle: 'Russisches Kriegsschiff',
+    title: 'Russisches Kriegsschiff, geh …',
+    hint: 'Klicken Sie auf das Bild, um die 3. Sturmbrigade zu unterstützen',
+    imageAlt: 'Ein russisches Kriegsschiff sinkt im Schwarzen Meer',
   },
 }
 

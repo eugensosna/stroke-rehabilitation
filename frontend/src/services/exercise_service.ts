@@ -1,8 +1,34 @@
 import { isAxiosError } from 'axios'
 import { api } from './api'
 import { DEFAULT_EXERCISE_SETTINGS } from '@/exercises/definitions'
-import type { ExerciseId, ExerciseSettings, SeriesRecord, SeriesReport } from '@/types/exercise'
+import type {
+  ExerciseConfig,
+  ExerciseId,
+  ExercisePlan,
+  ExerciseSettings,
+  SeriesRecord,
+  SeriesReport,
+} from '@/types/exercise'
+import { localDay } from '@/utils/profileFormat'
 import { isRecord, unexpectedResponse } from './response_guard'
+
+/** Settings from the server; fields that are missing there have default values */
+export function withDefaultSettings(s: Partial<ExerciseSettings>): ExerciseSettings {
+  const d = structuredClone(DEFAULT_EXERCISE_SETTINGS)
+  return {
+    ...d,
+    ...s,
+    levels: { ...d.levels, ...s.levels },
+    isolationMin: { ...d.isolationMin, ...s.isolationMin },
+    dxMin: { ...d.dxMin, ...s.dxMin },
+  }
+}
+
+/** Settings for one exercise: its own series length, pace and levels instead of the common ones */
+export function settingsFor(s: ExerciseSettings, id: ExerciseId): ExerciseSettings {
+  const own: Partial<ExerciseConfig> = s.perExercise?.[id] ?? {}
+  return { ...s, ...own, levels: { ...s.levels, ...own.levels } }
+}
 
 /** Series reports and exercise settings. Contract — docs/api-exercise.md */
 export const ExerciseService = {
@@ -28,6 +54,12 @@ export const ExerciseService = {
     }
   },
 
+  /** GET /api/v1/patients/me/plan — plan for today; empty if the specialist has not made one */
+  async myPlan(): Promise<ExercisePlan> {
+    const { data } = await api.get<ExercisePlan>('/v1/patients/me/plan', { params: { date: localDay() } })
+    return data
+  },
+
   /** GET /api/exercise-settings/my — settings set by the specialist; defaults if there are none yet */
   async mySettings(): Promise<ExerciseSettings> {
     try {
@@ -36,16 +68,7 @@ export const ExerciseService = {
         throw unexpectedResponse('/exercise-settings/my', response.data)
       }
       const s = (response.data ?? {}) as Partial<ExerciseSettings>
-      // exercises without a game are replaced: opposition → "Code Lock"
-      const replaced: Partial<Record<ExerciseId, ExerciseId>> = { opposition: 'keypad' }
-      if (s.exercises) s.exercises = [...new Set(s.exercises.map((e) => replaced[e] ?? e))]
-      return {
-        ...DEFAULT_EXERCISE_SETTINGS,
-        ...s,
-        levels: { ...DEFAULT_EXERCISE_SETTINGS.levels, ...s.levels },
-        isolationMin: { ...DEFAULT_EXERCISE_SETTINGS.isolationMin, ...s.isolationMin },
-        dxMin: { ...DEFAULT_EXERCISE_SETTINGS.dxMin, ...s.dxMin },
-      }
+      return withDefaultSettings(s)
     } catch (error) {
       console.warn('Exercise settings unavailable, using defaults', error)
       return structuredClone(DEFAULT_EXERCISE_SETTINGS)

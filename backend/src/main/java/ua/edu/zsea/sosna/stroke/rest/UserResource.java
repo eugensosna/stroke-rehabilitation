@@ -20,6 +20,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import ua.edu.zsea.sosna.stroke.model.Roles;
+import ua.edu.zsea.sosna.stroke.model.RoleUpdateRequest;
 import ua.edu.zsea.sosna.stroke.model.UserDTO;
 import ua.edu.zsea.sosna.stroke.model.UserProfileResponse;
 import ua.edu.zsea.sosna.stroke.service.UserEntityService;
@@ -71,6 +72,14 @@ public class UserResource {
 			@RequestBody @Valid final UserDTO userDTO) {
 		userService.update(id, userDTO);
 		return ResponseEntity.ok(id);
+	}
+
+	@PutMapping("/{id}/role")
+	@ApiResponse(responseCode = "204")
+	public ResponseEntity<Void> setRole(@PathVariable(name = "id") final Long id,
+			@RequestBody @Valid final RoleUpdateRequest request) {
+		userService.setRole(id, request.role());
+		return ResponseEntity.noContent().build();
 	}
 
 	@DeleteMapping("/{id}")

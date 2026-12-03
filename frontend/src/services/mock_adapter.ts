@@ -56,7 +56,7 @@ function body<T>(config: InternalAxiosRequestConfig): T {
 }
 
 /** Paths served by the local adapter */
-const LOCAL_PATHS = ['/exercise-series', '/exercise-series/my', '/calibrations', '/calibrations/latest', '/exercise-settings/my']
+const LOCAL_PATHS = ['/exercise-series', '/exercise-series/my', '/calibrations', '/calibrations/latest', '/exercise-settings/my', '/v1/patients/me/plan']
 
 const pathOf = (config: InternalAxiosRequestConfig) => (config.url ?? '').replace(/^\/api/, '').split('?')[0]
 
@@ -100,6 +100,7 @@ export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
       return respond(config, 201, record)
     }
     if (method === 'get' && url === '/exercise-settings/my') return respond(config, 200, DEFAULT_EXERCISE_SETTINGS)
+    if (method === 'get' && url === '/v1/patients/me/plan') return respond(config, 200, { date: null, items: [] })
     // "online" indicator in the header
     if (useMocks && method === 'get' && url === '/auth/ping') return respond(config, 200, 'pong')
     return fallback(config)

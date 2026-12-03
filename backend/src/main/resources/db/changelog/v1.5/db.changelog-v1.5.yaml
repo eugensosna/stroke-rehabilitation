@@ -1,0 +1,86 @@
+# Version 1.5 — roles PATIENT and SPECIALIST, invitations from specialists, dated exercise plans.
+databaseChangeLog:
+  - changeSet:
+      id: 1.5-01-role-names
+      author: yevhen.sosna
+      changes:
+        - sql:
+            sql: ALTER TABLE users DROP CONSTRAINT users_role_check
+        - sql:
+            sql: UPDATE users SET role = 'PATIENT' WHERE role = 'USER'
+        - sql:
+            sql: UPDATE users SET role = 'SPECIALIST' WHERE role = 'THERAPIST'
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('ADMIN', 'PATIENT', 'SPECIALIST'))
+      rollback:
+        - sql:
+            sql: ALTER TABLE users DROP CONSTRAINT users_role_check
+        - sql:
+            sql: UPDATE users SET role = 'USER' WHERE role = 'PATIENT'
+        - sql:
+            sql: UPDATE users SET role = 'THERAPIST' WHERE role = 'SPECIALIST'
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('ADMIN', 'USER', 'THERAPIST'))
+
+  - changeSet:
+      id: 1.5-02-therapist-invitations
+      author: yevhen.sosna
+      changes:
+        - createTable:
+            tableName: therapist_invitations
+            columns:
+              # only the SHA-256 of the code is stored, as with refresh tokens
+              - column:
+                  name: code_hash
+                  type: varchar(64)
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: therapist_invitations_pkey
+                    nullable: false
+              - column:
+                  name: therapist_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_therapist_invitations_therapist
+                    references: users(id)
+              - column:
+                  name: expires_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: 1.5-03-exercise-plans
+      author: yevhen.sosna
+      changes:
+        - createTable:
+            tableName: exercise_plans
+            columns:
+              - column:
+                  name: patient_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: exercise_plans_pkey
+                    nullable: false
+                    foreignKeyName: fk_exercise_plans_patient
+                    references: users(id)
+              # the plan is in force from this day until the next plan
+              - column:
+                  name: plan_date
+                  type: date
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: exercise_plans_pkey
+                    nullable: false
+              - column:
+                  name: items
+                  type: ${type.text}
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false

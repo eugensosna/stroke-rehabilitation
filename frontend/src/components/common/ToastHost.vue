@@ -15,7 +15,7 @@ const icons = { success: '✓', error: '!', info: 'i' } as const
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-4 bottom-4 z-99999 flex flex-col gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-24 sm:w-96"
+    class="pointer-events-none print:hidden fixed inset-x-4 bottom-4 z-99999 flex flex-col gap-2 sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-24 sm:w-96"
     aria-live="polite"
     role="status"
   >

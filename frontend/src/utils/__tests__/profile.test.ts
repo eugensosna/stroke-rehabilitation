@@ -26,8 +26,8 @@ describe('форматування профілю', () => {
     expect(formatPercent(null)).toBe('—')
     expect(formatPercent(76.1)).toBe('76,1%')
     expect(gameTitle({ gameId: 'pinch', kind: 'exercise' })).toBe('Город')
-    // "Code Lock" is shared by two exercises — the exercise name is shown
-    expect(gameTitle({ gameId: 'keypad', kind: 'exercise' })).toBe('Вказування прямим пальцем')
+    expect(gameTitle({ gameId: 'keypad', kind: 'exercise' })).toBe('Кодовий замок')
+    expect(gameTitle({ gameId: 'opposition', kind: 'exercise' })).toBe('Сейф')
     expect(gameTitle({ gameId: 'arkade', kind: 'arcade' })).toBe('Аркада')
     expect(gameTitle({ gameId: 'unknown', kind: 'arcade' })).toBe('unknown')
   })

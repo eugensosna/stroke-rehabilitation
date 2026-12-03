@@ -1,0 +1,52 @@
+# Version 1.4 — specialist dashboard: the THERAPIST role and the links between specialists and patients.
+databaseChangeLog:
+  - changeSet:
+      id: 1.4-01-therapist-role
+      author: yevhen.sosna
+      changes:
+        - sql:
+            sql: ALTER TABLE users DROP CONSTRAINT users_role_check
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('ADMIN', 'USER', 'THERAPIST'))
+      rollback:
+        - sql:
+            sql: ALTER TABLE users DROP CONSTRAINT users_role_check
+        - sql:
+            sql: ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('ADMIN', 'USER'))
+
+  - changeSet:
+      id: 1.4-02-therapist-patients
+      author: yevhen.sosna
+      changes:
+        - createTable:
+            tableName: therapist_patients
+            columns:
+              - column:
+                  name: therapist_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: therapist_patients_pkey
+                    nullable: false
+                    foreignKeyName: fk_therapist_patients_therapist
+                    references: users(id)
+              - column:
+                  name: patient_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: therapist_patients_pkey
+                    nullable: false
+                    foreignKeyName: fk_therapist_patients_patient
+                    references: users(id)
+              - column:
+                  name: assigned_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: therapist_patients
+            indexName: ix_therapist_patients_patient
+            columns:
+              - column:
+                  name: patient_id

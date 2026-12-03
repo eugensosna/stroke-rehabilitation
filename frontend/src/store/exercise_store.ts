@@ -2,12 +2,12 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { sessionStartLevel } from '@/model/adaptation'
 import { metricInfo } from '@/exercises/definitions'
-import { effectiveRanges } from '@/exercises/calibration'
+import { effectiveRanges, withCurrentDxMin } from '@/exercises/calibration'
 import { CalibrationService } from '@/services/calibration_service'
-import { ExerciseService } from '@/services/exercise_service'
+import { ExerciseService, settingsFor } from '@/services/exercise_service'
 import { hasToken } from '@/services/mock_adapter'
 import { t } from '@/i18n'
-import type { CalibrationRecord, ControlMetric, ExerciseId, ExerciseSettings, SeriesRecord } from '@/types/exercise'
+import type { CalibrationRecord, ControlMetric, ExerciseId, ExercisePlan, ExerciseSettings, SeriesRecord } from '@/types/exercise'
 
 const SESSION_KEY = 'calibratedThisSession'
 
@@ -17,6 +17,8 @@ const SESSION_KEY = 'calibratedThisSession'
  */
 export const useExerciseStore = defineStore('exercise', () => {
   const settings = ref<ExerciseSettings | null>(null)
+  /** Plan for today */
+  const plan = ref<ExercisePlan>({ date: null, items: [] })
   const calibration = ref<CalibrationRecord | null>(null)
   const series = ref<SeriesRecord[]>([])
   const loading = ref(false)
@@ -34,7 +36,7 @@ export const useExerciseStore = defineStore('exercise', () => {
     loadError.value = null
     loaded = (async () => {
       try {
-        const [s, c, list] = await Promise.all([
+        const [s, c, list, p] = await Promise.all([
           ExerciseService.mySettings(),
           CalibrationService.latest().catch((e) => {
             console.warn('Calibration unavailable', e)
@@ -44,10 +46,15 @@ export const useExerciseStore = defineStore('exercise', () => {
             console.warn('Previous series unavailable', e)
             return [] as SeriesRecord[]
           }),
+          ExerciseService.myPlan().catch((e) => {
+            console.warn('Exercise plan unavailable', e)
+            return { date: null, items: [] } as ExercisePlan
+          }),
         ])
         settings.value = s
         if (!calibratedThisSession.value || !calibration.value) calibration.value = c
         series.value = list
+        plan.value = p
       } catch (err) {
         console.error(err)
         loadError.value = t('exercise.loadError')
@@ -59,7 +66,10 @@ export const useExerciseStore = defineStore('exercise', () => {
   }
 
   /** Ranges for the exercises: the patient's calibration or default values if there has been none yet */
-  const ranges = computed(() => effectiveRanges(calibration.value?.ranges))
+  const ranges = computed(() => {
+    const own = calibration.value?.ranges
+    return effectiveRanges(own && settings.value ? withCurrentDxMin(own, settings.value) : own)
+  })
   /** The exercises run on default values (no calibration yet) */
   const usesDefaultRanges = computed(() => calibration.value === null)
 
@@ -82,7 +92,7 @@ export const useExerciseStore = defineStore('exercise', () => {
 
   /** Level of the first attempt: the last level of the previous session − 1 */
   function startLevel(id: ExerciseId): number {
-    const levels = (settings.value ?? undefined)?.levels ?? { Lmin: 1, Lmax: 10 }
+    const levels = (settings.value ? settingsFor(settings.value, id) : undefined)?.levels ?? { Lmin: 1, Lmax: 10 }
     const last = series.value.find((s) => s.exerciseId === id)
     return sessionStartLevel(last?.endLevel ?? null, levels)
   }
@@ -109,6 +119,7 @@ export const useExerciseStore = defineStore('exercise', () => {
 
   return {
     settings,
+    plan,
     calibration,
     series,
     loading,

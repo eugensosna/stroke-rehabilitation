@@ -65,6 +65,13 @@ export function gameTitle(game: Pick<StatsGame, 'gameId' | 'kind'>): string {
   return ARCADE_TITLES[game.gameId]?.() ?? game.gameId
 }
 
+/** Local calendar day as YYYY-MM-DD, `shift` days from today */
+export function localDay(shift = 0): string {
+  const d = new Date()
+  d.setDate(d.getDate() + shift)
+  return d.toLocaleDateString('sv')
+}
+
 /** Browser time zone for grouping by day */
 export function browserTimezone(): string {
   try {

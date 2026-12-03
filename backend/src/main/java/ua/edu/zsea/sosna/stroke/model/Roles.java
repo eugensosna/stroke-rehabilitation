@@ -4,6 +4,8 @@ package ua.edu.zsea.sosna.stroke.model;
 public enum Roles {
 
     ADMIN,
-    USER
+    PATIENT,
+    /** Rehabilitation specialist: sees the patients who granted access */
+    SPECIALIST
 
 }

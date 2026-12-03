@@ -4,10 +4,11 @@
  * this component chooses the target key (next note of the selected melody or a random key), plays the note
  * when the key is pressed and advances the melody after a successful repetition.
  */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
 import type { useExerciseAudio } from '@/composables/useExerciseAudio'
 import { useGameScene } from '@/composables/useGameScene'
+import { useThumbSide } from '@/composables/useThumbSide'
 import { usePianoMelody } from '@/composables/usePianoMelody'
 import MelodyPicker from '@/components/exercise/MelodyPicker.vue'
 import { MELODY_BY_ID, NOTE_FREQ, playableNotes, randomNote } from '@/games/melodies'
@@ -94,28 +95,8 @@ watch(
   (fingers) => scene.setMovedFingers(fingers),
 )
 
-/**
- * Key order follows the hand: keys go from the thumb side of the screen (left or right hand).
- * A new layout is applied only after it has been seen this long, so single misdetections do not flip the keys.
- */
-const HAND_SWITCH_MS = 700
-let handTimer: ReturnType<typeof setTimeout> | undefined
-watch(
-  () => {
-    const fb = props.exercise.feedback.value
-    return fb.thumbSide ? `${fb.thumbSide}:${fb.handedness ?? ''}` : null
-  },
-  (key) => {
-    clearTimeout(handTimer)
-    if (!key) return // no hand or edge-on — keep the current layout
-    const [side, hand] = key.split(':')
-    handTimer = setTimeout(
-      () => scene.setLayout(side === 'right', hand === 'Left' || hand === 'Right' ? hand : null),
-      HAND_SWITCH_MS,
-    )
-  },
-)
-onUnmounted(() => clearTimeout(handTimer))
+// key order follows the hand: keys go from the thumb side of the screen (left or right hand)
+useThumbSide(props.exercise, (thumbRight, hand) => scene.setLayout(thumbRight, hand))
 </script>
 
 <template>

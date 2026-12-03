@@ -51,7 +51,7 @@ class UserProfileResourceTest {
 			null, List.of());
 
 	private static ProfileResponse profile(String name) {
-		return new ProfileResponse(7L, EMAIL, name, "Test User", null, "preset:fox", "LOCAL", "USER", null,
+		return new ProfileResponse(7L, EMAIL, name, "Test User", null, "preset:fox", "LOCAL", "PATIENT", null,
 				new ProfileResponse.Rank(1, "Новачок", 0, 60, 0));
 	}
 

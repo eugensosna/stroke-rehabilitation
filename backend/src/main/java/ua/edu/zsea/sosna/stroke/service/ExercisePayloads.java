@@ -2,6 +2,7 @@ package ua.edu.zsea.sosna.stroke.service;
 
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.HashSet;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,14 @@ public final class ExercisePayloads {
 	/** Fields that may not appear in any report (landmark coordinates, frames) */
 	static final Set<String> FORBIDDEN_FIELDS = Set.of("landmarks", "keypoints", "image", "images", "frame",
 			"frames", "video");
+
+	private static final Set<String> SETTINGS_FIELDS = Set.of("exercises", "repetitionsPerSeries", "levels",
+			"isolationMin", "dxMin", "dxMinByMetric", "targetFrequencyHz", "perExercise");
+	private static final Set<String> CONFIG_FIELDS = Set.of("repetitionsPerSeries", "levels", "targetFrequencyHz");
+	private static final Set<String> LEVEL_FIELDS = Set.of("Lmin", "Lmax", "thetaG1", "dTheta", "tHold1", "dTHold",
+			"tMax1", "dTMax", "tMaxMin");
+	private static final Set<String> UNCALIBRATED_KINDS = Set.of("depth", "position");
+	private static final Set<String> DX_FIELDS = Set.of("distance", "openness", "flexion", "depth", "position");
 
 	/** Size limits */
 	static final int MAX_REPETITIONS = 1000;
@@ -88,6 +97,70 @@ public final class ExercisePayloads {
 		}
 	}
 
+	/** Exercise settings from the specialist: only known fields, values within the bounds of the model */
+	public static void validateSettings(final JsonNode body) {
+		requireObject(body, "payload.what.settings");
+		requireOnly(body, SETTINGS_FIELDS);
+		final JsonNode exercises = body.get("exercises");
+		if (exercises == null || !exercises.isArray() || exercises.isEmpty()) {
+			throw bad("payload.fieldRequired", "exercises");
+		}
+		final Set<String> seen = new HashSet<>();
+		for (final JsonNode e : exercises) {
+			if (!e.isString() || !EXERCISE_IDS.contains(e.asString()) || !seen.add(e.asString())) {
+				throw bad("payload.unknownExercise", e.asString(""));
+			}
+		}
+		validateConfig(body);
+		// own values of an exercise replace the common ones
+		if (body.has("perExercise")) {
+			final JsonNode perExercise = requiredObject(body, "perExercise", EXERCISE_IDS);
+			for (final String id : perExercise.propertyNames()) {
+				validateConfig(requiredObject(perExercise, id, CONFIG_FIELDS));
+			}
+		}
+
+		final JsonNode isolation = requiredObject(body, "isolationMin", Set.of("1", "2", "3", "4", "5"));
+		for (int k = 1; k <= 5; k++) {
+			requiredNumber(isolation, String.valueOf(k), 0, 1);
+		}
+		final JsonNode dxMin = requiredObject(body, "dxMin", DX_FIELDS);
+		for (final String kind : DX_FIELDS) {
+			// depth and position are not calibrated, so they may be omitted
+			if (dxMin.has(kind) || !UNCALIBRATED_KINDS.contains(kind)) {
+				requiredNumber(dxMin, kind, 0.01, 3);
+			}
+		}
+		if (body.has("dxMinByMetric")) {
+			final JsonNode byMetric = requiredObject(body, "dxMinByMetric", CONTROL_METRICS);
+			for (final String metric : byMetric.propertyNames()) {
+				requiredNumber(byMetric, metric, 0.01, 3);
+			}
+		}
+	}
+
+	/** Series length, pace and difficulty levels */
+	private static void validateConfig(final JsonNode body) {
+		requiredInt(body, "repetitionsPerSeries", 1, 100);
+		requiredNumber(body, "targetFrequencyHz", 0.05, 2);
+
+		final JsonNode levels = requiredObject(body, "levels", LEVEL_FIELDS);
+		final int lMin = requiredInt(levels, "Lmin", 1, MAX_LEVEL);
+		final int lMax = requiredInt(levels, "Lmax", lMin, MAX_LEVEL);
+		// the goal threshold must stay above the starting position threshold θ_r with the hysteresis
+		requiredNumber(levels, "thetaG1", 0.3, 1);
+		requiredNumber(levels, "dTheta", 0, 0.5);
+		final double tHold1 = requiredNumber(levels, "tHold1", 0, 10);
+		final double dTHold = requiredNumber(levels, "dTHold", 0, 5);
+		final double tMax1 = requiredNumber(levels, "tMax1", 1, 60);
+		final double dTMax = requiredNumber(levels, "dTMax", 0, 10);
+		final double tMaxMin = requiredNumber(levels, "tMaxMin", 1, tMax1);
+		// at the highest level the hold time is the longest and the allowed time is the shortest
+		if (tHold1 + (lMax - 1) * dTHold >= Math.max(tMaxMin, tMax1 - (lMax - 1) * dTMax)) {
+			throw bad("payload.holdTooLong", String.valueOf(lMax));
+		}
+	}
+
 	/** Calibration creation date (optional; without it — server time) */
 	public static OffsetDateTime optionalDate(final JsonNode body, final String field) {
 		final JsonNode v = body.get(field);
@@ -112,6 +185,36 @@ public final class ExercisePayloads {
 			throw bad("payload.fieldRange", field, String.valueOf(min), String.valueOf(max));
 		}
 		return value;
+	}
+
+	private static double requiredNumber(final JsonNode body, final String field, final double min,
+			final double max) {
+		final JsonNode v = body.get(field);
+		if (!isFinite(v)) {
+			throw bad("payload.fieldNumber", field);
+		}
+		final double value = v.asDouble();
+		if (value < min || value > max) {
+			throw bad("payload.fieldRange", field, String.valueOf(min), String.valueOf(max));
+		}
+		return value;
+	}
+
+	private static JsonNode requiredObject(final JsonNode body, final String field, final Set<String> known) {
+		final JsonNode v = body.get(field);
+		if (v == null || !v.isObject()) {
+			throw bad("payload.fieldRequired", field);
+		}
+		requireOnly(v, known);
+		return v;
+	}
+
+	private static void requireOnly(final JsonNode node, final Set<String> known) {
+		for (final String name : node.propertyNames()) {
+			if (!known.contains(name)) {
+				throw bad("payload.unknownField", name);
+			}
+		}
 	}
 
 	public static String requiredString(final JsonNode body, final String field) {

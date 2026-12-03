@@ -25,11 +25,11 @@
 |---|---|---|
 | `pinch` | щипковий захват | `d2` |
 | `keypad` | вказування прямим пальцем («Кодовий замок»), натискання — наближення кисті до камери | `Z` |
-| `opposition` | протиставлення великого пальця (зараз без гри; застарілий id у налаштуваннях замінюється на `keypad`) | `d2`…`d5` (задає гра) |
+| `opposition` | протиставлення великого пальця («Сейф») | `d2`…`d5` (задає гра) |
 | `openClose` | розкриття і стискання кисті | `O` |
 | `arkanoid` | рух кисті ліворуч і праворуч («Арканоїд»); повторення — відбитий (успіх) або пропущений (невдача) м'яч | `X` |
 | `arkade2` | рух кисті ліворуч і праворуч («Арканоїд з бонусами» — гра arkade2); повторення — відбитий м'яч або втрачене життя | `X` |
-| `isolatedFinger` | ізольовані рухи пальців (зараз без гри; застарілий id у налаштуваннях замінюється на `arkanoid`) | `Phi1`…`Phi5` (задає гра) |
+| `isolatedFinger` | ізольовані рухи пальців («Піаніно») | `Phi1`…`Phi5` (задає гра) |
 
 `ControlMetric`: `d2 d3 d4 d5 O Phi1 Phi2 Phi3 Phi4 Phi5 Z X`. `Z = 1 − s₀/s` — наближення кисті до камери як частка базової відстані (натискання — `Z ≥ 0,2`); `X` — горизонтальне положення центру долоні, частка ширини кадру. `Z` і `X` не калібруються.
 
@@ -143,11 +143,11 @@
 
 Налаштування, які задає фахівець з реабілітації (задача 5). Якщо їх немає, сервер повертає `404`,
 і клієнт використовує типові значення (`DEFAULT_EXERCISE_SETTINGS`).
-Ресурсу запису налаштувань ще немає (кабінет фахівця — задача 5); таблиця `exercise_settings` уже створена.
+Записує їх фахівець через `PUT /api/v1/patients/{id}/exercise-configs` (нижче).
 
 ```json
 {
-  "exercises": ["pinch", "keypad", "openClose", "arkanoid", "arkade2"],
+  "exercises": ["pinch", "opposition", "openClose", "isolatedFinger", "keypad", "arkanoid", "arkade2"],
   "repetitionsPerSeries": 10,
   "levels": {
     "Lmin": 1, "Lmax": 10,
@@ -157,7 +157,11 @@
   },
   "isolationMin": { "1": 0.6, "2": 0.6, "3": 0.4, "4": 0.4, "5": 0.5 },
   "dxMin": { "distance": 0.15, "openness": 0.15, "flexion": 0.35 },
-  "targetFrequencyHz": 0.25
+  "dxMinByMetric": { "d2": 0.2, "Phi5": 0.3 },
+  "targetFrequencyHz": 0.25,
+  "perExercise": {
+    "pinch": { "repetitionsPerSeries": 6, "targetFrequencyHz": 0.2, "levels": { "Lmin": 1, "…": "усі поля levels" } }
+  }
 }
 ```
 
@@ -169,4 +173,93 @@
 | `tMax1`, `dTMax`, `tMaxMin` | допустимий час спроби T_max(L), с, з нижньою межею |
 | `isolationMin` | I_min,k для пальців 1..5 |
 | `dxMin` | Δx_min: частки s для відстаней і розкриття, радіани для кутів |
-| `targetFrequencyHz` | темп перешкод у вправі «Повітряна куля» |
+| `dxMinByMetric` | необов'язкове: Δx_min окремого показника (`d2`…`d5`, `O`, `Phi1`…`Phi5`) замість значення `dxMin` за видом |
+| `targetFrequencyHz` | рекомендований темп; у вправі «Повітряна куля» також задає появу перешкод |
+| `perExercise` | необов'язкове: власні `repetitionsPerSeries`, `targetFrequencyHz` і `levels` вправи; без них діють спільні значення |
+
+Поріг вихідного положення θ_r = 0,2 (гістерезис 0,08) не налаштовується, тому умову `0 < θ_r < θ_g ≤ 1` забезпечує межа
+`0,3 ≤ thetaG1 ≤ 1`. Також перевіряється `Lmin ≤ Lmax`, `tMaxMin ≤ tMax1` і те, що на найвищому рівні утримання коротше за час спроби.
+
+Доступність вправи (`unavailable`) перераховується за чинним Δx_min, тож після його зміни повторне калібрування не потрібне.
+
+---
+
+# API кабінету фахівця
+
+Реалізація: `rest/TherapistResource.java`, `rest/MyTherapistsResource.java`, `service/TherapistService.java`,
+`service/TherapistInvitationService.java`, `service/ExercisePlanService.java`, `service/PatientMonitor.java`;
+схема — Liquibase `db/changelog/v1.4`, `v1.5`. Типи TypeScript: `frontend/src/types/therapist.ts`.
+
+Ролі: `PATIENT`, `SPECIALIST`, `ADMIN`. Доступ до даних відкриває **сам пацієнт** (дані про здоров'я, ст. 9 GDPR), і він же може
+його закрити. Роль `SPECIALIST` призначає адміністратор.
+
+## Ресурси пацієнта
+
+| Запит | Зміст |
+|---|---|
+| `GET /api/v1/patients/me/specialists` | фахівці, яким пацієнт відкрив доступ: `{ id, fullName, email, assignedAt }[]` |
+| `POST /api/v1/patients/me/specialists` | відкрити доступ за email фахівця, тіло `{ "email": "…" }`, відповідь `201` |
+| `DELETE /api/v1/patients/me/specialists/{specialistId}` | закрити доступ, відповідь `204` |
+| `GET /api/v1/invitations/{code}` | хто запрошує: `{ specialistName, expiresAt }`; доступу не відкриває |
+| `POST /api/v1/invitations/{code}/accept` | прийняти запрошення і відкрити доступ, відповідь `201` |
+| `GET /api/v1/patients/me/plan?date=YYYY-MM-DD` | план на день |
+
+## Ресурси фахівця (роль `SPECIALIST`)
+
+| Запит | Зміст |
+|---|---|
+| `GET /api/v1/specialists/patients?tz=` | перелік пацієнтів з підсумками за 7 днів; `tz` — часовий пояс для підрахунку днів |
+| `GET /api/v1/specialists/patients/{id}?tz=` | підсумок одного пацієнта |
+| `POST /api/v1/specialists/invitations` | нове запрошення: `{ code, expiresAt }`, відповідь `201` |
+| `GET /api/v1/patients/{id}/sessions?from=&to=&exercise=` | серії (`SeriesRecord[]`) від нових до старих, не більше 1000 |
+| `GET /api/v1/patients/{id}/calibrations` | історія калібрувань від старих до нових |
+| `GET /api/v1/patients/{id}/exercise-configs` | налаштування; `404` — ще не задано, діють типові |
+| `PUT /api/v1/patients/{id}/exercise-configs` | зберегти налаштування (повний набір полів) |
+| `GET /api/v1/patients/{id}/plan?date=YYYY-MM-DD` | план, що діє в цей день |
+| `PUT /api/v1/patients/{id}/plan?tz=` | зберегти план |
+
+Користувач без ролі `SPECIALIST` отримує `403`. Для пацієнта, який не відкрив доступ, відповідь `404`,
+щоб фахівець не міг дізнатися, чи існує такий обліковий запис.
+
+### Запрошення
+
+Код — 8 символів без схожих (`0/O`, `1/I/L`), діє 72 години для одного пацієнта; регістр, пробіли й дефіси не враховуються.
+У БД зберігається лише SHA-256 коду. Посилання має вигляд `/invite/{code}`: пацієнт входить або реєструється, бачить ім'я фахівця
+і сам вирішує, чи відкрити доступ. Неправильний, використаний або прострочений код — `404`.
+
+### План
+
+```json
+{ "date": "2026-12-04", "items": [{ "exerciseId": "pinch", "series": 2 }, { "exerciseId": "openClose", "series": 1 }] }
+```
+
+План діє щодня з `date` до дати наступного плану; порожній `items` — відпочинок. Минулі дні змінити не можна (`400`).
+У відповіді `GET` поле `date` — з якого дня діє план, `null` — плану ще немає. Повторення і темп беруться з налаштувань вправи.
+
+### `PatientSummary`
+
+`id, fullName, email, assignedAt, lastSeriesAt, sessionsLast7Days, seriesLast7Days, plannedLast7Days, plannedDoneLast7Days,
+successRatePct, calibration, alerts`. Сеансом вважається день, у який була хоча б одна серія. Виконані за планом серії рахуються
+для кожного дня і вправи окремо: зайві серії однієї вправи не замінюють іншу.
+
+`alerts[]` — `{ type, exercises, value }`, обчислюються під час запиту:
+
+| `type` | Умова | `value` |
+|---|---|---|
+| `EXERCISE_UNAVAILABLE` | діапазон усіх показників призначеної вправи менший за Δx_min | — |
+| `INACTIVE` | 3 дні або більше без занять | днів |
+| `PLAN_MISSED` | за попередні 6 днів виконано менш ніж 50 % плану | виконано, % |
+| `SUCCESS_DROP` | частка успіху за 7 днів нижча за попередній тиждень на 20 в. п. або більше (від 20 спроб у кожному) | в. п. |
+
+### Якість відстеження і звіт (клієнт)
+
+Серія має низьку якість, якщо кисть виявлено менш ніж на 80 % кадрів або частота обробки нижча за 15 кадр/с
+(`MIN_DETECTION_PCT`, `MIN_FPS` у `frontend/src/utils/journal.ts`). Звіт за період — `/therapist/patients/{id}/report`:
+CSV або PDF через вікно друку браузера.
+
+Межі значень налаштувань перевіряє `ExercisePayloads.validateSettings`; такі самі межі у формі — `frontend/src/utils/settingsForm.ts`.
+
+## `PUT /api/users/{id}/role` (роль `ADMIN`)
+
+Тіло `{ "role": "SPECIALIST" }` (`ADMIN`, `PATIENT`, `SPECIALIST`), відповідь `204`. Якщо користувач перестає бути фахівцем, його зв'язки
+з пацієнтами і запрошення видаляються. Нова роль потрапляє в маркер доступу після повторного входу.

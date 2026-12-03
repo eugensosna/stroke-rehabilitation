@@ -337,7 +337,7 @@ public class ProfileService {
 		return userRepository.findByEmail(email).orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 	}
 
-	private static ZoneId zone(String timezone) {
+	static ZoneId zone(String timezone) {
 		if (timezone == null || timezone.isBlank()) {
 			return ZoneOffset.UTC;
 		}

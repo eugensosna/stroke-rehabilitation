@@ -35,20 +35,40 @@ export interface CalibrationRecord {
   ranges: CalibrationRanges
 }
 
-/** Patient exercise settings set by the rehabilitation specialist */
-export interface ExerciseSettings {
-  /** Assigned exercises */
-  exercises: ExerciseId[]
+/** Series length, pace and difficulty of one exercise */
+export interface ExerciseConfig {
   /** Number of repetitions per series */
   repetitionsPerSeries: number
   /** Level bounds and parameter steps */
   levels: LevelParams
+  /** Recommended repetition frequency, Hz (in "Hot-Air Balloon" it also sets the obstacles) */
+  targetFrequencyHz: number
+}
+
+/** Patient exercise settings set by the rehabilitation specialist; the common values apply to exercises without own ones */
+export interface ExerciseSettings extends ExerciseConfig {
+  /** Assigned exercises */
+  exercises: ExerciseId[]
+  /** Own values of the exercises */
+  perExercise?: Partial<Record<ExerciseId, ExerciseConfig>>
   /** I_min,k for each finger */
   isolationMin: Record<Finger, number>
   /** Δx_min by metric kind (fractions of s; radians for angles) */
   dxMin: Record<MetricKind, number>
-  /** Desired repetition frequency for the "Hot-Air Balloon" exercise, Hz */
-  targetFrequencyHz: number
+  /** Own Δx_min of a metric, the same units */
+  dxMinByMetric?: Partial<Record<ControlMetric, number>>
+}
+
+/** Number of series of one exercise per day */
+export interface PlanItem {
+  exerciseId: ExerciseId
+  series: number
+}
+
+/** Plan for a day: in force from `date` until the next plan; null — no plan yet */
+export interface ExercisePlan {
+  date: string | null
+  items: PlanItem[]
 }
 
 /** Details of one repetition (without landmark coordinates) */

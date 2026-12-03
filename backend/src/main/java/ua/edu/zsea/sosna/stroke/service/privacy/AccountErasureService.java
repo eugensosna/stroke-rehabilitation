@@ -11,10 +11,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.repos.CalibrationRepository;
+import ua.edu.zsea.sosna.stroke.repos.ExercisePlanRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSeriesRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSettingsRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameRepository;
 import ua.edu.zsea.sosna.stroke.repos.GameStatsRepository;
+import ua.edu.zsea.sosna.stroke.repos.TherapistInvitationRepository;
+import ua.edu.zsea.sosna.stroke.repos.TherapistPatientRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.repos.accessTokenRepository;
 import ua.edu.zsea.sosna.stroke.util.Messages;
@@ -39,6 +42,9 @@ public class AccountErasureService {
 	private final ExerciseSeriesRepository seriesRepository;
 	private final CalibrationRepository calibrationRepository;
 	private final ExerciseSettingsRepository settingsRepository;
+	private final TherapistPatientRepository therapistPatientRepository;
+	private final TherapistInvitationRepository invitationRepository;
+	private final ExercisePlanRepository planRepository;
 	private final PasswordEncoder passwordEncoder;
 
 	/** Completely delete the account and all related records */
@@ -53,6 +59,9 @@ public class AccountErasureService {
 		seriesRepository.deleteByUserId(userId);
 		calibrationRepository.deleteByUserId(userId);
 		settingsRepository.deleteByUserId(userId);
+		planRepository.deleteAllOfPatient(userId);
+		therapistPatientRepository.deleteAllOfUser(userId);
+		invitationRepository.deleteAllOfTherapist(userId);
 		userRepository.delete(user);
 		log.info("account {} erased", userId);
 	}
@@ -65,6 +74,8 @@ public class AccountErasureService {
 	public void anonymize(Long userId) {
 		User user = userRepository.findById(userId).orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
 		accessTokenRepository.hardDeleteByUserId(userId);
+		therapistPatientRepository.deleteAllOfUser(userId);
+		invitationRepository.deleteAllOfTherapist(userId);
 		user.setEmail("anonymized-" + UUID.randomUUID() + "@anonymized.invalid");
 		user.setName(null);
 		user.setFullName(ANONYMIZED_NAME);

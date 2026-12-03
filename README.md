@@ -24,6 +24,9 @@ with.
 - **Made for patients.** It uses large fonts and buttons, WCAG AA contrast, spoken-style hints ("move your hand
   closer to the camera") and an automatic pause when the hand leaves the frame.
 - **Multilingual.** The interface and API messages are available in German (default), English and Ukrainian.
+- **Specialist dashboard.** A patient can grant a rehabilitation specialist access to the results. The specialist sees the
+  session journal, progress charts and tracking quality, makes a daily plan, adjusts each exercise and saves a report for
+  a period (PDF, CSV). Patients are invited with a code or a link.
 - **Try without an account.** In guest mode all exercises can be used and results stay in the browser.
 
 ## Exercises
@@ -31,6 +34,7 @@ with.
 | Game | Movement trained | Control |
 | --- | --- | --- |
 | Garden | Pinch grip (thumb + index finger) | distance between fingertips |
+| Safe | Thumb opposition | touching the glowing fingertip with the thumb; the right sequence of touches opens the safe |
 | Code Lock | Pointing with a straight finger | fingertip position, press by holding on a digit |
 | Hot-Air Balloon | Opening and closing the hand | hand openness |
 | Arkanoid / Arkanoid with bonuses | Moving the hand left and right | palm position |

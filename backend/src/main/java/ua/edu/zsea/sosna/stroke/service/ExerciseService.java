@@ -109,14 +109,14 @@ public class ExerciseService {
 				.orElseThrow(() -> new NotFoundException(Messages.get("error.settings.notFound")));
 	}
 
-	private JsonNode toRecord(final ExerciseSeries s) {
+	JsonNode toRecord(final ExerciseSeries s) {
 		final ObjectNode node = (ObjectNode) objectMapper.readTree(s.getReport());
 		node.put("id", s.getId());
 		node.put("savedAt", s.getSavedAt().toString());
 		return node;
 	}
 
-	private JsonNode toRecord(final Calibration c) {
+	JsonNode toRecord(final Calibration c) {
 		final ObjectNode node = objectMapper.createObjectNode();
 		node.put("id", c.getId());
 		node.put("createdAt", c.getCreatedAt().toString());

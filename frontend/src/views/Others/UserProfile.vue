@@ -10,6 +10,7 @@ import AttendanceChart from '@/components/user-profile/AttendanceChart.vue'
 import PlayTimeChart from '@/components/user-profile/PlayTimeChart.vue'
 import SuccessChart from '@/components/user-profile/SuccessChart.vue'
 import EmptyState from '@/components/user-profile/EmptyState.vue'
+import TherapistAccessCard from '@/components/user-profile/TherapistAccessCard.vue'
 import PrivacyCard from '@/components/user-profile/PrivacyCard.vue'
 import { useProfile } from '@/composables/useProfile'
 import { AuthStore } from '@/store/auth_store'
@@ -84,6 +85,7 @@ onMounted(() => {
             @action="loadProfile"
           />
           <ProfileCard v-else :profile="profile" :loading="profileLoading" :saving="saving" :save="save" />
+          <TherapistAccessCard v-if="!useMocks && profile && profile.role !== 'SPECIALIST'" />
           <PrivacyCard v-if="!useMocks" :profile="profile" />
 
           <div

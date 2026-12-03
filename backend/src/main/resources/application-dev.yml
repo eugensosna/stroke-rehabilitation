@@ -65,8 +65,12 @@ stroke:
         fullname: Admin Admin
       - email: user@user.com
         password: user123
-        role: USER
+        role: PATIENT
         fullname: User User
+      - email: therapist@user.com
+        password: therapist123
+        role: SPECIALIST
+        fullname: Therapist User
 management:
   health:
     

@@ -12,7 +12,7 @@ const { needsDecision, preferencesOpen, openPreferences, acceptAll, rejectOption
     v-if="needsDecision && !preferencesOpen"
     role="region"
     :aria-label="$t('privacy.banner.label')"
-    class="fixed inset-x-0 bottom-0 z-[99998] border-t border-gray-200 bg-white p-4 shadow-lg sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-2xl sm:border dark:border-gray-800 dark:bg-gray-900"
+    class="print:hidden fixed inset-x-0 bottom-0 z-[99998] border-t border-gray-200 bg-white p-4 shadow-lg sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-2xl sm:border dark:border-gray-800 dark:bg-gray-900"
     data-testid="cookie-banner"
   >
     <h2 class="text-base font-semibold text-gray-800 dark:text-white/90">{{ $t('privacy.banner.title') }}</h2>

@@ -53,7 +53,7 @@ onMounted(async () => {
     exercises,
     previous: store.calibration,
     previousAmplitudes: store.previousAmplitudes(),
-    config: store.settings ? { calibration: { dxMin: store.settings.dxMin } } : undefined,
+    config: store.settings ? { calibration: { dxMin: store.settings.dxMin, dxMinByMetric: store.settings.dxMinByMetric } } : undefined,
   })
 })
 

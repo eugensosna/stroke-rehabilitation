@@ -6,6 +6,7 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import BigButton from '@/components/exercise/BigButton.vue'
 import ExerciseShell from '@/components/exercise/ExerciseShell.vue'
 import { EXERCISE_LIST, EXERCISES } from '@/exercises/definitions'
+import { settingsFor } from '@/services/exercise_service'
 import { useExerciseStore } from '@/store/exercise_store'
 import type { ExerciseId } from '@/types/exercise'
 import type { Finger } from '@/model/config'
@@ -13,6 +14,7 @@ import BalloonFlight from './BalloonFlight.vue'
 import CodeLock from './CodeLock.vue'
 import ArkanoidExercise from './ArkanoidExercise.vue'
 import Arkade2Exercise from './Arkade2Exercise.vue'
+import OppositionSafe from './OppositionSafe.vue'
 import PinchGarden from './PinchGarden.vue'
 import PianoExercise from './PianoExercise.vue'
 import MelodyPicker from '@/components/exercise/MelodyPicker.vue'
@@ -24,6 +26,7 @@ const ready = ref(false)
 
 const id = computed(() => route.params.id as ExerciseId)
 const definition = computed(() => EXERCISES[id.value])
+const settings = computed(() => settingsFor(store.settings!, id.value))
 const isPiano = computed(() => id.value === 'isolatedFinger')
 
 /** Fingers with a sufficient calibration range */
@@ -77,7 +80,7 @@ onMounted(async () => {
       :definition="definition"
       :calibration="store.ranges"
       :default-ranges="store.usesDefaultRanges"
-      :settings="store.settings!"
+      :settings="settings"
       :start-level="store.startLevel(definition.id)"
       :initial-target="availableFingers[0] ?? definition.defaultTarget"
       :success-sound="!isPiano"
@@ -88,11 +91,16 @@ onMounted(async () => {
       </template>
       <template #default="{ exercise, audio, active }">
         <PinchGarden v-if="definition.id === 'pinch'" :exercise="exercise" />
+        <OppositionSafe
+          v-else-if="definition.id === 'opposition'"
+          :exercise="exercise"
+          :fingers="availableFingers"
+        />
         <CodeLock v-else-if="definition.id === 'keypad'" :exercise="exercise" />
         <BalloonFlight
           v-else-if="definition.id === 'openClose'"
           :exercise="exercise"
-          :frequency-hz="store.settings!.targetFrequencyHz"
+          :frequency-hz="settings.targetFrequencyHz"
         />
         <ArkanoidExercise v-else-if="definition.id === 'arkanoid'" :exercise="exercise" />
         <Arkade2Exercise v-else-if="definition.id === 'arkade2'" :exercise="exercise" :sound="audio.enabled.value" />

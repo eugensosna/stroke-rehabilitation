@@ -16,6 +16,8 @@ import lombok.AllArgsConstructor;
 import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 import ua.edu.zsea.sosna.stroke.model.UserDTO;
+import ua.edu.zsea.sosna.stroke.repos.TherapistInvitationRepository;
+import ua.edu.zsea.sosna.stroke.repos.TherapistPatientRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
 import ua.edu.zsea.sosna.stroke.service.privacy.AccountErasureService;
 import ua.edu.zsea.sosna.stroke.util.CustomCollectors;
@@ -32,6 +34,8 @@ public class UserServiceImpl implements UserEntityService {
 	private final ApplicationEventPublisher publisher;
 	private final PasswordEncoder passwordEncoder;
 	private final AccountErasureService erasureService;
+	private final TherapistPatientRepository therapistPatientRepository;
+	private final TherapistInvitationRepository invitationRepository;
 
 	@Override
 	public List<UserDTO> findAll() {
@@ -60,6 +64,18 @@ public class UserServiceImpl implements UserEntityService {
 	}
 	
 	
+
+	@Override
+	public void setRole(final Long id, final Roles role) {
+		final User user = get(id.longValue());
+		if (user.getRole() == Roles.SPECIALIST && role != Roles.SPECIALIST) {
+			// the former specialist must not regain access if the role is returned later
+			therapistPatientRepository.deleteAllOfTherapist(id);
+			invitationRepository.deleteAllOfTherapist(id);
+		}
+		user.setRole(role);
+		userRepository.save(user);
+	}
 
 	@Override
 	public void delete(final Long id) {
@@ -93,7 +109,7 @@ public class UserServiceImpl implements UserEntityService {
 //        user.setResetToken(userDTO.getResetToken());
 		user.setResetStart(userDTO.getResetStart());
 
-		Roles roleEnum = userDTO.getRoles() == null ? Roles.valueOf(userDTO.getRoles()) : Roles.USER;
+		Roles roleEnum = userDTO.getRoles() == null ? Roles.PATIENT : Roles.valueOf(userDTO.getRoles());
 		user.setRole(roleEnum);
 		return user;
 	}

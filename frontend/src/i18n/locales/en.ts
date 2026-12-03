@@ -76,7 +76,8 @@ const en: Messages = {
       notice: 'This will load a Google service that may set its own cookies.',
     },
     errors: {
-      googleNoAccount: 'No account exists for this Google address yet. Please sign up and accept the Privacy Policy.',
+      googleNoAccount:
+        'No account exists for this Google address yet. Please sign up and accept the Privacy Policy.',
       googleFailed: 'Google sign-in failed. Please try again later.',
       googleSignUpFailed: 'Google sign-up failed. Please try again later.',
       emptyCredentials: 'Enter your email and password.',
@@ -131,8 +132,9 @@ const en: Messages = {
     },
     opposition: {
       title: 'Thumb opposition',
-      gameTitle: 'Code Lock',
-      instruction: 'Touch the tip of the glowing finger with your thumb. The right sequence opens the lock.',
+      gameTitle: 'Safe',
+      instruction:
+        'Touch the tip of the glowing finger with your thumb and hold. The right sequence of touches opens the safe.',
     },
     keypad: {
       title: 'Pointing with a straight finger',
@@ -143,17 +145,20 @@ const en: Messages = {
     openClose: {
       title: 'Opening and closing the hand',
       gameTitle: 'Hot-Air Balloon',
-      instruction: 'Open your palm to make the balloon rise and make a fist to bring it down. Fly through the gaps.',
+      instruction:
+        'Open your palm to make the balloon rise and make a fist to bring it down. Fly through the gaps.',
     },
     arkanoid: {
       title: 'Moving the hand left and right',
       gameTitle: 'Arkanoid',
-      instruction: 'Move your hand left and right — the paddle follows your palm. Bounce the ball and break the bricks.',
+      instruction:
+        'Move your hand left and right — the paddle follows your palm. Bounce the ball and break the bricks.',
     },
     arkade2: {
       title: 'Moving the hand left and right',
       gameTitle: 'Arkanoid with bonuses',
-      instruction: 'Move your hand left and right — the paddle follows your palm. Catch bonuses: a big ball and multiple balls.',
+      instruction:
+        'Move your hand left and right — the paddle follows your palm. Catch bonuses: a big ball and multiple balls.',
     },
     isolatedFinger: {
       title: 'Isolated finger movements',
@@ -181,6 +186,11 @@ const en: Messages = {
     ok: 'Hand is well positioned',
   },
   exercises: {
+    plan: {
+      today: 'Plan for today: {n} of {total} done',
+      done: 'Done!',
+      details: 'Repetitions per series: {n}. Pace: one repetition in about {s} s',
+    },
     guest: {
       title: 'Guest mode.',
       text: 'You can try calibration and all exercises without signing up. Results are stored only in this browser and your specialist will not see them.',
@@ -199,14 +209,17 @@ const en: Messages = {
     finger: 'Finger',
     progressLabel: 'Repetitions completed in this series',
     pause: 'Paused',
-    pauseText: 'Hand not visible. Place your hand in front of the camera and the exercise will continue.',
-    defaultRanges: 'Average values are being used. If the exercise feels too easy or too hard, do the calibration.',
+    pauseText:
+      'Hand not visible. Place your hand in front of the camera and the exercise will continue.',
+    defaultRanges:
+      'Average values are being used. If the exercise feels too easy or too hard, do the calibration.',
     loadingModel: 'Turning on the webcam and loading the hand recognition model…',
     soundOn: 'Sound on',
     soundOff: 'Sound off',
     finish: 'Finish series',
     toList: 'Back to exercises',
-    tooSmall: 'According to the calibration, the movement is too small for this exercise. Repeat the calibration or choose another exercise.',
+    tooSmall:
+      'According to the calibration, the movement is too small for this exercise. Repeat the calibration or choose another exercise.',
     recalibrate: 'Repeat calibration',
     loadError: 'Could not load exercise data.',
     result: {
@@ -222,7 +235,8 @@ const en: Messages = {
     save: {
       nothing: 'There were no attempts in this series — nothing to save.',
       saving: 'Saving results…',
-      savedLocal: 'Results are saved only in this browser. Sign in so your specialist can see them.',
+      savedLocal:
+        'Results are saved only in this browser. Sign in so your specialist can see them.',
       saved: 'Results saved. Your rehabilitation specialist will see them in their dashboard.',
       error: 'Could not save the results. Check your connection and try again.',
     },
@@ -231,8 +245,10 @@ const en: Messages = {
     short: 'Quick calibration',
     full: 'Full calibration',
     start: 'Start calibration',
-    intro1: 'The app will remember how well you can move your fingers right now. The difficulty of the exercises depends on it.',
-    intro2: 'There will be {steps}. For each step, look at the picture, wait for the countdown and perform the movement while recording.',
+    intro1:
+      'The app will remember how well you can move your fingers right now. The difficulty of the exercises depends on it.',
+    intro2:
+      'There will be {steps}. For each step, look at the picture, wait for the countdown and perform the movement while recording.',
     intro3: 'Sit so that your hand is clearly visible in the webcam on the right.',
     cameraStarting: 'Turning on the webcam…',
     done: 'Calibration complete',
@@ -245,7 +261,8 @@ const en: Messages = {
     beginStep: 'Start step',
     retry: 'Once more',
     searchingHand: 'Looking for your hand…',
-    saveError: 'Could not save the calibration on the server. It will only be used in this session.',
+    saveError:
+      'Could not save the calibration on the server. It will only be used in this session.',
     result: {
       ok: 'Done!',
       noHand: 'Your hand was hard to see. Place your hand in front of the camera and try again.',
@@ -266,43 +283,53 @@ const en: Messages = {
       },
       openClose: {
         title: 'Open hand and fist',
-        instruction: 'Open your palm as wide as you can, then make a fist. Repeat until the recording ends.',
+        instruction:
+          'Open your palm as wide as you can, then make a fist. Repeat until the recording ends.',
       },
       pinch: {
         title: 'Pinch grip',
-        instruction: 'Bring the tips of your thumb and index finger together, then apart. Repeat until the recording ends.',
+        instruction:
+          'Bring the tips of your thumb and index finger together, then apart. Repeat until the recording ends.',
       },
       touch3: {
         title: 'Touch the middle finger',
-        instruction: 'Touch the tip of your middle finger with your thumb, then move apart. Repeat until the recording ends.',
+        instruction:
+          'Touch the tip of your middle finger with your thumb, then move apart. Repeat until the recording ends.',
       },
       touch4: {
         title: 'Touch the ring finger',
-        instruction: 'Touch the tip of your ring finger with your thumb, then move apart. Repeat until the recording ends.',
+        instruction:
+          'Touch the tip of your ring finger with your thumb, then move apart. Repeat until the recording ends.',
       },
       touch5: {
         title: 'Touch the little finger',
-        instruction: 'Touch the tip of your little finger with your thumb, then move apart. Repeat until the recording ends.',
+        instruction:
+          'Touch the tip of your little finger with your thumb, then move apart. Repeat until the recording ends.',
       },
       flex1: {
         title: 'Bending: thumb',
-        instruction: 'Bend only your thumb as far as you can, then straighten it. Repeat until the recording ends.',
+        instruction:
+          'Bend only your thumb as far as you can, then straighten it. Repeat until the recording ends.',
       },
       flex2: {
         title: 'Bending: index finger',
-        instruction: 'Bend only your index finger as far as you can, then straighten it. Repeat until the recording ends.',
+        instruction:
+          'Bend only your index finger as far as you can, then straighten it. Repeat until the recording ends.',
       },
       flex3: {
         title: 'Bending: middle finger',
-        instruction: 'Bend only your middle finger as far as you can, then straighten it. Repeat until the recording ends.',
+        instruction:
+          'Bend only your middle finger as far as you can, then straighten it. Repeat until the recording ends.',
       },
       flex4: {
         title: 'Bending: ring finger',
-        instruction: 'Bend only your ring finger as far as you can, then straighten it. Repeat until the recording ends.',
+        instruction:
+          'Bend only your ring finger as far as you can, then straighten it. Repeat until the recording ends.',
       },
       flex5: {
         title: 'Bending: little finger',
-        instruction: 'Bend only your little finger as far as you can, then straighten it. Repeat until the recording ends.',
+        instruction:
+          'Bend only your little finger as far as you can, then straighten it. Repeat until the recording ends.',
       },
     },
   },
@@ -312,12 +339,23 @@ const en: Messages = {
       arkanoid: 'Arkanoid',
     },
     aria: {
+      safe: 'Game “Safe”: thumb opposition',
       arkanoid: 'Game “Arkanoid”: moving the hand left and right',
       arkade2: 'Game “Arkanoid with bonuses”',
       balloon: 'Game “Hot-Air Balloon”: opening and closing the hand',
       keypad: 'Game “Code Lock”: pointing with a straight finger',
       garden: 'Game “Garden”: pinch grip',
       piano: 'Game “Piano”: isolated finger movements',
+    },
+    safe: {
+      start: 'Touch the glowing finger with your thumb',
+      hold: 'Good! Keep the fingers together',
+      release: 'Counted! Open your fingers',
+      good: 'Correct! Next finger',
+      retry: 'Once more: the same finger',
+      wrong: 'Touched: {x}. Needed: {y}',
+      opened: 'The safe is open! New combination',
+      openedCount: 'Safes opened: {n}',
     },
     piano: {
       hint: 'Bend only the finger of the glowing key',
@@ -401,7 +439,8 @@ const en: Messages = {
     tryAgain: 'Try again',
     livesOver: 'Out of lives — a new game starts shortly',
     winRestart: 'Victory! A new game starts shortly',
-    diffStats: 'Speed: {speed} · Increase per wave: +{growth}% · Paddle: {paddle}px · Lives: {lives}',
+    diffStats:
+      'Speed: {speed} · Increase per wave: +{growth}% · Paddle: {paddle}px · Lives: {lives}',
     hintControls: '🖱️ Mouse / ⬅️➡️ arrow keys / ✋ wrist (camera) — controls',
     hintKeys: '␣ Space — launch the ball · P — pause',
     hintGoal: 'Break all 3 waves of bricks, collect ● and ×3 bonuses',
@@ -460,7 +499,8 @@ const en: Messages = {
     toExercises: 'To exercises',
     activity: 'Activity',
     signInTitle: 'Sign in to see your profile',
-    signInText: 'Your profile and training statistics are available after signing in. In guest mode, results are stored only in this browser.',
+    signInText:
+      'Your profile and training statistics are available after signing in. In guest mode, results are stored only in this browser.',
     welcome: {
       title: 'Welcome!',
       text: 'Your training time, day streak and success rate will appear here. Start with calibration and your first exercise.',
@@ -500,7 +540,8 @@ const en: Messages = {
       nickname: 'Nickname',
       nicknameHint: '3–{max} characters: letters, digits, space, _ . -',
       bio: 'About me',
-      bioPlaceholder: 'For example: restoring the motor skills of my right hand, practising every morning',
+      bioPlaceholder:
+        'For example: restoring the motor skills of my right hand, practising every morning',
     },
     validation: {
       nameLength: 'Nickname must be between {min} and {max} characters',
@@ -598,7 +639,8 @@ const en: Messages = {
     consent: {
       text: 'I have read the {link} and agree to the processing of my personal data{health}. Consent can be withdrawn at any time by deleting the account in the profile.',
       policyLink: 'Privacy Policy',
-      health: ', including health data (exercise and calibration results), for rehabilitation purposes',
+      health:
+        ', including health data (exercise and calibration results), for rehabilitation purposes',
     },
     youtube: {
       notice: 'The video is hosted on YouTube, which may set its own cookies.',
@@ -642,23 +684,31 @@ const en: Messages = {
       consentGiven: 'Consent to the {link} (version {version}) was given on {date}.',
       consentMissing: 'No consent to the {link} has been recorded.',
       policyLink: 'Privacy Policy',
-      policyUpdated: 'The policy has been updated to version {v}. Please read it and confirm your consent.',
+      policyUpdated:
+        'The policy has been updated to version {v}. Please read it and confirm your consent.',
       acceptCurrent: 'I agree to the current version',
       exportTitle: 'Download my data',
-      exportText: 'Profile, exercise results, calibrations and game sessions in a machine-readable format.',
+      exportText:
+        'Profile, exercise results, calibrations and game sessions in a machine-readable format.',
       preparing: 'Preparing…',
       cookiesTitle: 'Cookies and browser data',
       clearLocal: 'Clear data in this browser',
-      clearConfirm: 'Delete the app data from this browser (guest results, settings, cookie choices)?',
+      clearConfirm:
+        'Delete the app data from this browser (guest results, settings, cookie choices)?',
       deleteTitle: 'Delete account',
-      deleteText: 'The account and all related data will be deleted: profile, exercise results, calibrations, game sessions.',
+      deleteText:
+        'The account and all related data will be deleted: profile, exercise results, calibrations, game sessions.',
       deleteGrace: 'Deletion will take place in {days}; until then the request can be cancelled.',
       requestDeletion: 'Request deletion',
-      inactiveDelete: 'Profiles without a sign-in for more than {months} months are deleted automatically.',
-      inactiveAnonymize: 'Profiles without a sign-in for more than {months} months are anonymised automatically.',
+      inactiveDelete:
+        'Profiles without a sign-in for more than {months} months are deleted automatically.',
+      inactiveAnonymize:
+        'Profiles without a sign-in for more than {months} months are anonymised automatically.',
       dialogTitle: 'Delete account?',
-      dialogText: 'This action cannot be undone once confirmed. We recommend downloading a copy of your data first.',
-      dialogTextGrace: 'This action cannot be undone after {days}. We recommend downloading a copy of your data first.',
+      dialogText:
+        'This action cannot be undone once confirmed. We recommend downloading a copy of your data first.',
+      dialogTextGrace:
+        'This action cannot be undone after {days}. We recommend downloading a copy of your data first.',
       currentPassword: 'Current password',
       understand: 'I understand that my account and all personal data will be permanently deleted.',
       errors: {
@@ -758,8 +808,254 @@ const en: Messages = {
       text: 'Create a free account to save your results and share them with your rehabilitation specialist.',
     },
     footer: {
-      disclaimer: 'A training aid, not a medical device. Agree on the exercises with your rehabilitation specialist.',
+      disclaimer:
+        'A training aid, not a medical device. Agree on the exercises with your rehabilitation specialist.',
       license: 'Open source · Apache License 2.0',
+    },
+  },
+  therapist: {
+    unavailable: 'Unavailable because of a small range of movement',
+    noSeries: 'No exercises in this period',
+    noSeriesText: 'Choose a longer period or wait until the patient has trained.',
+    truncated: 'Latest series shown: {n}',
+    tabs: {
+      journal: 'Session journal',
+      progress: 'Progress',
+      tracking: 'Tracking quality',
+      calibrations: 'Calibrations',
+      plan: 'Plan',
+      settings: 'Exercise settings',
+    },
+    patients: {
+      title: 'Patients',
+      search: 'Search by name or email',
+      loadError: 'Failed to load the patient list',
+      empty: 'No patients yet',
+      emptyText: 'Create an invitation and pass the code or the link on to the patient.',
+      planDone: '{n} of {total}',
+      noPlan: 'no plan, series: {n}',
+      never: 'none yet',
+      notFound: 'Nothing found',
+      columns: {
+        name: 'Patient',
+        last: 'Last session',
+        sessions: 'Sessions in 7 days',
+        success: 'Success rate in 7 days',
+        calibration: 'Calibration',
+        plan: 'Planned series done (7 days)',
+        attention: 'Attention',
+      },
+    },
+    patient: {
+      title: 'Patient card',
+      assigned: 'access since {date}',
+      loadError: 'Failed to load the patient data',
+    },
+    units: {
+      s: '× s',
+      deg: '°',
+      depth: 'fraction of distance',
+      frame: 'fraction of frame',
+      sec: 's',
+      hz: 'Hz',
+      fps: 'frames/s',
+    },
+    journal: {
+      all: 'All exercises',
+      export: 'Download CSV',
+      details: 'Series details',
+      noRepetitions: 'No repetitions',
+      date: 'Date and time',
+      time: 'Time',
+      exercise: 'Exercise',
+      result: 'Successful / all attempts',
+      attempts: 'Attempts',
+      successes: 'Successful attempts',
+      successRate: 'Success rate, %',
+      amplitude: 'Amplitude: mean / max.',
+      amplitudeOne: 'Amplitude',
+      meanAmplitude: 'Mean amplitude',
+      maxAmplitude: 'Maximum amplitude',
+      unit: 'Amplitude unit',
+      frequency: 'Frequency, Hz',
+      rhythm: 'Rhythm variation, %',
+      hold: 'Hold, s',
+      isolation: 'Isolation',
+      range: 'Calibration range',
+      level: 'Level',
+      levelOne: 'Level',
+      startLevel: 'Initial level',
+      endLevel: 'Final level',
+      duration: 'Active work, min',
+      quality: 'Tracking quality',
+      detection: 'Frames with the hand',
+      fps: 'Frames/s',
+      rep: '№',
+      finger: 'Finger',
+      repResult: 'Result',
+      angles: 'Joint angles (from the finger base)',
+      ok: 'successful',
+      failed: 'failed',
+    },
+    charts: {
+      mean: 'Mean',
+      max: 'Maximum',
+      success: 'Share of successful attempts',
+      successAll: 'Share of successful attempts (all exercises)',
+      level: 'Difficulty level',
+      amplitude: 'Movement amplitude',
+      isolation: 'Isolation of finger movements',
+      range: 'Calibration range',
+      rangeText: 'From the starting position to the largest movement',
+      rangeMetric: 'Metric of the calibration range:',
+      frequency: 'Repetition frequency',
+      rhythm: 'Rhythm variation',
+      rhythmText: 'A smaller value means a more even rhythm',
+      hold: 'Hold time',
+      flexion: 'Finger flexion compared with the mean',
+      flexionText:
+        'Total angle Φₖ at the widest opening: a finger with a larger angle than the mean extends less well',
+      flexionMean: 'Mean Φ̄',
+      detection: 'Share of frames with a visible hand',
+      fps: 'Mean frame processing rate',
+      trackingText:
+        'If the results got worse together with these values, the cause may be the lighting, the camera or the device rather than the hand movement.',
+    },
+    settings: {
+      loadError: 'Failed to load the settings',
+      saveError: 'Failed to save the settings',
+      saved: 'Settings saved. They apply when the patient opens the app again',
+      perExercise:
+        'The series and the difficulty levels are set for each exercise. Choose an exercise:',
+      applyToAll: 'Apply these values to all exercises',
+      applied: 'Values copied. Save the settings to apply them',
+      hasErrors: 'There are invalid values',
+      save: 'Save',
+      reset: 'Restore defaults',
+      isDefault: 'The settings have not been set yet — the patient trains with the default values.',
+      preview: 'Level {level}: goal {pct} % of the range, hold {s} s, time per attempt {time} s',
+      groups: {
+        exercises: 'Assigned exercises',
+        series: 'Series',
+        levels: 'Difficulty levels',
+        isolation: 'Minimum isolation of finger movements',
+        ranges: 'Minimum range of movement',
+      },
+      help: {
+        series:
+          'The patient sees the pace in the plan for the day; in the “Hot-Air Balloon” it also controls the obstacles.',
+        levels:
+          'The goal and the hold time grow with the level, and the time per attempt decreases. Only the level limits apply to the “Code Lock” and “Arkanoid”.',
+        isolation:
+          'A movement counts if the other fingers stay almost still. 100 % means that only the target finger moves.',
+        ranges:
+          'If the calibrated range is smaller, the exercise becomes unavailable. Distances are fractions of the palm length s.',
+      },
+      fields: {
+        repetitionsPerSeries: 'Repetitions per series',
+        targetFrequencyHz: 'Desired repetition frequency',
+        Lmin: 'Lowest level',
+        Lmax: 'Highest level',
+        thetaG1: 'Goal at level 1',
+        dTheta: 'Goal increase per level',
+        tHold1: 'Hold at level 1',
+        dTHold: 'Hold increase per level',
+        tMax1: 'Time per attempt at level 1',
+        dTMax: 'Time decrease per level',
+        tMaxMin: 'Shortest time per attempt',
+        distance: 'distance from the thumb to the fingertip: {name}',
+        openness: 'hand opening',
+        flexion: 'total flexion of the finger: {name}',
+      },
+      errors: {
+        range: 'Allowed from {min} to {max}',
+        noExercises: 'Assign at least one exercise',
+        levels: 'The highest level cannot be below the lowest one',
+        attemptTime: 'The shortest time cannot exceed the time at level 1',
+        holdTooLong: 'At the highest level the hold is longer than the time per attempt',
+      },
+    },
+    access: {
+      title: 'My specialist',
+      text: 'The rehabilitation specialist you grant access to will see your name, email, exercise results and calibration, and can adjust your exercises. They do not see any camera video. You can revoke access at any time.',
+      codeOrEmail: 'Invitation code or email of the specialist',
+      confirmGrant: 'Grant access to {name}?',
+      grant: 'Grant access',
+      granted: 'Access granted: {name}',
+      revoke: 'Revoke',
+      confirmRevoke: 'Revoke access for {name}?',
+      since: 'since {date}',
+      loadError: 'Failed to load the specialists',
+      error: 'Failed to change the access. Try again',
+    },
+    alerts: {
+      EXERCISE_UNAVAILABLE: 'Unavailable because of a small range of movement: {name}',
+      INACTIVE: 'Days without training: {n}',
+      PLAN_MISSED: 'Only {n} % of the plan completed on the previous days',
+      SUCCESS_DROP: 'Success rate fell by {n} points within a week. Check the tracking quality too',
+    },
+    quality: {
+      low: 'Low tracking quality',
+      ok: 'sufficient',
+      rule: 'the hand is visible in less than {pct} % of the frames or the processing is slower than {n} frames/s',
+      count: 'Such series: {n} of {total}',
+      legend: 'Red square — a series with low tracking quality, its results may be inaccurate',
+    },
+    calibrations: {
+      date: 'Date',
+      full: 'full',
+      short: 'short',
+      small: 'range too small',
+      empty: 'No calibrations yet',
+      emptyText: 'Default ranges apply until the patient has done a calibration.',
+      help: 'Range from the starting position to the largest movement. Distances are fractions of the palm length s, angles are in degrees.',
+    },
+    plan: {
+      date: 'Plan for the day',
+      since: 'Plan in force since {date}',
+      none: 'There is no plan for this day yet.',
+      help: 'A saved plan applies every day from the chosen day until the next plan starts.',
+      rest: 'No series planned — these are rest days.',
+      save: 'Save plan',
+      saved: 'Plan saved',
+      loadError: 'Failed to load the plan',
+      saveError: 'Failed to save the plan',
+      columns: {
+        exercise: 'Exercise',
+        series: 'Series per day',
+        repetitions: 'Repetitions per series',
+        pace: 'Pace, Hz',
+      },
+    },
+    invite: {
+      title: 'Invitation from a specialist',
+      help: 'To add a patient, create an invitation and pass on the code or the link. The patient then grants you access.',
+      create: 'Invite a patient',
+      createError: 'Failed to create the invitation',
+      code: 'Code',
+      link: 'Link',
+      copy: 'Copy',
+      copied: 'Copied',
+      copyByHand: 'Copy the text by hand',
+      valid: 'Valid until {date}, for one patient. The code is shown only now.',
+      question: 'Grant access to {name}?',
+      decline: 'Not now',
+      loadError: 'Failed to check the invitation',
+    },
+    report: {
+      title: 'Home training report',
+      open: 'Report for a period',
+      from: 'From',
+      to: 'To',
+      period: 'period: {min} — {max}',
+      created: 'created on {date}',
+      pdf: 'Save as PDF',
+      pdfHint: 'Choose “Save as PDF” in the print dialog',
+      badPeriod: 'The period must not start after its end',
+      trends: 'Key metrics: first → last training day',
+      trendsNote: 'Daily means. Series with low tracking quality are left out.',
+      volume: 'Days / series',
+      sessions: 'List of series',
     },
   },
   cookiePolicy: {
@@ -782,21 +1078,38 @@ const en: Messages = {
       auth: { purpose: 'Signing in to the account', term: 'Until the tab is closed' },
       cache: { purpose: 'Profile cache, calibration state', term: 'Until the tab is closed' },
       consent: { purpose: 'Your cookie decision', term: '12 months' },
-      settings: { purpose: 'Theme, language, sound and game settings you chose', term: 'Until cleared' },
-      guest: { purpose: 'Exercise results in guest mode (only in your browser)', term: 'Until cleared' },
-      google: { purpose: 'Sign-in with Google — only after pressing the button', term: 'According to Google’s policy' },
+      settings: {
+        purpose: 'Theme, language, sound and game settings you chose',
+        term: 'Until cleared',
+      },
+      guest: {
+        purpose: 'Exercise results in guest mode (only in your browser)',
+        term: 'Until cleared',
+      },
+      google: {
+        purpose: 'Sign-in with Google — only after pressing the button',
+        term: 'According to Google’s policy',
+      },
     },
     analytics:
       'Analytics service ({src}) — anonymised visit statistics. Loaded only after consent; when consent is withdrawn, its cookies are deleted.',
     notUsed: 'Not currently used.',
     marketing:
       'Embedded YouTube videos are played via youtube-nocookie.com and only after your consent or after pressing “Show video”. The app does not use advertising trackers',
-    marketingConfigured: ', except for a marketing script configured by the administrator, which is loaded only with consent',
+    marketingConfigured:
+      ', except for a marketing script configured by the administrator, which is loaded only with consent',
     manageTitle: 'How to manage',
     manage1: 'The “Cookie settings” button in the side menu, in your profile and on this page.',
-    manage2: '“Clear data in this browser” in your profile removes all app records from localStorage.',
+    manage2:
+      '“Clear data in this browser” in your profile removes all app records from localStorage.',
     manage3: 'You can also delete cookies in your browser settings.',
     questions: 'Questions: {email}.',
+  },
+  warship: {
+    pageTitle: 'Russian warship',
+    title: 'Russian warship, go …',
+    hint: 'Click the picture to support the 3rd Assault Brigade',
+    imageAlt: 'A Russian warship sinking in the Black Sea',
   },
 }
 

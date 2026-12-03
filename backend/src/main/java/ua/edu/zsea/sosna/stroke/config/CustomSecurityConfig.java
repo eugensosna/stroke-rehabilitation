@@ -62,6 +62,10 @@ public class CustomSecurityConfig {
 					// managing other users' accounts — administrators only (@PreAuthorize has no effect without @EnableMethodSecurity)
 					authz.requestMatchers("/api/users/profile").authenticated();
 					authz.requestMatchers("/api/users/**", "/api/users").hasAuthority("ADMIN");
+					// specialist dashboard; access to a particular patient is checked by TherapistService
+					authz.requestMatchers("/api/v1/specialists/**").hasAuthority("SPECIALIST");
+					authz.requestMatchers("/api/v1/patients/me/**").authenticated();
+					authz.requestMatchers("/api/v1/patients/**").hasAuthority("SPECIALIST");
 					authz.requestMatchers("/api/**").authenticated();
 					authz.requestMatchers("/actuator/health/ping").permitAll();
 					authz.requestMatchers("/actuator/**").authenticated();
