@@ -21,6 +21,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import ua.edu.zsea.sosna.stroke.model.Roles;
 import ua.edu.zsea.sosna.stroke.model.RoleUpdateRequest;
+import ua.edu.zsea.sosna.stroke.model.AdminPasswordRequest;
 import ua.edu.zsea.sosna.stroke.model.AdminUser;
 import ua.edu.zsea.sosna.stroke.model.AdminUserRequest;
 import ua.edu.zsea.sosna.stroke.model.UserDTO;
@@ -80,6 +81,14 @@ public class UserResource {
 	public ResponseEntity<Void> setRole(final Authentication authentication, @PathVariable(name = "id") final Long id,
 			@RequestBody @Valid final RoleUpdateRequest request) {
 		userService.setRole(authentication.getName(), id, request.role());
+		return ResponseEntity.noContent().build();
+	}
+
+	@PutMapping("/{id}/password")
+	@ApiResponse(responseCode = "204")
+	public ResponseEntity<Void> setPassword(final Authentication authentication,
+			@PathVariable(name = "id") final Long id, @RequestBody @Valid final AdminPasswordRequest request) {
+		userService.setPassword(authentication.getName(), id, request.newPassword());
 		return ResponseEntity.noContent().build();
 	}
 

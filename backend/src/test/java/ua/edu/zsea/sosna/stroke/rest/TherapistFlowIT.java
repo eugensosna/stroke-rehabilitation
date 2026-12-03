@@ -340,6 +340,30 @@ class TherapistFlowIT {
 	}
 
 	@Test
+	void administratorSetsNewPassword() {
+		final String admin = registerWithRole("th10-admin@example.com", Roles.ADMIN);
+		final String patient = register("th10-patient@example.com");
+		final String login = "{\"email\":\"th10-patient@example.com\",\"password\":\"%s\"}";
+		final String body = "{\"newPassword\":\"%s\"}";
+		final String path = "/users/" + idOf("th10-patient@example.com") + "/password";
+		final Result old = call(HttpMethod.POST, "/auth/login", login.formatted("secret123"), null);
+		assertThat(old.status()).isEqualTo(200);
+
+		assertThat(call(HttpMethod.PUT, path, body.formatted("fromAdmin1"), patient).status()).isEqualTo(403);
+		assertThat(call(HttpMethod.PUT, path, body.formatted("123"), admin).status()).isEqualTo(400);
+		assertThat(call(HttpMethod.PUT, "/users/999999/password", body.formatted("fromAdmin1"), admin).status()).isEqualTo(404);
+		assertThat(call(HttpMethod.PUT, "/users/" + idOf("th10-admin@example.com") + "/password", body.formatted("fromAdmin1"),
+				admin).status()).isEqualTo(400);
+
+		assertThat(call(HttpMethod.PUT, path, body.formatted("fromAdmin1"), admin).status()).isEqualTo(204);
+		assertThat(call(HttpMethod.POST, "/auth/login", login.formatted("secret123"), null).status()).isEqualTo(401);
+		assertThat(call(HttpMethod.POST, "/auth/login", login.formatted("fromAdmin1"), null).status()).isEqualTo(200);
+		// the old sessions cannot be prolonged
+		assertThat(call(HttpMethod.POST, "/auth/refreshToken",
+				"{\"refreshToken\":\"" + json.parseMap(old.body()).get("refreshToken") + "\"}", null).status()).isEqualTo(401);
+	}
+
+	@Test
 	void erasureRemovesLinks() {
 		registerWithRole("th5@example.com", Roles.SPECIALIST);
 		final String a = register("th5-a@example.com");

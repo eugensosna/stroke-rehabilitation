@@ -268,6 +268,7 @@ CSV або PDF через вікно друку браузера.
 | `GET /api/users` | `{ id, fullName, email, role, authProvider, registeredAt, lastLoginAt }[]`, без знеособлених акаунтів |
 | `POST /api/users` | створити: `{ fullName, email, password, role }`, відповідь `201`; `409` — email зайнятий |
 | `PUT /api/users/{id}/role` | змінити роль (нижче); власну роль змінити не можна — `400` |
+| `PUT /api/users/{id}/password` | задати новий пароль: `{ newPassword }` (від 6 символів), відповідь `204`; refresh-токени користувача відкликано. Власний пароль — лише в профілі (`400`) |
 
 ## `PUT /api/users/{id}/role` (роль `ADMIN`)
 

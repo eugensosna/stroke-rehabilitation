@@ -838,6 +838,11 @@ const en: Messages = {
   },
   admin: {
     users: {
+      setPassword: 'Set a new password',
+      setPasswordHint:
+        'At least {n} characters. Pass the password on personally: it is not shown later. The old password stops working, the user has to sign in again on all devices and can change the password in the profile.',
+      passwordSet: 'New password set: {name}',
+      passwordError: 'Failed to set the password',
       title: 'Users',
       search: 'Search by name or email',
       loadError: 'Failed to load the users',

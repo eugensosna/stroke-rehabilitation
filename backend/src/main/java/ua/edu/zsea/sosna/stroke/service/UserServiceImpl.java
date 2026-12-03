@@ -24,6 +24,7 @@ import ua.edu.zsea.sosna.stroke.model.UserDTO;
 import ua.edu.zsea.sosna.stroke.repos.TherapistInvitationRepository;
 import ua.edu.zsea.sosna.stroke.repos.TherapistPatientRepository;
 import ua.edu.zsea.sosna.stroke.repos.UserRepository;
+import ua.edu.zsea.sosna.stroke.repos.accessTokenRepository;
 import ua.edu.zsea.sosna.stroke.service.privacy.AccountErasureService;
 import ua.edu.zsea.sosna.stroke.util.CustomCollectors;
 import ua.edu.zsea.sosna.stroke.util.Messages;
@@ -42,6 +43,7 @@ public class UserServiceImpl implements UserEntityService {
 	private final AccountErasureService erasureService;
 	private final TherapistPatientRepository therapistPatientRepository;
 	private final TherapistInvitationRepository invitationRepository;
+	private final accessTokenRepository tokenRepository;
 
 	@Override
 	public List<AdminUser> findAll() {
@@ -92,6 +94,20 @@ public class UserServiceImpl implements UserEntityService {
 		}
 		user.setRole(role);
 		userRepository.save(user);
+	}
+
+	@Override
+	public void setPassword(final String adminEmail, final Long id, final String newPassword) {
+		final User user = userRepository.findById(id).filter(u -> u.getAnonymizedAt() == null)
+				.orElseThrow(() -> new NotFoundException(Messages.get("error.notFound.user")));
+		if (user.getEmail().equals(adminEmail)) {
+			// one's own password is changed in the profile, where the current one is asked for
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, Messages.get("error.user.ownPassword"));
+		}
+		user.setPassword(Passwords.encode(passwordEncoder, newPassword));
+		user.setPasswordSet(true);
+		userRepository.save(user);
+		tokenRepository.hardDeleteByUserId(id);
 	}
 
 	@Override

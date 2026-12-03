@@ -26,4 +26,9 @@ export const AdminUserService = {
   async setRole(id: number, role: UserRole): Promise<void> {
     await api.put(`/users/${id}/role`, { role })
   },
+
+  /** The user has to sign in again on all devices */
+  async setPassword(id: number, newPassword: string): Promise<void> {
+    await api.put(`/users/${id}/password`, { newPassword })
+  },
 }

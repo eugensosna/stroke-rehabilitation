@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// Accounts for the administrator: list, new user, change of the role
-import { computed, onMounted, ref } from 'vue'
+// Accounts for the administrator: list, new user, change of the role, new password
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import EmptyState from '@/components/user-profile/EmptyState.vue'
@@ -12,7 +12,7 @@ import { currentEmail, type UserRole } from '@/utils/role'
 import type { AdminUser, NewUser } from '@/types/user'
 
 const ROLES: UserRole[] = ['PATIENT', 'SPECIALIST', 'ADMIN']
-// must match AdminUserRequest in the backend
+// must match AdminUserRequest and AdminPasswordRequest in the backend
 const MIN_PASSWORD_LENGTH = 6
 
 const { t } = useI18n()
@@ -76,6 +76,40 @@ async function create() {
   }
 }
 
+/** For whom the new password is being set */
+const target = ref<AdminUser | null>(null)
+const newPassword = ref('')
+const passwordError = ref<string | null>(null)
+const passwordInput = ref<HTMLInputElement | null>(null)
+
+async function openPassword(user: AdminUser) {
+  target.value = user
+  newPassword.value = ''
+  passwordError.value = null
+  await nextTick()
+  passwordInput.value?.focus()
+}
+
+function closePassword() {
+  target.value = null
+  newPassword.value = ''
+}
+
+async function setPassword() {
+  if (!target.value) return
+  busy.value = true
+  passwordError.value = null
+  try {
+    await AdminUserService.setPassword(target.value.id, newPassword.value)
+    toast.success(t('admin.users.passwordSet', { name: target.value.fullName }))
+    closePassword()
+  } catch (e) {
+    passwordError.value = apiErrorMessage(e, t('admin.users.passwordError'))
+  } finally {
+    busy.value = false
+  }
+}
+
 const control =
   'h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90'
 const primary = 'h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-white hover:bg-brand-600 disabled:opacity-60'
@@ -128,6 +162,7 @@ const primary = 'h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-whit
           <thead class="text-xs text-gray-500 dark:text-gray-400">
             <tr>
               <th v-for="c in ['name', 'role', 'registered', 'lastLogin']" :key="c" scope="col" class="px-4 py-3 font-medium">{{ t(`admin.users.columns.${c}`) }}</th>
+              <th scope="col" class="px-4 py-3 font-medium"><span class="sr-only">{{ t('admin.users.setPassword') }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -150,13 +185,56 @@ const primary = 'h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-whit
               </td>
               <td class="px-4 py-3">{{ formatDate(u.registeredAt) }}</td>
               <td class="px-4 py-3">{{ u.lastLoginAt ? formatDate(u.lastLoginAt) : t('admin.users.never') }}</td>
+              <td class="px-4 py-3 text-right">
+                <button
+                  v-if="u.email !== me"
+                  type="button"
+                  :disabled="busy"
+                  :aria-label="`${t('admin.users.setPassword')}: ${u.fullName}`"
+                  :class="[control, 'whitespace-nowrap']"
+                  @click="openPassword(u)"
+                >
+                  {{ t('admin.users.setPassword') }}
+                </button>
+              </td>
             </tr>
             <tr v-if="rows.length === 0">
-              <td colspan="4" class="px-4 py-6 text-center">{{ t('admin.users.notFound') }}</td>
+              <td colspan="5" class="px-4 py-6 text-center">{{ t('admin.users.notFound') }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="target"
+        class="fixed inset-0 z-[100000] flex items-end justify-center bg-gray-900/50 sm:items-center sm:p-4"
+        @click.self="closePassword"
+        @keydown.esc="closePassword"
+      >
+        <form
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="set-password-title"
+          class="w-full max-w-md space-y-4 rounded-t-2xl bg-white p-5 text-sm text-gray-700 shadow-xl sm:rounded-2xl sm:p-6 dark:bg-gray-900 dark:text-gray-300"
+          data-testid="set-password"
+          @submit.prevent="setPassword"
+        >
+          <h2 id="set-password-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ t('admin.users.setPassword') }}</h2>
+          <p>{{ target.fullName }} <span class="block text-gray-500 dark:text-gray-400">{{ target.email }}</span></p>
+          <label class="flex flex-col gap-1.5">{{ t('profile.password.new') }}
+            <!-- plain text: the administrator has to pass the password on -->
+            <input ref="passwordInput" v-model="newPassword" name="newPassword" type="text" required :minlength="MIN_PASSWORD_LENGTH" maxlength="128" autocomplete="off" autocapitalize="off" spellcheck="false" :class="control" />
+          </label>
+          <p class="text-gray-500 dark:text-gray-400">{{ t('admin.users.setPasswordHint', { n: MIN_PASSWORD_LENGTH }) }}</p>
+          <p v-if="passwordError" class="text-error-600 dark:text-error-500" role="alert">{{ passwordError }}</p>
+          <div class="flex justify-end gap-3">
+            <button type="button" :class="control" @click="closePassword">{{ t('admin.users.cancel') }}</button>
+            <button type="submit" :disabled="busy" :class="primary">{{ t('common.saveChanges') }}</button>
+          </div>
+        </form>
+      </div>
+    </Teleport>
   </AdminLayout>
 </template>

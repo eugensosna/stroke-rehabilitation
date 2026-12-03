@@ -855,6 +855,11 @@ const de = {
   },
   admin: {
     users: {
+      setPassword: 'Neues Passwort festlegen',
+      setPasswordHint:
+        'Mindestens {n} Zeichen. Geben Sie das Passwort persönlich weiter: Es wird später nicht mehr angezeigt. Das alte Passwort gilt nicht mehr, die Person muss sich auf allen Geräten neu anmelden und kann das Passwort im Profil ändern.',
+      passwordSet: 'Neues Passwort festgelegt: {name}',
+      passwordError: 'Das Passwort konnte nicht festgelegt werden',
       title: 'Benutzer',
       search: 'Suche nach Name oder E-Mail',
       loadError: 'Die Benutzer konnten nicht geladen werden',

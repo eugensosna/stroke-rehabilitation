@@ -29,6 +29,9 @@ public interface UserEntityService {
 	/** Assigning a role by an administrator (not to oneself); a user who is no longer a specialist loses access to the patients */
 	void setRole(String adminEmail, Long id, Roles role);
 
+	/** New password from an administrator (not for oneself); the user has to sign in again on all devices */
+	void setPassword(String adminEmail, Long id, String newPassword);
+
 	void delete(Long id);
 
 	boolean nameExists(String name);
