@@ -3,6 +3,7 @@ import { ExerciseEngine } from '@/exercises/engine'
 import { effectiveRanges } from '@/exercises/calibration'
 import { DEFAULT_EXERCISE_SETTINGS, EXERCISES } from '@/exercises/definitions'
 import { buildSeriesReport } from '@/exercises/report'
+import { useExercise } from '@/composables/useExercise'
 import { ArkanoidScene, FIELD_H } from '@/games/arkanoid'
 import type { SceneInput } from '@/games/common'
 import { syntheticHand } from '@/dev/syntheticHand'
@@ -100,4 +101,50 @@ describe('сцена «Арканоїд»', () => {
     for (let i = 0; i < 300; i++) scene.update(1 / 60, input(0.5))
     expect((scene as unknown as { ball: { stuck: boolean } }).ball.stuck).toBe(true)
   })
+
+  it('гра триває до останньої цеглинки; пропущений м\'яч не відновлює поле', () => {
+    const fields: number[] = []
+    let hits = 0
+    let misses = 0
+    let seed = 1
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const scene = new ArkanoidScene({ onHit: () => hits++, onMiss: () => misses++, onField: (n) => fields.push(n) }, rng)
+    scene.setActive(true)
+    const ball = () => (scene as unknown as { ball: { x: number } }).ball
+    for (let i = 0; i < 60 * 60 * 20 && fields.at(-1) !== 50; i++) {
+      // the patient follows the ball and misses it now and then
+      const u = Math.floor(i / 1500) % 4 === 3 ? 0 : (ball().x - 85) / (800 - 170)
+      scene.update(1 / 60, input(Math.min(1, Math.max(0, u))))
+    }
+    expect(fields.at(-1)).toBe(50)
+    expect(hits).toBeGreaterThan(10)
+    expect(misses).toBeGreaterThan(0)
+    // the number of broken bricks never goes back during the game
+    const game = fields.slice(fields.lastIndexOf(0))
+    expect(game).toEqual(Array.from({ length: 51 }, (_, i) => i))
+    // a new series — a new field
+    scene.setActive(false)
+    scene.setActive(true)
+    expect(fields.at(-1)).toBe(0)
+  })
+})
+
+describe('серія «Арканоїд»', () => {
+  for (const id of ['arkanoid', 'arkade2'] as const) {
+    it(`${id}: закінчується з очищенням поля, а не після 10 повторень`, () => {
+      const ex = useExercise(EXERCISES[id], effectiveRanges(null), DEFAULT_EXERCISE_SETTINGS, { onFrame: () => () => {} }, { startLevel: 1 })
+      let completed = 0
+      ex.on('seriesComplete', () => completed++)
+      ex.setField(0, 50)
+      ex.start()
+      for (let i = 0; i < 40; i++) ex.reportOutcome(i % 3 !== 0)
+      ex.setField(49, 50)
+      expect(ex.repetitions.value).toBe(40)
+      expect(completed).toBe(0)
+      ex.setField(50, 50)
+      expect(completed).toBe(1)
+      expect(ex.running.value).toBe(false)
+      expect(ex.report().attempts).toBe(40)
+    })
+  }
 })

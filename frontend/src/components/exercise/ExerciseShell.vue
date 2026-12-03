@@ -115,6 +115,13 @@ const statusClass = computed(() => {
       ? 'border-red-700 bg-red-50 text-red-900'
       : 'border-blue-700 bg-blue-50 text-blue-900'
 })
+/** Progress of the series: bricks of the field or repetitions */
+const progress = computed(() =>
+  props.definition.untilCleared
+    ? { label: 'exercise.bricks', x: exercise.field.value?.cleared ?? 0, y: exercise.field.value?.total ?? 1 }
+    : { label: 'exercise.repetitions', x: exercise.repetitions.value, y: exercise.total.value },
+)
+const cleared = computed(() => !!props.definition.untilCleared && progress.value.x >= progress.value.y)
 const paused = computed(() => screen.value === 'playing' && exercise.state.value === 'Paused')
 </script>
 
@@ -128,8 +135,8 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         </h1>
         <dl class="ml-auto flex flex-wrap gap-x-6 gap-y-1 text-2xl" aria-live="polite">
           <div>
-            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">{{ $t('exercise.repetitions') }}:</dt>
-            <dd class="inline font-bold" data-testid="progress">{{ $t('common.xOfY', { x: exercise.repetitions.value, y: exercise.total.value }) }}</dd>
+            <dt class="mr-1 inline text-gray-700 dark:text-gray-300">{{ $t(progress.label) }}:</dt>
+            <dd class="inline font-bold" data-testid="progress">{{ $t('common.xOfY', { x: progress.x, y: progress.y }) }}</dd>
           </div>
           <div>
             <dt class="mr-1 inline text-gray-700 dark:text-gray-300">{{ $t('exercise.points') }}:</dt>
@@ -145,13 +152,13 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
       <div
         class="h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
         role="progressbar"
-        :aria-valuenow="exercise.repetitions.value"
-        :aria-valuemax="exercise.total.value"
+        :aria-valuenow="progress.x"
+        :aria-valuemax="progress.y"
         :aria-label="$t('exercise.progressLabel')"
       >
         <div
           class="h-full bg-green-700 transition-all"
-          :style="{ width: `${(100 * exercise.repetitions.value) / exercise.total.value}%` }"
+          :style="{ width: `${(100 * progress.x) / progress.y}%` }"
         />
       </div>
 
@@ -221,7 +228,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
           class="absolute inset-0 overflow-y-auto bg-white p-6 text-gray-900 dark:bg-gray-900 dark:text-white"
           data-testid="result"
         >
-          <h2 class="mb-4 text-3xl font-bold">{{ $t('exercise.result.title') }}</h2>
+          <h2 class="mb-4 text-3xl font-bold">{{ $t(cleared ? 'exercise.result.cleared' : 'exercise.result.title') }}</h2>
           <dl class="grid gap-x-8 gap-y-2 text-2xl sm:grid-cols-2">
             <div><dt class="inline">{{ $t('exercise.result.successful') }}:</dt> <dd class="inline font-bold">{{ $t('common.xOfY', { x: report.successes, y: report.attempts }) }}</dd></div>
             <div><dt class="inline">{{ $t('exercise.points') }}:</dt> <dd class="inline font-bold">{{ exercise.score.value }}</dd></div>

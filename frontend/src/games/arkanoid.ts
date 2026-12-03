@@ -2,7 +2,8 @@
  * "Arkanoid" for the exercise of moving the hand left and right. The paddle follows the palm centre (u — position
  * on the field); the patient's hand is shown semi-transparently above the paddle. A hit ball is a successful repetition,
  * a missed one is a failed one (the game component reports the result to the exercise).
- * Difficulty level: higher ball speed and a narrower paddle.
+ * Difficulty level: higher ball speed and a narrower paddle. The game lasts until all bricks are broken; a missed ball
+ * does not restore them.
  */
 import { clamp, COLORS, label, msg, roundRect, Smoothed, type GameScene, type Msg, type SceneInput } from './common'
 import { t } from '@/i18n'
@@ -24,6 +25,8 @@ const BALL_R = 10
 const ROW_COLORS = ['#f472b6', '#fb7185', '#fb923c', '#facc15', '#4ade80']
 /** Pause before the ball is launched automatically, s (the patient does not need buttons) */
 const LAUNCH_DELAY = 1.2
+/** After this many hits in a row without a broken brick the paddle sends the ball to one of the remaining bricks */
+export const AIM_AFTER_HITS = 3
 
 interface Brick {
   x: number
@@ -37,6 +40,8 @@ export interface ArkanoidCallbacks {
   onHit(): void
   /** Ball missed */
   onMiss(): void
+  /** Broken bricks and their total number: a new field or one more brick */
+  onField?(cleared: number, total: number): void
 }
 
 /** Paddle width at level L (virtual pixels) */
@@ -52,8 +57,8 @@ export class ArkanoidScene implements GameScene {
   private ball = { x: FIELD_W / 2, y: PADDLE_Y - BALL_R, vx: 0, vy: 0, stuck: true, wait: LAUNCH_DELAY }
   private hand: { x: number; y: number }[] | null = null
   private flash: { ok: boolean; t: number } | null = null
-  private walls = 0
-  private score = 0
+  /** Paddle hits since the last broken brick */
+  private idleHits = 0
   private message: Msg = msg('games.arkanoid.start')
 
   constructor(
@@ -69,7 +74,12 @@ export class ArkanoidScene implements GameScene {
 
   /** The game runs only during a series (not on the start and result screens) */
   setActive(active: boolean) {
-    if (active && !this.active) this.stickBall()
+    if (active && !this.active) {
+      this.buildWall()
+      this.stickBall()
+      this.idleHits = 0
+      this.message = msg('games.arkanoid.start')
+    }
     this.active = active
   }
 
@@ -89,6 +99,22 @@ export class ArkanoidScene implements GameScene {
         })
       }
     }
+    this.reportField()
+  }
+
+  private get cleared() {
+    return this.bricks.filter((br) => !br.alive).length
+  }
+
+  private reportField() {
+    this.callbacks.onField?.(this.cleared, this.bricks.length)
+  }
+
+  /** Direction from the ball to a random remaining brick */
+  private aim(): number {
+    const left = this.bricks.filter((br) => br.alive)
+    const br = left[Math.min(left.length - 1, Math.floor(this.rng() * left.length))]!
+    return Math.atan2(br.y + BRICK_H / 2 - this.ball.y, br.x + BRICK_W / 2 - this.ball.x)
   }
 
   private stickBall() {
@@ -156,7 +182,8 @@ export class ArkanoidScene implements GameScene {
     if (b.vy > 0 && b.y + BALL_R >= PADDLE_Y && b.y - BALL_R <= PADDLE_Y + PADDLE_H && b.x >= px - BALL_R && b.x <= px + pw + BALL_R) {
       b.y = PADDLE_Y - BALL_R
       const hit = clamp((b.x - this.paddleX.value) / (pw / 2), -1, 1)
-      const a = -Math.PI / 2 + hit * (Math.PI / 3)
+      // without help the last bricks could take minutes
+      const a = ++this.idleHits > AIM_AFTER_HITS ? this.aim() : -Math.PI / 2 + hit * (Math.PI / 3)
       const v = ballSpeed(this.level)
       b.vx = Math.cos(a) * v
       b.vy = Math.sin(a) * v
@@ -170,18 +197,18 @@ export class ArkanoidScene implements GameScene {
       if (!br.alive) continue
       if (b.x + BALL_R > br.x && b.x - BALL_R < br.x + BRICK_W && b.y + BALL_R > br.y && b.y - BALL_R < br.y + BRICK_H) {
         br.alive = false
-        this.score += 10
+        this.idleHits = 0
         const ox = Math.min(b.x + BALL_R - br.x, br.x + BRICK_W - (b.x - BALL_R))
         const oy = Math.min(b.y + BALL_R - br.y, br.y + BRICK_H - (b.y - BALL_R))
         if (ox < oy) b.vx = -b.vx
         else b.vy = -b.vy
+        this.reportField()
         break
       }
     }
     if (this.bricks.every((br) => !br.alive)) {
-      this.walls++
-      this.message = msg('games.arkanoid.wallBroken')
-      this.buildWall()
+      this.message = msg('games.arkanoid.cleared')
+      this.active = false
       this.stickBall()
       return true
     }
@@ -237,7 +264,7 @@ export class ArkanoidScene implements GameScene {
     ctx.arc(this.ball.x, this.ball.y, BALL_R, 0, Math.PI * 2)
     ctx.fill()
 
-    label(ctx, t('games.arkanoid.stats', { walls: this.walls, bricks: this.score / 10 }), 12, 24, {
+    label(ctx, t('games.arkanoid.stats', { n: this.cleared, total: this.bricks.length }), 12, 24, {
       size: 18,
       align: 'left',
       color: '#e2e8f0',

@@ -85,6 +85,9 @@ export function editableSettings(s: ExerciseSettings): ExerciseSettings {
   return { ...s, perExercise, dxMinByMetric }
 }
 
+/** Games that last until the field is cleared have neither a number of repetitions nor a pace */
+export const seriesFields = (id: ExerciseId): SettingsField[] => (EXERCISES[id].untilCleared ? [] : SERIES_FIELDS)
+
 /** Level fields that affect the exercise: the games with their own goal use only the level bounds */
 export const levelFields = (id: ExerciseId): SettingsField[] =>
   EXERCISES[id].control ? LEVEL_FIELDS.slice(0, 2) : LEVEL_FIELDS

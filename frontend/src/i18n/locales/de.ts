@@ -160,13 +160,13 @@ const de = {
       title: 'Handbewegung nach links und rechts',
       gameTitle: 'Arkanoid',
       instruction:
-        'Bewegen Sie die Hand nach links und rechts — der Schläger folgt Ihrer Handfläche. Schlagen Sie den Ball zurück und zerstören Sie die Steine.',
+        'Bewegen Sie die Hand nach links und rechts — der Schläger folgt Ihrer Handfläche. Schlagen Sie den Ball zurück, bis alle Steine zerstört sind.',
     },
     arkade2: {
       title: 'Handbewegung nach links und rechts',
       gameTitle: 'Arkanoid mit Boni',
       instruction:
-        'Bewegen Sie die Hand nach links und rechts — der Schläger folgt Ihrer Handfläche. Sammeln Sie Boni: einen großen Ball und mehrere Bälle.',
+        'Bewegen Sie die Hand nach links und rechts — der Schläger folgt Ihrer Handfläche. Zerstören Sie alle Steine und sammeln Sie Boni: einen großen Ball und mehrere Bälle.',
     },
     isolatedFinger: {
       title: 'Isolierte Fingerbewegungen',
@@ -195,6 +195,7 @@ const de = {
   },
   exercises: {
     plan: {
+      untilCleared: 'Eine Serie dauert, bis alle Steine zerstört sind',
       today: 'Plan für heute: {n} von {total} erledigt',
       done: 'Geschafft!',
       details: 'Wiederholungen pro Serie: {n}. Tempo: eine Wiederholung in etwa {s} s',
@@ -209,6 +210,7 @@ const de = {
     tooSmall: 'Laut Kalibrierung ist die Bewegung für diese Übung noch zu klein.',
   },
   exercise: {
+    bricks: 'Steine',
     webcam: 'Webcam',
     yourHand: 'Ihre Hand in der Webcam',
     repetitions: 'Wiederholungen',
@@ -231,6 +233,7 @@ const de = {
     recalibrate: 'Kalibrierung wiederholen',
     loadError: 'Die Übungsdaten konnten nicht geladen werden.',
     result: {
+      cleared: 'Feld abgeräumt!',
       title: 'Serie abgeschlossen!',
       successful: 'Erfolgreiche Wiederholungen',
       pace: 'Tempo',
@@ -408,9 +411,9 @@ const de = {
     arkanoid: {
       start: 'Bewegen Sie die Hand — der Schläger folgt Ihrer Handfläche',
       hit: 'Getroffen!',
-      wallBroken: 'Mauer zerstört! Eine neue Mauer',
+      cleared: 'Feld abgeräumt!',
       missed: 'Ball verpasst. Führen Sie den Schläger unter den Ball',
-      stats: 'Mauern zerstört: {walls}   Steine: {bricks}',
+      stats: 'Steine zerstört: {n} von {total}',
       placeHand: 'Halten Sie die Hand vor die Kamera',
       getReady: 'Bereit machen — der Ball fliegt gleich los',
     },
@@ -453,8 +456,6 @@ const de = {
     difficultyLabel: 'Schwierigkeit',
     playAgain: 'Nochmal spielen',
     tryAgain: 'Nochmal versuchen',
-    livesOver: 'Keine Leben mehr — gleich beginnt ein neues Spiel',
-    winRestart: 'Sieg! Gleich beginnt ein neues Spiel',
     diffStats:
       'Tempo: {speed} · Zuwachs pro Welle: +{growth}% · Schläger: {paddle}px · Leben: {lives}',
     hintControls: '🖱️ Maus / ⬅️➡️ Pfeiltasten / ✋ Handgelenk (Kamera) — Steuerung',
@@ -1094,6 +1095,7 @@ const de = {
       help: 'Bereich von der Ausgangsposition bis zur größten Bewegung. Abstände sind Anteile der Handflächenlänge s, Winkel in Grad.',
     },
     plan: {
+      untilCleared: 'bis das Feld leer ist',
       date: 'Plan für den Tag',
       since: 'Plan gültig seit {date}',
       none: 'Für diesen Tag gibt es noch keinen Plan.',

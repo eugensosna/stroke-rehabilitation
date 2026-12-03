@@ -11,7 +11,7 @@ import { TherapistService } from '@/services/therapist_service'
 import { withDefaultSettings } from '@/services/exercise_service'
 import { exerciseTitle, metricLabel, num } from '@/utils/journal'
 import {
-  editableSettings, ISOLATION_FIELDS, levelFields, RANGE_FIELDS, readField, SERIES_FIELDS, validateSettings, writeField, type SettingsField,
+  editableSettings, ISOLATION_FIELDS, levelFields, RANGE_FIELDS, readField, seriesFields, validateSettings, writeField, type SettingsField,
 } from '@/utils/settingsForm'
 import type { ControlMetric, ExerciseConfig, ExerciseId, ExerciseSettings } from '@/types/exercise'
 
@@ -53,11 +53,11 @@ function applyToAll() {
 
 /** Own values of the selected exercise, then the values common to all exercises */
 const groups = computed<{ id: string; fields: SettingsField[]; target: ExerciseSettings | ExerciseConfig }[]>(() => [
-  { id: 'series', fields: SERIES_FIELDS, target: own.value },
+  { id: 'series', fields: seriesFields(exercise.value), target: own.value },
   { id: 'levels', fields: levelFields(exercise.value), target: own.value },
   { id: 'isolation', fields: ISOLATION_FIELDS, target: settings.value! },
   { id: 'ranges', fields: RANGE_FIELDS, target: settings.value! },
-])
+].filter((g) => g.fields.length > 0))
 const metricName = (m: string) =>
   m === 'O' ? t('therapist.settings.fields.openness') : t(m.startsWith('d') ? 'therapist.settings.fields.distance' : 'therapist.settings.fields.flexion', { name: t(`fingers.${m.slice(-1)}`) })
 const label = (f: SettingsField) =>
@@ -140,7 +140,7 @@ const input =
         >
           <span v-if="hasErrors(e.id)" class="text-error-600" :title="t('therapist.settings.hasErrors')">⚠ </span>{{ exerciseTitle(e.id) }}
         </button>
-        <button type="button" class="ml-auto text-brand-600 underline dark:text-brand-400" @click="applyToAll">
+        <button type="button" class="ml-auto text-brand-600 underline disabled:opacity-60 dark:text-brand-400" :disabled="hasErrors(exercise)" @click="applyToAll">
           {{ t('therapist.settings.applyToAll') }}
         </button>
       </div>

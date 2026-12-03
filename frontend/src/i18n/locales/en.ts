@@ -152,13 +152,13 @@ const en: Messages = {
       title: 'Moving the hand left and right',
       gameTitle: 'Arkanoid',
       instruction:
-        'Move your hand left and right — the paddle follows your palm. Bounce the ball and break the bricks.',
+        'Move your hand left and right — the paddle follows your palm. Bounce the ball until all bricks are broken.',
     },
     arkade2: {
       title: 'Moving the hand left and right',
       gameTitle: 'Arkanoid with bonuses',
       instruction:
-        'Move your hand left and right — the paddle follows your palm. Catch bonuses: a big ball and multiple balls.',
+        'Move your hand left and right — the paddle follows your palm. Break all bricks and catch bonuses: a big ball and multiple balls.',
     },
     isolatedFinger: {
       title: 'Isolated finger movements',
@@ -187,6 +187,7 @@ const en: Messages = {
   },
   exercises: {
     plan: {
+      untilCleared: 'A series lasts until all bricks are broken',
       today: 'Plan for today: {n} of {total} done',
       done: 'Done!',
       details: 'Repetitions per series: {n}. Pace: one repetition in about {s} s',
@@ -201,6 +202,7 @@ const en: Messages = {
     tooSmall: 'According to the calibration, the movement is still too small for this exercise.',
   },
   exercise: {
+    bricks: 'Bricks',
     webcam: 'Webcam',
     yourHand: 'Your hand in the webcam',
     repetitions: 'Repetitions',
@@ -223,6 +225,7 @@ const en: Messages = {
     recalibrate: 'Repeat calibration',
     loadError: 'Could not load exercise data.',
     result: {
+      cleared: 'Field cleared!',
       title: 'Series complete!',
       successful: 'Successful repetitions',
       pace: 'Pace',
@@ -395,9 +398,9 @@ const en: Messages = {
     arkanoid: {
       start: 'Move your hand — the paddle follows your palm',
       hit: 'Nice hit!',
-      wallBroken: 'Wall broken! A new wall',
+      cleared: 'Field cleared!',
       missed: 'Ball missed. Move the paddle under the ball',
-      stats: 'Walls broken: {walls}   Bricks: {bricks}',
+      stats: 'Bricks broken: {n} of {total}',
       placeHand: 'Place your hand in front of the camera',
       getReady: 'Get ready — the ball is about to fly',
     },
@@ -440,8 +443,6 @@ const en: Messages = {
     difficultyLabel: 'Difficulty',
     playAgain: 'Play again',
     tryAgain: 'Try again',
-    livesOver: 'Out of lives — a new game starts shortly',
-    winRestart: 'Victory! A new game starts shortly',
     diffStats:
       'Speed: {speed} · Increase per wave: +{growth}% · Paddle: {paddle}px · Lives: {lives}',
     hintControls: '🖱️ Mouse / ⬅️➡️ arrow keys / ✋ wrist (camera) — controls',
@@ -1074,6 +1075,7 @@ const en: Messages = {
       help: 'Range from the starting position to the largest movement. Distances are fractions of the palm length s, angles are in degrees.',
     },
     plan: {
+      untilCleared: 'until the field is cleared',
       date: 'Plan for the day',
       since: 'Plan in force since {date}',
       none: 'There is no plan for this day yet.',

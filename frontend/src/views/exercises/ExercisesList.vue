@@ -88,6 +88,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString(localeTag(), { da
           >
             <b>{{ $t('exercises.plan.today', { n: Math.min(planned(ex)!.done, planned(ex)!.total), total: planned(ex)!.total }) }}</b>
             <span v-if="planned(ex)!.done >= planned(ex)!.total"> ✓ {{ $t('exercises.plan.done') }}</span>
+            <span v-else-if="ex.untilCleared" class="block">{{ $t('exercises.plan.untilCleared') }}</span>
             <span v-else class="block">{{ $t('exercises.plan.details', { n: planned(ex)!.reps, s: planned(ex)!.seconds }) }}</span>
           </p>
           <p v-if="last(ex)" class="text-xl text-gray-800 dark:text-gray-200">

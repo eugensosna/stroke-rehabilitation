@@ -35,7 +35,15 @@ export interface ArkanoidEngineOptions {
   onLifeLost?: () => void
   /** Automatically launch the ball from the paddle after this many ms (hand-only control, no keys) */
   autoLaunchMs?: number
+  /**
+   * Exercise mode: one field that is played until all bricks are broken, without a limit of lives.
+   * Called for a new field and for every broken brick.
+   */
+  onField?: (cleared: number, total: number) => void
 }
+
+/** Exercise mode: after this many hits without a broken brick the ball is sent to one of the remaining bricks */
+const AIM_AFTER_HITS = 3
 
 // Game state, physics, game loop (60 FPS via requestAnimationFrame) and drawing
 export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, options: ArkanoidEngineOptions) {
@@ -64,6 +72,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   let lastTime = 0
   let ballStuck = true
   let stuckMs = 0
+  let idleHits = 0
 
   // -------------------------------------------------------------------------
   // Level construction
@@ -92,6 +101,8 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
       }
     }
     bricksLeft.value = bricks.length
+    idleHits = 0
+    options.onField?.(0, bricks.length)
   }
 
   // -------------------------------------------------------------------------
@@ -157,6 +168,10 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
 
   function loseLife() {
     options.onLifeLost?.()
+    if (options.onField) {
+      placeStuckBall()
+      return
+    }
     lives.value--
     if (lives.value <= 0) endGame('gameover')
     else placeStuckBall()
@@ -213,6 +228,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
       if (nx + b.r > brick.x && nx - b.r < brick.x + brick.w && ny + b.r > brick.y && ny - b.r < brick.y + brick.h) {
         brick.alive = false
         bricksLeft.value--
+        idleHits = 0
         score.value += brick.points
         sfx.brick()
         if (brick.bonus) {
@@ -223,6 +239,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
         const overlapY = Math.min(ny + b.r - brick.y, brick.y + brick.h - (ny - b.r))
         if (overlapX < overlapY) b.vx = -b.vx
         else b.vy = -b.vy
+        options.onField?.(bricks.length - bricksLeft.value, bricks.length)
         return
       }
     }
@@ -267,7 +284,12 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
         // The bounce angle depends on the hit point
         const hit = (nx - (paddle.x + paddle.w / 2)) / (paddle.w / 2)
         const clamped = Math.max(-1, Math.min(1, hit))
-        const angle = -Math.PI / 2 + clamped * (Math.PI / 3)
+        let angle = -Math.PI / 2 + clamped * (Math.PI / 3)
+        if (options.onField && ++idleHits > AIM_AFTER_HITS) {
+          const left = bricks.filter((br) => br.alive)
+          const br = left[Math.floor(Math.random() * left.length)]
+          if (br) angle = Math.atan2(br.y + br.h / 2 - ny, br.x + br.w / 2 - nx)
+        }
         const spd = Math.max(baseSpeed * 0.6, Math.hypot(b.vx, b.vy))
         b.vx = Math.cos(angle) * spd
         b.vy = Math.sin(angle) * spd
@@ -349,6 +371,10 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
 
     // Win condition: all bricks destroyed
     if (bricksLeft.value <= 0 && screen.value === 'playing') {
+      if (options.onField) {
+        endGame('win')
+        return
+      }
       wave.value++
       // New round: rebuild the wall and speed up, score bonus
       score.value += 300

@@ -2,10 +2,9 @@
 /**
  * "Arkanoid with bonuses" (arkade2 game) as an exercise with unified control: frames come from the shared source
  * of the exercise shell, the paddle follows the palm centre (u of the exercise engine), the hand is shown on the field.
- * A hit ball is a successful repetition, a lost life is a failed one. After a loss or a win the game
- * starts again while the series lasts.
+ * A hit ball is a successful repetition, a lost one is a failed one. The series lasts until all bricks are broken.
  */
-import { onUnmounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
 import { H, PADDLE_Y, W } from '@/composables/arkanoid/config'
 import { useArkanoidEngine } from '@/composables/arkanoid/useArkanoidEngine'
@@ -33,6 +32,7 @@ const game = useArkanoidEngine(canvas, {
   },
   onPaddleHit: () => props.exercise.reportOutcome(true),
   onLifeLost: () => props.exercise.reportOutcome(false),
+  onField: (cleared, total) => props.exercise.setField(cleared, total),
   autoLaunchMs: 1200,
 })
 game.musicOn.value = false
@@ -50,32 +50,19 @@ watch(
   { immediate: true },
 )
 
-// series: start / finish / pause when the hand is lost
+// series: a new field at the start, pause when the hand is lost or the series is over
 watch(
   () => [props.exercise.running.value, props.exercise.state.value] as const,
-  ([running, state]) => {
+  ([running, state], old) => {
     const s = game.screen.value
-    if (running && (s === 'menu' || s === 'gameover' || s === 'win')) game.startGame()
+    if (running && !old?.[0]) game.startGame()
     else if (running && state !== 'Paused' && s === 'paused') game.togglePause()
     else if ((!running || state === 'Paused') && s === 'playing') game.togglePause()
   },
   { immediate: true },
 )
 
-// loss or win in the middle of a series — a new game after a short pause
-let restartTimer: ReturnType<typeof setTimeout> | null = null
-watch(game.screen, (s) => {
-  if ((s === 'gameover' || s === 'win') && props.exercise.running.value) {
-    restartTimer = setTimeout(() => {
-      if (props.exercise.running.value) game.startGame()
-    }, 1500)
-  }
-})
-onUnmounted(() => {
-  if (restartTimer) clearTimeout(restartTimer)
-})
-
-const { score, lives, wave } = game
+const { score } = game
 </script>
 
 <template>
@@ -83,11 +70,7 @@ const { score, lives, wave } = game
     <canvas ref="canvas" class="arkade2-canvas" :width="W" :height="H" :aria-label="$t('games.aria.arkade2')" />
     <div class="arkade2-hud" aria-live="polite">
       <span>{{ $t('arkanoid.score') }}: <b>{{ score }}</b></span>
-      <span>{{ $t('arkanoid.lives') }}: <b>{{ lives }}</b></span>
-      <span>{{ $t('arkanoid.wave') }}: <b>{{ wave + 1 }}</b></span>
     </div>
-    <p v-if="game.screen.value === 'gameover'" class="arkade2-msg">{{ $t('arkanoid.livesOver') }}</p>
-    <p v-else-if="game.screen.value === 'win'" class="arkade2-msg">{{ $t('arkanoid.winRestart') }}</p>
   </div>
 </template>
 
@@ -117,16 +100,5 @@ const { score, lives, wave } = game
   gap: 18px;
   font-size: 18px;
   color: #e2e8f0;
-}
-
-.arkade2-msg {
-  position: absolute;
-  bottom: 40%;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.92);
-  padding: 8px 18px;
-  font-size: 24px;
-  font-weight: 600;
-  color: #0f172a;
 }
 </style>

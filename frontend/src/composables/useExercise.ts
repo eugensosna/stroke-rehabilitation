@@ -18,6 +18,9 @@ import { isGuest } from '@/services/mock_adapter'
 import { t } from '@/i18n'
 
 
+/** The server accepts at most this many repetitions in a report (ExercisePayloads.MAX_REPETITIONS) */
+const MAX_REPETITIONS = 1000
+
 /** Events for the game: state machine events and series completion */
 export type ExerciseEventType = FsmEventType | 'seriesComplete'
 export type ExerciseEvent = FsmEvent | { type: 'seriesComplete'; t: number }
@@ -60,7 +63,9 @@ export function useExercise(
   const consentRequired = ref(false)
   const savedRecord = shallowRef<SeriesRecord | null>(null)
 
-  const total = computed(() => settings.repetitionsPerSeries)
+  const total = computed(() => (definition.untilCleared ? MAX_REPETITIONS : settings.repetitionsPerSeries))
+  /** Bricks on the field of a game that lasts until the field is cleared */
+  const field = ref<{ cleared: number; total: number } | null>(null)
   const hint = computed(() => (hintId.value ? { id: hintId.value, text: HINT_TEXTS[hintId.value] } : null))
 
   const listeners = new Map<ExerciseEventType, Set<(e: ExerciseEvent) => void>>()
@@ -124,6 +129,12 @@ export function useExercise(
     if (!running.value || finished.value) return
     const events = engine.value.gameOutcome(success)
     if (events.length) applyEvents(events, events[0].t)
+  }
+
+  /** The game reports its field; a cleared field completes the series */
+  function setField(cleared: number, fieldTotal: number) {
+    field.value = { cleared, total: fieldTotal }
+    if (running.value && cleared >= fieldTotal) finish()
   }
 
   const off = source.onFrame(handleFrame)
@@ -222,6 +233,7 @@ export function useExercise(
     repetitions: readonly(repetitions),
     successes: readonly(successes),
     total,
+    field: readonly(field),
     score: readonly(score),
     hint,
     feedback,
@@ -239,6 +251,7 @@ export function useExercise(
     setTarget,
     setPointerJudge,
     reportOutcome,
+    setField,
     report,
     save,
     /** Goal threshold of the current level (to display the goal in the game) */

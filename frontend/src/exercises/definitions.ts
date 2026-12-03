@@ -28,6 +28,8 @@ export interface ExerciseDefinition {
    * 'position' — palm position, and the game counts the repetition (ball hit / missed)
    */
   control?: 'pointer' | 'position'
+  /** The series lasts until the game field is cleared, not for a set number of repetitions */
+  untilCleared?: boolean
   /** Model parameters that differ for this exercise (take priority over the settings) */
   config?: DeepPartial<ModelConfig>
 }
@@ -173,6 +175,7 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     defaultTarget: null,
     metric: () => 'X',
     control: 'position',
+    untilCleared: true,
   },
   arkade2: {
     id: 'arkade2',
@@ -191,6 +194,7 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     defaultTarget: null,
     metric: () => 'X',
     control: 'position',
+    untilCleared: true,
   },
   isolatedFinger: {
     id: 'isolatedFinger',

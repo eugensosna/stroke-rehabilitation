@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.app.json",
-  "include": ["src/**/__tests__/*", "src/model/**/*.ts", "src/exercises/**/*.ts", "src/config/*.ts", "src/games/*.ts", "src/types/*.ts", "src/dev/syntheticHand.ts", "src/utils/*.ts", "src/mocks/*.ts", "src/services/*.ts", "src/store/*.ts", "src/i18n/**/*.ts", "env.d.ts"],
+  "include": ["src/**/__tests__/*", "src/model/**/*.ts", "src/exercises/**/*.ts", "src/config/*.ts", "src/games/*.ts", "src/types/*.ts", "src/composables/useExercise.ts", "src/dev/syntheticHand.ts", "src/utils/*.ts", "src/mocks/*.ts", "src/services/*.ts", "src/store/*.ts", "src/i18n/**/*.ts", "env.d.ts"],
   "exclude": [],
   "compilerOptions": {
     "composite": true,

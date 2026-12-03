@@ -52,7 +52,9 @@ watch(date, load, { immediate: true })
 const rows = computed(() =>
   EXERCISE_LIST.filter((e) => settings.value?.exercises.includes(e.id) || counts.value[e.id]).map((e) => {
     const own = settingsFor(settings.value!, e.id)
-    return { def: e, reps: own.repetitionsPerSeries, hz: num(own.targetFrequencyHz, 2) }
+    return e.untilCleared
+      ? { def: e, reps: t('therapist.plan.untilCleared'), hz: '—' }
+      : { def: e, reps: own.repetitionsPerSeries, hz: num(own.targetFrequencyHz, 2) }
   }),
 )
 const items = computed(() =>

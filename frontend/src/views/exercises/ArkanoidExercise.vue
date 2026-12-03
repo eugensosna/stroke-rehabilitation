@@ -11,6 +11,7 @@ const canvas = ref<HTMLCanvasElement | null>(null)
 const scene = new ArkanoidScene({
   onHit: () => props.exercise.reportOutcome(true),
   onMiss: () => props.exercise.reportOutcome(false),
+  onField: (cleared, total) => props.exercise.setField(cleared, total),
 })
 useGameScene(canvas, props.exercise, scene)
 
