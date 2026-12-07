@@ -45,18 +45,38 @@ task buildFullStack {
     dependsOn(':backend:bootJar')
     description = 'Builds the Vue frontend, copies assets to Spring Boot, and packages the final executable JAR.'
 }
+// Dev tasks: run each one in its own terminal
+//   ./gradlew backend    -> Spring Boot (bootRun, profile "dev"), API on :8080
+//   ./gradlew frontend   -> Vite dev server with hot reload (npm run dev)
+def devTaskNames = ['backend', 'frontend', 'npmDev', 'bootRunDev']
+def runsOnlyDevTasks = !gradle.startParameter.taskNames.isEmpty() &&
+        gradle.startParameter.taskNames.every { name -> devTaskNames.contains(name.replaceFirst('^:', '')) }
+
+// The production frontend build is only needed for the packaged jar, not while developing
+[buildFrontend, copyFrontendToBackend].each { t ->
+    t.onlyIf { !runsOnlyDevTasks }
+}
+// ...and npm install only when the frontend dev server is started as well
+def startsFrontendDev = gradle.startParameter.taskNames.any { name -> name.replaceFirst('^:', '') in ['frontend', 'npmDev'] }
+npmInstallFrontend.onlyIf { !runsOnlyDevTasks || startsFrontendDev }
+
 task npmDev(type: com.github.gradle.node.npm.task.NpmTask) {
     dependsOn npmInstallFrontend
     args = ['run', 'dev']
 }
 
-task bootRunDev{
+task frontend {
+    group = 'application'
+    description = 'Runs the Vue frontend dev server (npm run dev).'
+    dependsOn npmDev
+}
+
+task bootRunDev {
     dependsOn ":backend:bootRun"
 }
-// 3. Unified Dev Task running both in parallel
-task dev {
+
+task backend {
     group = 'application'
-    description = 'Runs backend (bootJar/bootRun) and frontend (npm run dev) concurrently.'
-    
-    dependsOn bootRunDev, npmDev
+    description = 'Runs the Spring Boot backend (bootRun) without building the frontend.'
+    dependsOn bootRunDev
 }
