@@ -129,10 +129,19 @@
     </a>
 
     <p class="text-lg text-yellow-300">{{ $t('warship.hint') }}</p>
+
+    <!-- a signed-in user can attach the donation receipt and then play without this page -->
+    <router-link v-if="signedIn" to="/profile" class="text-base font-medium text-white underline underline-offset-4 hover:text-yellow-300">
+      {{ $t('warship.proofLink') }}
+    </router-link>
   </div>
 </template>
 
 <script setup lang="ts">
+import { hasToken, useMocks } from '@/services/mock_adapter'
+
+const signedIn = !useMocks && hasToken()
+
 /** Official donation page of the 3rd Separate Assault Brigade (ex-Azov). */
 const DONATE_URL = 'https://ab3.support/donate/';
 </script>

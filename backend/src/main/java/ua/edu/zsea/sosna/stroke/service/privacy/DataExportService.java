@@ -29,6 +29,7 @@ import ua.edu.zsea.sosna.stroke.domain.GameStats;
 import ua.edu.zsea.sosna.stroke.domain.TherapistPatient;
 import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.repos.CalibrationRepository;
+import ua.edu.zsea.sosna.stroke.repos.DonationProofRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExercisePlanRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSeriesRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSettingsRepository;
@@ -53,6 +54,7 @@ public class DataExportService {
 	private final ExerciseSettingsRepository settingsRepository;
 	private final ExercisePlanRepository planRepository;
 	private final TherapistPatientRepository therapistPatientRepository;
+	private final DonationProofRepository donationProofRepository;
 	private final PrivacyProperties privacyProperties;
 	private final ObjectMapper objectMapper;
 
@@ -76,6 +78,8 @@ public class DataExportService {
 		profile.put("privacyAcceptedAt", user.getPrivacyAcceptedAt());
 		profile.put("privacyPolicyVersion", user.getPrivacyPolicyVersion());
 		profile.put("deletionRequestedAt", user.getDeletionRequestedAt());
+		profile.put("warshipExempt", user.isWarshipExempt());
+		profile.put("warshipShownAt", user.getWarshipShownAt());
 		data.put("profile", List.of(profile));
 
 		List<Map<String, Object>> stats = new ArrayList<>();
@@ -178,6 +182,20 @@ public class DataExportService {
 			therapists.add(row);
 		}
 		data.put("therapists", therapists);
+
+		List<Map<String, Object>> proofs = new ArrayList<>();
+		donationProofRepository.findById(id).ifPresent(p -> {
+			Map<String, Object> row = new LinkedHashMap<>();
+			row.put("status", p.getStatus().name());
+			row.put("fileName", p.getFileName());
+			row.put("contentType", p.getContentType());
+			row.put("comment", p.getComment());
+			row.put("submittedAt", p.getSubmittedAt());
+			row.put("decidedAt", p.getDecidedAt());
+			row.put("file", p.getFileData());
+			proofs.add(row);
+		});
+		data.put("donation_proofs", proofs);
 		return data;
 	}
 

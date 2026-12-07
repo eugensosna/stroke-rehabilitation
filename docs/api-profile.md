@@ -11,6 +11,9 @@
 | `GET` | `/api/user/profile` | Профіль і статус |
 | `PATCH` | `/api/user/profile` | Часткове оновлення профілю |
 | `GET` | `/api/user/stats?period=30d&tz=Europe/Kyiv` | KPI за весь час і дані графіків за період |
+| `GET` | `/api/user/warship?tz=Europe/Kyiv` | Чи показувати сьогодні сторінку «Warship», звільнення, квитанція |
+| `POST` | `/api/user/warship/shown` | Сторінку «Warship» показано — сьогодні більше не показувати |
+| `POST` | `/api/user/warship/proof` | Додати квитанцію про донат на перевірку |
 
 ---
 
@@ -162,6 +165,61 @@
 }
 ```
 (у `daily` — 30 днів, у `weekday` — 7 записів, тут скорочено)
+
+## Сторінка «Warship» і квитанція про донат
+
+Браузерам, у списку мов яких є російська, після результату першого повторення в грі через 3 с відкривається
+сторінка `/warship` (мову перевіряє фронтенд). Гостю — у кожній грі; користувачу, що увійшов, — не частіше
+ніж раз на день (за його часовим поясом) і ніколи після того, як адміністратор прийняв квитанцію про донат.
+
+### GET /api/user/warship?tz=Europe/Kyiv
+
+```json
+{
+  "exempt": false,
+  "showToday": true,
+  "proof": {
+    "status": "PENDING",
+    "fileName": "receipt.png",
+    "comment": "monobank 500 UAH",
+    "submittedAt": "2026-12-07T10:00:00Z",
+    "decidedAt": null
+  }
+}
+```
+- `exempt` — адміністратор прийняв донат: сторінка не показується ніколи;
+- `showToday` — сторінку сьогодні ще не показували (і `exempt = false`);
+- `proof` — остання квитанція або `null`; `status`: `PENDING`, `APPROVED`, `REJECTED`. Сам файл не повертається.
+
+Невідомий `tz` — `400`.
+
+### POST /api/user/warship/shown
+
+Фронтенд викликає його, коли відкриває сторінку `/warship`. Відповідь — `204`.
+
+### POST /api/user/warship/proof
+
+```json
+{ "fileName": "receipt.png", "dataUrl": "data:image/png;base64,...", "comment": "monobank 500 UAH" }
+```
+- файл — JPG, PNG, WebP або PDF до 2 МБ як data URL; тип перевіряється і за першими байтами файлу (`400`);
+- `comment` — до 500 символів, необовʼязковий;
+- нова квитанція замінює попередню (що чекає на перевірку або відхилену); після підтвердження — `409`.
+
+Відповідь — `proof` у форматі вище, зі статусом `PENDING`.
+
+### Адміністратор (роль `ADMIN`)
+
+| Метод | Шлях | Призначення |
+|---|---|---|
+| `GET` | `/api/users/donation-proofs` | Квитанції, що чекають на перевірку, найстаріші першими |
+| `GET` | `/api/users/donation-proofs/{userId}/file` | Файл квитанції: `{ fileName, contentType, dataUrl }` |
+| `POST` | `/api/users/donation-proofs/{userId}/approve` | Прийняти: користувач грає без сторінки «Warship» |
+| `POST` | `/api/users/donation-proofs/{userId}/reject` | Відхилити: користувач може додати іншу квитанцію |
+| `PUT` | `/api/users/{id}/warship-exempt` | `{ "exempt": true }` — увімкнути або вимкнути звільнення вручну |
+
+Після рішення (`approve` або `reject`) файл квитанції видаляється, лишаються статус і дати. Повторне
+рішення — `409`. У списку `GET /api/users` є поле `warshipExempt`.
 
 ## Mock-режим фронтенду
 

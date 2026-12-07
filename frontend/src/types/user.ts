@@ -15,6 +15,8 @@ export interface AdminUser {
   role: UserRole
   registeredAt: string
   lastLoginAt: string | null
+  /** Plays without the Warship page (donation accepted by an administrator) */
+  warshipExempt: boolean
 }
 
 export interface NewUser {

@@ -1,0 +1,73 @@
+# Version 1.7 — Warship page for Russian-language browsers: once a day, unless an administrator has
+# accepted a donation receipt.
+databaseChangeLog:
+  - changeSet:
+      id: 1.7-01-users-warship
+      author: yevhen.sosna
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              # an administrator accepted a donation: games run without the Warship page
+              - column:
+                  name: warship_exempt
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              # last time the Warship page was shown — it is shown at most once a day
+              - column:
+                  name: warship_shown_at
+                  type: timestamp with time zone
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: warship_shown_at
+        - dropColumn:
+            tableName: users
+            columnName: warship_exempt
+
+  - changeSet:
+      id: 1.7-02-donation-proofs
+      author: yevhen.sosna
+      changes:
+        - createTable:
+            tableName: donation_proofs
+            columns:
+              # one receipt per user; a new upload replaces the previous one
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    primaryKeyName: donation_proofs_pkey
+                    nullable: false
+                    foreignKeyName: fk_donation_proofs_user
+                    references: users(id)
+              # PENDING, APPROVED, REJECTED
+              - column:
+                  name: status
+                  type: varchar(16)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: file_name
+                  type: varchar(255)
+              - column:
+                  name: content_type
+                  type: varchar(64)
+              # data URL of the receipt; deleted as soon as the administrator decides (data minimisation)
+              - column:
+                  name: file_data
+                  type: ${type.text}
+              - column:
+                  name: comment
+                  type: varchar(500)
+              - column:
+                  name: submitted_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+              - column:
+                  name: decided_at
+                  type: timestamp with time zone

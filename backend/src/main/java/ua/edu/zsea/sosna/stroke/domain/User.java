@@ -112,6 +112,15 @@ public class User {
     @Column
     private OffsetDateTime deletionRequestedAt;
 
+    /** An administrator accepted a donation receipt: games run without the Warship page */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean warshipExempt = false;
+
+    /** Last time the Warship page was shown; it is shown at most once a day */
+    @Column
+    private OffsetDateTime warshipShownAt;
+
     /** Profile anonymised: personal data deleted, only numerical statistics remain */
     @Column
     private OffsetDateTime anonymizedAt;

@@ -3,7 +3,6 @@ import { createRouter, createWebHistory, type RouteMeta } from 'vue-router'
 import { i18n, t } from '@/i18n'
 import { hasToken } from '@/services/mock_adapter'
 import { currentRole, type UserRole } from '@/utils/role'
-import { browserHasRussian } from '@/utils/warship'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -238,19 +237,6 @@ const router = createRouter({
       component: () => import('../views/games/ArkanoidGame.vue'),
     },
   ],
-})
-
-/**
- * Registration is not available to browsers with Russian in their language list. Games can be tried:
- * 3 s after the result of the first repetition the Warship page opens (see useExercise).
- */
-const WARSHIP_GUARDED = new Set(['SignUp'])
-
-router.beforeEach((to) => {
-  if (typeof to.name === 'string' && WARSHIP_GUARDED.has(to.name) && browserHasRussian()) {
-    return { name: 'Warship', replace: true }
-  }
-  return true
 })
 
 /**

@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import ua.edu.zsea.sosna.stroke.domain.User;
 import ua.edu.zsea.sosna.stroke.repos.CalibrationRepository;
+import ua.edu.zsea.sosna.stroke.repos.DonationProofRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExercisePlanRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSeriesRepository;
 import ua.edu.zsea.sosna.stroke.repos.ExerciseSettingsRepository;
@@ -45,6 +46,7 @@ public class AccountErasureService {
 	private final TherapistPatientRepository therapistPatientRepository;
 	private final TherapistInvitationRepository invitationRepository;
 	private final ExercisePlanRepository planRepository;
+	private final DonationProofRepository donationProofRepository;
 	private final PasswordEncoder passwordEncoder;
 
 	/** Completely delete the account and all related records */
@@ -60,6 +62,7 @@ public class AccountErasureService {
 		calibrationRepository.deleteByUserId(userId);
 		settingsRepository.deleteByUserId(userId);
 		planRepository.deleteAllOfPatient(userId);
+		donationProofRepository.deleteById(userId);
 		therapistPatientRepository.deleteAllOfUser(userId);
 		invitationRepository.deleteAllOfTherapist(userId);
 		userRepository.delete(user);
@@ -76,6 +79,8 @@ public class AccountErasureService {
 		accessTokenRepository.hardDeleteByUserId(userId);
 		therapistPatientRepository.deleteAllOfUser(userId);
 		invitationRepository.deleteAllOfTherapist(userId);
+		// the receipt names the payer
+		donationProofRepository.deleteById(userId);
 		user.setEmail("anonymized-" + UUID.randomUUID() + "@anonymized.invalid");
 		user.setName(null);
 		user.setFullName(ANONYMIZED_NAME);

@@ -13,6 +13,7 @@ import EmptyState from '@/components/user-profile/EmptyState.vue'
 import TherapistAccessCard from '@/components/user-profile/TherapistAccessCard.vue'
 import PasswordCard from '@/components/user-profile/PasswordCard.vue'
 import PrivacyCard from '@/components/user-profile/PrivacyCard.vue'
+import DonationProofCard from '@/components/user-profile/DonationProofCard.vue'
 import { useProfile } from '@/composables/useProfile'
 import { AuthStore } from '@/store/auth_store'
 import { useMocks } from '@/services/mock_adapter'
@@ -93,6 +94,7 @@ onMounted(() => {
             :has-password="profile.hasPassword"
             @created="profile.hasPassword = true"
           />
+          <DonationProofCard v-if="!useMocks && profile" />
           <PrivacyCard v-if="!useMocks" :profile="profile" />
 
           <div

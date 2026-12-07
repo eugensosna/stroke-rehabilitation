@@ -1,15 +1,18 @@
 <script setup lang="ts">
-// Accounts for the administrator: list, new user, change of the role, new password
-import { computed, nextTick, onMounted, ref } from 'vue'
+// Accounts for the administrator: list, new user, change of the role, new password,
+// donation receipts and playing without the Warship page
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import EmptyState from '@/components/user-profile/EmptyState.vue'
 import { useToast } from '@/composables/useToast'
 import { apiErrorMessage } from '@/services/profile_service'
 import { AdminUserService } from '@/services/user_service'
+import { AdminWarshipService } from '@/services/warship_service'
 import { formatDate } from '@/utils/profileFormat'
 import { currentEmail, type UserRole } from '@/utils/role'
 import type { AdminUser, NewUser } from '@/types/user'
+import type { AdminDonationProof, ProofFile } from '@/types/warship'
 
 const ROLES: UserRole[] = ['PATIENT', 'SPECIALIST', 'ADMIN']
 // must match AdminUserRequest and AdminPasswordRequest in the backend
@@ -32,6 +35,76 @@ async function load() {
   }
 }
 onMounted(load)
+
+const proofs = ref<AdminDonationProof[]>([])
+const proofsError = ref<string | null>(null)
+
+async function loadProofs() {
+  proofsError.value = null
+  try {
+    proofs.value = await AdminWarshipService.pending()
+  } catch (e) {
+    proofsError.value = apiErrorMessage(e, t('donation.admin.loadError'))
+  }
+}
+onMounted(loadProofs)
+
+/** The receipt being viewed; a PDF is opened through a blob URL */
+const viewed = ref<(ProofFile & { name: string; blobUrl: string | null }) | null>(null)
+
+function closeViewer() {
+  if (viewed.value?.blobUrl) URL.revokeObjectURL(viewed.value.blobUrl)
+  viewed.value = null
+}
+onUnmounted(closeViewer)
+
+async function viewProof(p: AdminDonationProof) {
+  busy.value = true
+  try {
+    const file = await AdminWarshipService.file(p.userId)
+    let blobUrl: string | null = null
+    if (file.contentType === 'application/pdf') blobUrl = URL.createObjectURL(await (await fetch(file.dataUrl)).blob())
+    closeViewer()
+    viewed.value = { ...file, name: p.fullName, blobUrl }
+  } catch (e) {
+    toast.error(apiErrorMessage(e, t('donation.admin.error')))
+  } finally {
+    busy.value = false
+  }
+}
+
+async function decide(p: AdminDonationProof, approve: boolean) {
+  const question = t(approve ? 'donation.admin.confirmApprove' : 'donation.admin.confirmReject', { name: p.fullName })
+  if (!window.confirm(question)) return
+  busy.value = true
+  try {
+    await (approve ? AdminWarshipService.approve(p.userId) : AdminWarshipService.reject(p.userId))
+    proofs.value = proofs.value.filter((x) => x.userId !== p.userId)
+    const user = users.value?.find((u) => u.id === p.userId)
+    if (user && approve) user.warshipExempt = true
+    toast.success(t(approve ? 'donation.admin.approved' : 'donation.admin.rejected'))
+  } catch (e) {
+    toast.error(apiErrorMessage(e, t('donation.admin.error')))
+  } finally {
+    busy.value = false
+  }
+}
+
+async function toggleExempt(user: AdminUser, e: Event) {
+  const box = e.target as HTMLInputElement
+  const exempt = box.checked
+  box.checked = user.warshipExempt // shown only after it has been saved
+  busy.value = true
+  try {
+    await AdminWarshipService.setExempt(user.id, exempt)
+    user.warshipExempt = exempt
+    toast.success(t(exempt ? 'donation.admin.exemptOn' : 'donation.admin.exemptOff', { name: user.fullName }))
+  } catch (err) {
+    toast.error(apiErrorMessage(err, t('donation.admin.error')))
+  } finally {
+    busy.value = false
+  }
+}
 
 const rows = computed(() => {
   const q = query.value.trim().toLocaleLowerCase()
@@ -155,6 +228,30 @@ const primary = 'h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-whit
         </div>
       </form>
 
+      <section
+        v-if="proofsError || proofs.length"
+        class="rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-700 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300"
+        data-testid="donation-proofs"
+      >
+        <h2 class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ t('donation.admin.title') }}</h2>
+        <p v-if="proofsError" class="mt-2 text-error-600 dark:text-error-500" role="alert">
+          {{ proofsError }}
+          <button type="button" class="ml-1 underline" @click="loadProofs">{{ t('common.tryAgain') }}</button>
+        </p>
+        <ul v-else class="mt-3 divide-y divide-gray-100 dark:divide-gray-800">
+          <li v-for="p in proofs" :key="p.userId" class="flex flex-wrap items-center gap-3 py-3">
+            <div class="mr-auto min-w-0">
+              <span class="font-medium text-gray-800 dark:text-white/90">{{ p.fullName }}</span>
+              <span class="block text-xs text-gray-500 dark:text-gray-400">{{ p.email }} · {{ formatDate(p.submittedAt) }} · {{ p.fileName }}</span>
+              <span v-if="p.comment" class="mt-1 block break-words">{{ p.comment }}</span>
+            </div>
+            <button type="button" :disabled="busy" :class="control" @click="viewProof(p)">{{ t('donation.admin.view') }}</button>
+            <button type="button" :disabled="busy" :class="primary" @click="decide(p, true)">{{ t('donation.admin.approve') }}</button>
+            <button type="button" :disabled="busy" :class="control" @click="decide(p, false)">{{ t('donation.admin.reject') }}</button>
+          </li>
+        </ul>
+      </section>
+
       <EmptyState v-if="error" icon="⚠️" :title="t('admin.users.loadError')" :text="error" :action-text="t('common.tryAgain')" @action="load" />
       <p v-else-if="!users" class="text-sm text-gray-600 dark:text-gray-400">{{ t('common.loading') }}</p>
       <div v-else class="overflow-x-auto rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]">
@@ -162,6 +259,7 @@ const primary = 'h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-whit
           <thead class="text-xs text-gray-500 dark:text-gray-400">
             <tr>
               <th v-for="c in ['name', 'role', 'registered', 'lastLogin']" :key="c" scope="col" class="px-4 py-3 font-medium">{{ t(`admin.users.columns.${c}`) }}</th>
+              <th scope="col" class="px-4 py-3 font-medium">{{ t('donation.admin.column') }}</th>
               <th scope="col" class="px-4 py-3 font-medium"><span class="sr-only">{{ t('admin.users.setPassword') }}</span></th>
             </tr>
           </thead>
@@ -185,6 +283,16 @@ const primary = 'h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-whit
               </td>
               <td class="px-4 py-3">{{ formatDate(u.registeredAt) }}</td>
               <td class="px-4 py-3">{{ u.lastLoginAt ? formatDate(u.lastLoginAt) : t('admin.users.never') }}</td>
+              <td class="px-4 py-3">
+                <input
+                  type="checkbox"
+                  :checked="u.warshipExempt"
+                  :disabled="busy"
+                  :aria-label="`${t('donation.admin.column')}: ${u.fullName}`"
+                  class="h-5 w-5 rounded border-gray-300 dark:border-gray-700"
+                  @change="toggleExempt(u, $event)"
+                />
+              </td>
               <td class="px-4 py-3 text-right">
                 <button
                   v-if="u.email !== me"
@@ -199,12 +307,36 @@ const primary = 'h-11 rounded-lg bg-brand-500 px-4 text-sm font-medium text-whit
               </td>
             </tr>
             <tr v-if="rows.length === 0">
-              <td colspan="5" class="px-4 py-6 text-center">{{ t('admin.users.notFound') }}</td>
+              <td colspan="6" class="px-4 py-6 text-center">{{ t('admin.users.notFound') }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="viewed"
+        class="fixed inset-0 z-[100000] flex items-end justify-center bg-gray-900/50 sm:items-center sm:p-4"
+        @click.self="closeViewer"
+        @keydown.esc="closeViewer"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="proof-title"
+          class="flex max-h-[90vh] w-full max-w-3xl flex-col gap-4 rounded-t-2xl bg-white p-5 text-sm text-gray-700 shadow-xl sm:rounded-2xl sm:p-6 dark:bg-gray-900 dark:text-gray-300"
+          data-testid="proof-viewer"
+        >
+          <h2 id="proof-title" class="text-lg font-semibold text-gray-800 dark:text-white/90">{{ viewed.name }} · {{ viewed.fileName }}</h2>
+          <img v-if="viewed.contentType.startsWith('image/')" :src="viewed.dataUrl" :alt="viewed.fileName" class="min-h-0 flex-1 rounded-lg object-contain" />
+          <a v-else-if="viewed.blobUrl" :href="viewed.blobUrl" target="_blank" rel="noopener" :class="[primary, 'inline-flex items-center self-start']">{{ t('donation.admin.openPdf') }}</a>
+          <div class="flex justify-end">
+            <button type="button" :class="control" @click="closeViewer">{{ t('donation.admin.close') }}</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
 
     <Teleport to="body">
       <div
