@@ -18,6 +18,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -28,6 +34,9 @@ import lombok.extern.slf4j.Slf4j;
 @EnableWebSecurity
 @Slf4j
 public class CustomSecurityConfig {
+	/** Same browser features as the frontend's nginx policy: only the camera is used by the app itself */
+	private static final String PERMISSIONS_POLICY = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
+
 	private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
 	public CustomSecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
@@ -78,6 +87,18 @@ public class CustomSecurityConfig {
 					// swagger, actuator)
 					authz.anyRequest().permitAll();
 				}).csrf(csrf -> csrf.disable())
+				.headers(headers -> headers
+						// sent on every response, also when TLS is terminated by the reverse proxy
+						.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)
+								.requestMatcher(AnyRequestMatcher.INSTANCE))
+						.referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+						.addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", PERMISSIONS_POLICY))
+						// JSON endpoints never render content; the SPA's own policy is set by the frontend server
+						.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+								new OrRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher("/api/**"),
+										PathPatternRequestMatcher.withDefaults().matcher("/actuator/**")),
+								new StaticHeadersWriter("Content-Security-Policy",
+										"default-src 'none'; frame-ancestors 'none'"))))
 				// no token or an expired token -> 401, so the frontend can refresh the token
 				.exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 				.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class).build();

@@ -134,7 +134,7 @@
 
 <script setup lang="ts">
 /** Official donation page of the 3rd Separate Assault Brigade (ex-Azov). */
-const DONATE_URL = 'https://ab3.army/donate'
+const DONATE_URL = 'https://ab3.support/donate/';
 </script>
 
 <style scoped>

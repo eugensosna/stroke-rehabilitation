@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouteMeta } from 'vue-router'
 import { i18n, t } from '@/i18n'
 import { hasToken } from '@/services/mock_adapter'
 import { currentRole, type UserRole } from '@/utils/role'
+import { browserHasRussian } from '@/utils/warship'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -239,14 +240,11 @@ const router = createRouter({
   ],
 })
 
-/** Routes (exercises and registration) that browsers with Russian in their language list cannot reach */
-const WARSHIP_GUARDED = new Set(['Exercises', 'Exercise', 'Calibration', 'SignUp'])
-
-function browserHasRussian(): boolean {
-  if (typeof navigator === 'undefined') return false
-  const langs = navigator.languages?.length ? navigator.languages : [navigator.language]
-  return langs.some((l) => l?.toLowerCase().split(/[-_]/)[0] === 'ru')
-}
+/**
+ * Registration is not available to browsers with Russian in their language list. Games can be tried:
+ * 3 s after the result of the first repetition the Warship page opens (see useExercise).
+ */
+const WARSHIP_GUARDED = new Set(['SignUp'])
 
 router.beforeEach((to) => {
   if (typeof to.name === 'string' && WARSHIP_GUARDED.has(to.name) && browserHasRussian()) {

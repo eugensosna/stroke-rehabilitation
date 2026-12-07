@@ -16,6 +16,7 @@ import type { SaveStatus } from '@/types/game'
 import type { HandFrame } from '@/types/landmarks'
 import { isGuest } from '@/services/mock_adapter'
 import { t } from '@/i18n'
+import { browserHasRussian, redirectToWarship, WARSHIP_REDIRECT_DELAY_MS } from '@/utils/warship'
 
 
 /** The server accepts at most this many repetitions in a report (ExercisePayloads.MAX_REPETITIONS) */
@@ -72,6 +73,7 @@ export function useExercise(
   let startedAt = new Date()
   let pointerJudge: PointerJudge | null = null
   let seriesStartT: number | null = null
+  let warshipTimer: ReturnType<typeof setTimeout> | null = null
 
   function createEngine() {
     return new ExerciseEngine(definition, calibration, {
@@ -115,6 +117,10 @@ export function useExercise(
       }
       if (e.type === 'repetitionEnd') repetitions.value = engine.value.repetitions.length
       emit(e)
+      // Russian-language browsers play one repetition, see its result and then go to the Warship page
+      if (e.type === 'repetitionEnd' && !warshipTimer && browserHasRussian()) {
+        warshipTimer = setTimeout(redirectToWarship, WARSHIP_REDIRECT_DELAY_MS)
+      }
     }
     level.value = engine.value.level
     if (repetitions.value >= total.value && !finished.value) {
@@ -223,7 +229,13 @@ export function useExercise(
     }
   }
 
-  if (getCurrentInstance()) onUnmounted(off)
+  if (getCurrentInstance()) {
+    onUnmounted(off)
+    // the user left the game before the delay ran out
+    onUnmounted(() => {
+      if (warshipTimer) clearTimeout(warshipTimer)
+    })
+  }
 
   return {
     u: readonly(u),
