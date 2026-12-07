@@ -8,7 +8,7 @@ Pinzettengriff aufnehmen, ein Zahlenschloss mit gestrecktem Finger öffnen, eine
 Schließen der Hand steuern oder den Arkanoid-Schläger mit der Handfläche bewegen. Die Erkennung läuft vollständig im
 Browser. Die App misst jede Wiederholung und liefert Kennzahlen, mit denen eine Rehabilitationsfachkraft arbeiten kann.
 
-![Übungsliste](screens/screen-exercises.png)
+![Übungsliste](screens/screen-exercises-de.png)
 
 ## Vorteile
 
@@ -40,9 +40,7 @@ Browser. Die App misst jede Wiederholung und liefert Kennzahlen, mit denen eine 
 
 | Kalibrierung | Garten | Ergebnis der Serie |
 | --- | --- | --- |
-| ![Kalibrierung](screens/screen-calibration.png) | ![Garten](screens/screen-garden.png) | ![Ergebnis](screens/screen-result.png) |
-
-Die Screenshots zeigen die ukrainische Oberfläche.
+| ![Kalibrierung](screens/screen-calibration-de.png) | ![Garten](screens/screen-garden-de.png) | ![Ergebnis](screens/screen-result-de.png) |
 
 ## Technik
 
