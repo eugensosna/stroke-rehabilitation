@@ -48,6 +48,13 @@
     _cimg_archive_name: "{{ image_name | regex_replace('[^A-Za-z0-9_.-]', '_') }}-{{ _cimg_version }}.tar.gz"
   run_once: true
 
+- name: Publish resolved image for other roles
+  ansible.builtin.set_fact:
+    container_image_ref: "{{ _cimg_ref }}"
+    container_image_repo: "{{ _cimg_repo }}"
+    container_image_tag: "{{ _cimg_version }}"
+  run_once: true
+
 - name: Validate resolved tag
   ansible.builtin.assert:
     that:

@@ -92,6 +92,10 @@ target_container_runtime: podman
 image_remote_become: false
 image_remote_become_user: root
 
+# Safety switch: refuse to load into ROOT's podman store (rootful podman),
+# i.e. become to root or connecting as root. Docker is not affected.
+image_remote_allow_root: false
+
 # Skip export/transfer/load when the remote already holds the same image ID.
 image_skip_if_present: true
 

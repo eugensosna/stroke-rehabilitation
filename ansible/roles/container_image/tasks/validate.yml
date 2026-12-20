@@ -21,6 +21,19 @@
   run_once: true
   delegate_to: localhost
 
+- name: Refuse rootful podman on target
+  ansible.builtin.assert:
+    that:
+      - >-
+        target_container_runtime != 'podman' or image_remote_allow_root | bool or not (
+          (image_remote_become | bool and image_remote_become_user == 'root')
+          or (not image_remote_become | bool and (ansible_user | default(lookup('env', 'USER'))) == 'root'))
+    fail_msg: >-
+      podman on {{ inventory_hostname }} would run as root. Use rootless podman
+      (image_remote_become: false with a non-root ansible_user, or
+      image_remote_become_user: <user>) or set image_remote_allow_root: true.
+    quiet: true
+
 - name: Check local prerequisites (podman, git, compressor)
   ansible.builtin.shell: |
     set -eu

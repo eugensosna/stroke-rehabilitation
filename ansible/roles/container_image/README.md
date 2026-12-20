@@ -59,6 +59,7 @@ The image is tagged `<image_registry>/<image_name>:<tag>` plus every entry of
 | `target_container_runtime` | `podman` | `podman` or `docker`. Anything else fails validation. |
 | `image_remote_become` | `false` | Run remote steps with `become` (e.g. for rootful docker). |
 | `image_remote_become_user` | `root` | `become_user` when the above is enabled. |
+| `image_remote_allow_root` | `false` | Allow loading into root's podman store (rootful). |
 | `image_skip_if_present` | `true` | Skip export, transfer and load if the target already has the same image ID. |
 | `image_cleanup_local` | `true` | Delete the local `.tar.gz` at the end (success or failure). |
 | `image_cleanup_remote` | `true` | Delete the remote `.tar.gz` at the end (success or failure). |

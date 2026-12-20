@@ -1,0 +1,68 @@
+---
+# =============================================================================
+# compose_service - deploy a compose project and run it via a systemd unit
+#                   (podman-compose up -d / down)
+# =============================================================================
+
+# Project name: directory name, podman-compose --project-name, unit name. REQUIRED.
+compose_project_name: "stroke-rehabilitation"
+
+# Layout on the target host:
+#   {{ compose_base_dir }}/{{ compose_project_name }}/compose.yml
+#   {{ compose_base_dir }}/{{ compose_project_name }}/.env
+compose_base_dir: /opt/compose-services
+compose_project_dir: "{{ compose_base_dir }}/{{ compose_project_name }}"
+compose_file_name: compose.yml
+
+# Jinja2 template on the CONTROL node rendered into compose.yml. REQUIRED.
+# All play variables are available in it (e.g. the image ref built by the
+# container_image role: container_image_ref).
+compose_template: "compose.yml.j2"
+
+# Local .env file copied to the project dir (mode 0600, never shown in diffs).
+# "" = don't manage .env.
+compose_env_src: ""
+
+# Fail if compose_env_src is set but the file doesn't exist on the control node.
+compose_env_required: true
+
+# User that owns the project files and runs podman ROOTLESS (system unit with
+# User=, lingering enabled). Defaults to the SSH user. Must match the user whose
+# podman store holds the image (container_image role without remote become).
+compose_run_as: "{{ ansible_user | default(lookup('env', 'USER')) }}"
+
+# Safety switch: refuse to run the compose project as root (rootful podman).
+compose_allow_root: false
+
+# Sub-directories (relative to the project dir) to create, e.g. bind mounts.
+# Podman, unlike Docker, refuses to bind-mount a missing source path.
+compose_directories: []
+compose_directories_mode: "0750"
+
+# Networks declared `external: true` in the compose file; created if missing.
+compose_external_networks: []
+
+# Install podman-compose with the OS package manager if not found.
+compose_install_podman_compose: true
+compose_podman_compose_package: podman-compose
+
+# systemd unit name (without .service) and its desired state.
+compose_systemd_unit: "compose-{{ compose_project_name }}"
+compose_service_enabled: true
+compose_service_state: started        # started | stopped
+
+# Restart the unit (down + up -d) when compose.yml, .env or the unit changed.
+compose_restart_on_change: true
+
+# Extra arguments for `podman-compose up -d`.
+compose_up_extra_args:
+  - --remove-orphans
+
+# Seconds to wait for containers to stop on `down`.
+compose_down_timeout: 30
+
+# systemd TimeoutStartSec (first start may create networks / volumes).
+compose_start_timeout: 600
+
+# Lines of journal output shown when the unit fails to start.
+compose_journal_lines: 60
