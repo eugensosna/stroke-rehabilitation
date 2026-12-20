@@ -20,8 +20,10 @@ services:
       - stroke
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .                    # repo root: image bundles frontend/ + backend/
+      dockerfile: backend/Dockerfile
+      args:
+        - VITE_GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
       SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/${POSTGRES_DB:-stroke}"

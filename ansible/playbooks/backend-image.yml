@@ -21,7 +21,8 @@
     - role: ../roles/container_image   # relative to this playbook: works from any cwd
       vars:
         image_name: stroke-rehabilitation/backend
-        image_build_context: "{{ playbook_dir | dirname | dirname }}/backend"
+        image_build_context: "{{ playbook_dir | dirname | dirname }}"   # repo root
+        image_containerfile: backend/Dockerfile
         image_extra_tags: [latest]
         root_dir: "{{ playbook_dir | dirname | dirname }}"
         # image_version: "1.4.0"          # uncomment / -e to pin a version
