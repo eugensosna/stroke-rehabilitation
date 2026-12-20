@@ -1,0 +1,37 @@
+---
+# Build the Spring Boot backend image locally with podman and load it on the
+# target hosts.
+#
+#   Git-derived tag (<sha> or <sha>-draft):
+#     ansible-playbook -i inventory.ini playbooks/backend-image.yml
+#
+#   Explicit tag (Git resolution and -draft suffix are skipped):
+#     ansible-playbook -i inventory.ini playbooks/backend-image.yml -e image_version=1.4.0
+#
+#   Docker on the target, keep archives for inspection:
+#     ansible-playbook -i inventory.ini playbooks/backend-image.yml \
+#       -e target_container_runtime=docker -e image_cleanup_local=false
+#
+#   Dry run:
+#     ansible-playbook -i inventory.ini playbooks/backend-image.yml --check --diff
+- name: Deliver backend container image
+  hosts: "{{ target_hosts | default('backend') }}"
+  gather_facts: false
+  roles:
+    - role: ../roles/container_image   # relative to this playbook: works from any cwd
+      vars:
+        image_name: stroke-rehabilitation/backend
+        image_build_context: "{{ playbook_dir | dirname | dirname }}"   # repo root
+        image_containerfile: backend/Dockerfile
+        image_extra_tags: [latest]
+        root_dir: "{{ playbook_dir | dirname | dirname }}"
+        # image_version: "1.4.0"          # uncomment / -e to pin a version
+        # target_container_runtime: docker
+        # image_build_platform: linux/amd64
+    - role: ../roles/container_image   # relative to this playbook: works from any cwd
+      vars:
+        image_name: stroke-rehabilitation/backend
+        image_build_context: "{{ playbook_dir | dirname | dirname }}"   # repo root
+        image_containerfile: backend/Dockerfile
+        image_extra_tags: [latest]
+        root_dir: "{{ playbook_dir | dirname | dirname }}"

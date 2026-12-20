@@ -1,0 +1,29 @@
+# {{ ansible_managed }}
+# podman-compose project "{{ compose_project_name }}" in {{ compose_project_dir }}
+[Unit]
+Description=Compose project {{ compose_project_name }} (podman-compose)
+Wants=network-online.target
+After=network-online.target{{ ' user@' ~ _compose_uid ~ '.service' if _compose_rootless else '' }}
+{% if _compose_rootless %}
+Requires=user@{{ _compose_uid }}.service
+{% endif %}
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+{% if _compose_rootless %}
+User={{ compose_run_as }}
+Group={{ _compose_gid }}
+Environment=XDG_RUNTIME_DIR=/run/user/{{ _compose_uid }}
+# user D-Bus lets podman use the systemd cgroup manager for rootless containers
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{{ _compose_uid }}/bus
+{% endif %}
+WorkingDirectory={{ compose_project_dir }}
+ExecStart={{ _compose_bin }} --project-name {{ compose_project_name }} --file {{ compose_file_name }} up --detach{{ (' ' ~ (compose_up_extra_args | join(' '))) if compose_up_extra_args | length > 0 else '' }}
+ExecReload={{ _compose_bin }} --project-name {{ compose_project_name }} --file {{ compose_file_name }} up --detach{{ (' ' ~ (compose_up_extra_args | join(' '))) if compose_up_extra_args | length > 0 else '' }}
+ExecStop={{ _compose_bin }} --project-name {{ compose_project_name }} --file {{ compose_file_name }} down --timeout {{ compose_down_timeout }}
+TimeoutStartSec={{ compose_start_timeout }}
+TimeoutStopSec={{ compose_down_timeout | int + 60 }}
+
+[Install]
+WantedBy=multi-user.target

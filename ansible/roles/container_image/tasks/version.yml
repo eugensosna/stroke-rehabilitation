@@ -1,0 +1,72 @@
+---
+# Explicit image_version wins; otherwise derive <sha>[-draft] from Git.
+
+- name: Resolve version from Git
+  when: image_version | string | trim | length == 0
+  run_once: true
+  delegate_to: localhost
+  become: false
+  block:
+    - name: Get short Git commit hash
+      ansible.builtin.command:
+        argv: >-
+          {{ ['git', '-C', image_git_dir, 'rev-parse']
+             + (['--short=' ~ image_git_sha_length] if image_git_sha_length | string | length > 0 else ['--short'])
+             + ['HEAD'] }}
+      register: _cimg_git_sha
+      changed_when: false
+      check_mode: false
+
+    # --porcelain lists staged, unstaged AND untracked files (untracked are
+    # shown by default; -uall makes it explicit even with status.showUntrackedFiles=no).
+    - name: Check working tree for uncommitted or untracked changes
+      ansible.builtin.command:
+        argv: [git, -C, "{{ image_git_dir }}", status, --porcelain, --untracked-files=all]
+      register: _cimg_git_status
+      changed_when: false
+      check_mode: false
+
+    - name: Set Git-derived version
+      ansible.builtin.set_fact:
+        _cimg_version: >-
+          {{ _cimg_git_sha.stdout | trim }}{{ image_draft_suffix if (_cimg_git_status.stdout | trim | length > 0) else '' }}
+        _cimg_version_source: git
+        _cimg_git_dirty: "{{ _cimg_git_status.stdout | trim | length > 0 }}"
+
+- name: Use explicitly provided version
+  ansible.builtin.set_fact:
+    _cimg_version: "{{ image_version | string | trim }}"
+    _cimg_version_source: explicit
+    _cimg_git_dirty: false
+  when: image_version | string | trim | length > 0
+  run_once: true
+
+- name: Compose image references
+  ansible.builtin.set_fact:
+    _cimg_repo: "{{ (image_registry ~ '/' ~ image_name) if image_registry | length > 0 else image_name }}"
+    _cimg_ref: "{{ ((image_registry ~ '/' ~ image_name) if image_registry | length > 0 else image_name) ~ ':' ~ _cimg_version }}"
+    _cimg_archive_name: "{{ image_name | regex_replace('[^A-Za-z0-9_.-]', '_') }}-{{ _cimg_version }}.tar.gz"
+  run_once: true
+
+- name: Publish resolved image for other roles
+  ansible.builtin.set_fact:
+    container_image_ref: "{{ _cimg_ref }}"
+    container_image_repo: "{{ _cimg_repo }}"
+    container_image_tag: "{{ _cimg_version }}"
+  run_once: true
+
+- name: Validate resolved tag
+  ansible.builtin.assert:
+    that:
+      - _cimg_version is match('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$')
+    fail_msg: "Resolved image tag '{{ _cimg_version }}' is not a valid OCI tag."
+    quiet: true
+  run_once: true
+  delegate_to: localhost
+
+- name: Show resolved image
+  ansible.builtin.debug:
+    msg: >-
+      Image {{ _cimg_ref }} (version source: {{ _cimg_version_source }}{{
+      ', working tree dirty' if _cimg_git_dirty | bool else '' }})
+  run_once: true

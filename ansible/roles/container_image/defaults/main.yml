@@ -1,0 +1,108 @@
+---
+# =============================================================================
+# container_image - build locally with podman, ship as .tar.gz, load remotely
+# =============================================================================
+
+# --- Image identity ----------------------------------------------------------
+
+# Registry/namespace prefix. Podman stores unqualified local images under
+# "localhost/"; being explicit keeps the reference identical on both ends.
+image_registry: localhost
+
+# Repository name (without registry and tag).
+image_name: backend
+
+# Explicit version tag. Leave EMPTY to derive it from Git:
+#   clean tree  -> <short_sha>
+#   dirty tree  -> <short_sha><image_draft_suffix>   (untracked files count)
+# Any non-empty value (e.g. -e image_version=1.4.0) is used verbatim and
+# Git resolution / draft suffix are skipped entirely.
+image_version: ""
+
+# Suffix appended to the Git short SHA when the working tree is not clean.
+image_draft_suffix: "-draft"
+
+# Length of the short SHA ("" = git default, usually 7).
+image_git_sha_length: ""
+
+# Additional tags applied locally and on the remote host (e.g. ["latest"]).
+image_extra_tags:
+  - latest
+
+# --- Local build (control node, podman) --------------------------------------
+
+# Build context directory (must contain the Containerfile). REQUIRED.
+image_build_context: ""
+
+# Containerfile/Dockerfile path, relative to the build context.
+image_containerfile: Dockerfile
+
+# Directory used for Git version resolution (defaults to the build context;
+# git works from any sub-directory and `status --porcelain` covers the repo).
+image_git_dir: "{{ image_build_context }}"
+
+# Extra `--build-arg` values (dict). Mark the build no_log if they're secret.
+image_build_args: {}
+
+# Extra raw arguments for `podman build` (list), e.g. ["--pull=newer"].
+image_build_extra_args: []
+
+# Target platform passed to `podman build --platform` ("" = host platform).
+# Set e.g. "linux/amd64" when building on ARM for an x86 server.
+image_build_platform: ""
+
+# Hide build command/output from logs (enable if build args carry secrets).
+image_build_no_log: false
+
+# Rebuild even when a Git-derived *clean* tag already exists locally.
+# (Draft and explicitly passed tags are always rebuilt; podman layer cache
+# makes that cheap.)
+image_build_force: false
+
+# --- Export -----------------------------------------------------------------
+
+# docker-archive loads on both Docker and Podman; oci-archive only on Podman
+# (and Docker >= 25 with the containerd image store - not assumed here).
+image_archive_format: docker-archive
+
+# gzip implementation: auto (pigz if present, else gzip) | pigz | gzip
+image_compressor: auto
+
+# Compression level (9 = maximum).
+image_compression_level: 9
+
+# Local directory for archives. Created with mode 0700 if missing.
+image_local_work_dir: "/tmp/ansible-container-image"
+
+# --- Transfer ---------------------------------------------------------------
+
+# copy (ansible.builtin.copy) | synchronize (ansible.posix.synchronize, rsync)
+image_transfer_method: copy
+
+# Remote directory that receives the archive. Created with mode 0700.
+image_remote_dir: "/var/tmp/ansible-container-image"
+
+# --- Remote import ------------------------------------------------------------
+
+# Runtime on the target host: podman | docker
+target_container_runtime: podman
+
+# Run remote runtime commands with become. Note: rootless podman keeps a
+# per-user image store - load as the same user that will run the container.
+image_remote_become: false
+image_remote_become_user: root
+
+# Safety switch: refuse to load into ROOT's podman store (rootful podman),
+# i.e. become to root or connecting as root. Docker is not affected.
+image_remote_allow_root: false
+
+# Skip export/transfer/load when the remote already holds the same image ID.
+image_skip_if_present: true
+
+# --- Cleanup ----------------------------------------------------------------
+
+# Remove the local .tar.gz after the run (partial files are always removed).
+image_cleanup_local: true
+
+# Remove the remote .tar.gz after the run (partial files are always removed).
+image_cleanup_remote: true

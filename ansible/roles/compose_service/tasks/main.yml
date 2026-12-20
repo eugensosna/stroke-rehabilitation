@@ -1,0 +1,320 @@
+---
+# ------------------------------------------------------------------ validation
+- name: Validate role variables
+  ansible.builtin.assert:
+    that:
+      - compose_project_name | length > 0
+      - compose_project_name is match('^[a-z0-9][a-z0-9_.-]*$')
+      - compose_template | length > 0
+      - compose_service_state in ['started', 'stopped']
+      - compose_external_networks is sequence and compose_external_networks is not string
+      - compose_directories is sequence and compose_directories is not string
+      - compose_directories | select('match', '^/|(^|/)\.\.(/|$)') | list | length == 0
+      - compose_run_as | length > 0
+      - compose_run_as != 'root' or compose_allow_root | bool
+    fail_msg: >-
+      compose_project_name (lowercase, [a-z0-9_.-]) and compose_template are required;
+      compose_service_state must be started|stopped; compose_directories must be
+      relative paths inside the project dir. compose_run_as must not be root
+      (rootless podman) unless compose_allow_root is true.
+    quiet: true
+
+# Relative template names are looked up in this role's templates/ dir,
+# exactly like ansible.builtin.template does; absolute paths are used as-is.
+- name: Resolve compose template path
+  ansible.builtin.set_fact:
+    _compose_template_path: >-
+      {{ compose_template if compose_template is abs
+         else (role_path ~ '/templates/' ~ compose_template) }}
+  run_once: true
+
+- name: Check local compose template and .env exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ [_compose_template_path] + ([compose_env_src] if compose_env_src | length > 0 else []) }}"
+  register: _compose_local_files
+  delegate_to: localhost
+  become: false
+  run_once: true
+  check_mode: false
+
+- name: Fail on missing local files
+  ansible.builtin.fail:
+    msg: "Local file not found on control node: {{ item.item }}"
+  loop: "{{ _compose_local_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - not item.stat.exists
+    - item.item == _compose_template_path or compose_env_required | bool
+  run_once: true
+
+# ------------------------------------------------------------------ run-as user
+- name: Look up run-as user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ compose_run_as }}"
+  check_mode: false
+
+- name: Set run-as user facts
+  ansible.builtin.set_fact:
+    _compose_uid: "{{ ansible_facts.getent_passwd[compose_run_as][1] }}"
+    _compose_gid: "{{ ansible_facts.getent_passwd[compose_run_as][2] }}"
+    _compose_home: "{{ ansible_facts.getent_passwd[compose_run_as][4] }}"
+    _compose_rootless: "{{ compose_run_as != 'root' }}"
+    _compose_env_managed: >-
+      {{ compose_env_src | length > 0 and
+         (_compose_local_files.results | selectattr('item', 'equalto', compose_env_src)
+          | map(attribute='stat.exists') | first | default(false)) }}
+
+- name: Set podman environment for run-as user
+  ansible.builtin.set_fact:
+    _compose_env:
+      PATH: "{{ _compose_home }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      XDG_RUNTIME_DIR: "/run/user/{{ _compose_uid }}"
+
+# ------------------------------------------------------------------ podman-compose
+- name: Locate podman-compose
+  ansible.builtin.shell: command -v podman-compose
+  args:
+    executable: /bin/sh
+  environment: "{{ _compose_env }}"
+  register: _compose_bin_lookup
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  become: true
+  become_user: "{{ compose_run_as }}"
+
+- name: Install podman-compose
+  ansible.builtin.package:
+    name: "{{ compose_podman_compose_package }}"
+    state: present
+  when:
+    - _compose_bin_lookup.rc != 0
+    - compose_install_podman_compose | bool
+  register: _compose_pkg
+  become: true
+
+- name: Locate podman-compose after install
+  ansible.builtin.shell: command -v podman-compose
+  args:
+    executable: /bin/sh
+  environment: "{{ _compose_env }}"
+  register: _compose_bin_lookup2
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: _compose_pkg is changed
+  become: true
+  become_user: "{{ compose_run_as }}"
+
+- name: Resolve podman-compose path
+  ansible.builtin.set_fact:
+    _compose_bin: >-
+      {{ (_compose_bin_lookup2.stdout | default('') | trim)
+         or (_compose_bin_lookup.stdout | trim)
+         or ('/usr/bin/podman-compose' if ansible_check_mode else '') }}
+
+- name: Fail if podman-compose is unavailable
+  ansible.builtin.fail:
+    msg: >-
+      podman-compose not found for user {{ compose_run_as }} on {{ inventory_hostname }}.
+      Install it or set compose_install_podman_compose: true.
+  when: _compose_bin | length == 0
+
+# ------------------------------------------------------------------ rootless prerequisites
+- name: Rootless podman prerequisites
+  when: _compose_rootless | bool
+  become: true
+  block:
+    - name: Check subordinate UID/GID ranges for {{ compose_run_as }}
+      ansible.builtin.shell: |
+        grep -q '^{{ compose_run_as }}:' /etc/subuid && grep -q '^{{ compose_run_as }}:' /etc/subgid
+      args:
+        executable: /bin/sh
+      register: _compose_subids
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Fail without subordinate ID ranges
+      ansible.builtin.fail:
+        msg: >-
+          {{ compose_run_as }} has no entries in /etc/subuid and/or /etc/subgid, which
+          rootless podman needs. Fix on {{ inventory_hostname }}:
+          sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 {{ compose_run_as }}
+          && sudo -u {{ compose_run_as }} podman system migrate
+      when: _compose_subids.rc != 0
+
+    # Keeps the user's systemd instance (and /run/user/<uid>, D-Bus) alive
+    # without a login session, so containers survive logout and start at boot.
+    - name: Enable lingering for {{ compose_run_as }}
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, "{{ compose_run_as }}"]
+        creates: "/var/lib/systemd/linger/{{ compose_run_as }}"
+
+    - name: Ensure user systemd instance is running
+      ansible.builtin.systemd_service:
+        name: "user@{{ _compose_uid }}.service"
+        state: started
+      when: not ansible_check_mode
+
+    # Containers of a previous ROOTFUL deployment would hold the ports and
+    # leave root-owned data behind. Not removed automatically (data!).
+    - name: Look for rootful containers of this project
+      ansible.builtin.shell: |
+        command -v podman >/dev/null || exit 0
+        podman ps --all --quiet --filter label=io.podman.compose.project={{ compose_project_name | quote }}
+      args:
+        executable: /bin/sh
+      register: _compose_rootful_left
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Fail on rootful leftovers
+      ansible.builtin.fail:
+        msg: >-
+          Found {{ _compose_rootful_left.stdout_lines | length }} ROOTFUL container(s) of project
+          {{ compose_project_name }} on {{ inventory_hostname }} (left from a root deployment).
+          Stop them first: sudo podman-compose -p {{ compose_project_name }}
+          -f {{ compose_project_dir }}/{{ compose_file_name }} down.
+          Data written by rootful postgres in {{ compose_project_dir }} is owned by real
+          UID 999; for rootless use: sudo chown -R {{ compose_run_as }}: <dir> then
+          podman unshare chown -R 70:70 <dir>  (70 = postgres in the alpine image).
+      when: _compose_rootful_left.stdout | trim | length > 0
+
+# ------------------------------------------------------------------ files
+- name: Ensure compose base directory exists
+  ansible.builtin.file:
+    path: "{{ compose_base_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Ensure project directory exists
+  ansible.builtin.file:
+    path: "{{ compose_project_dir }}"
+    state: directory
+    owner: "{{ compose_run_as }}"
+    group: "{{ _compose_gid }}"
+    mode: "0750"
+  become: true
+
+- name: Ensure project sub-directories exist
+  ansible.builtin.file:
+    path: "{{ compose_project_dir }}/{{ item }}"
+    state: directory
+    owner: "{{ compose_run_as }}"
+    group: "{{ _compose_gid }}"
+    mode: "{{ compose_directories_mode }}"
+  loop: "{{ compose_directories }}"
+  become: true
+
+- name: Render compose file
+  ansible.builtin.template:
+    src: "{{ _compose_template_path }}"
+    dest: "{{ compose_project_dir }}/{{ compose_file_name }}"
+    owner: "{{ compose_run_as }}"
+    group: "{{ _compose_gid }}"
+    mode: "0640"
+  register: _compose_file
+  become: true
+
+- name: Copy .env file
+  ansible.builtin.copy:
+    src: "{{ compose_env_src }}"
+    dest: "{{ compose_project_dir }}/.env"
+    owner: "{{ compose_run_as }}"
+    group: "{{ _compose_gid }}"
+    mode: "0600"
+  register: _compose_envfile
+  when: _compose_env_managed | bool
+  diff: false          # never print secrets
+  become: true
+
+# ------------------------------------------------------------------ networks
+- name: Ensure external networks exist
+  ansible.builtin.shell: |
+    podman network exists {{ item | quote }} || { podman network create {{ item | quote }} >/dev/null && echo CREATED; }
+  args:
+    executable: /bin/sh
+  environment: "{{ _compose_env }}"
+  loop: "{{ compose_external_networks }}"
+  register: _compose_networks
+  changed_when: "'CREATED' in _compose_networks.stdout"
+  become: true
+  become_user: "{{ compose_run_as }}"
+
+# ------------------------------------------------------------------ systemd
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: compose.service.j2
+    dest: "/etc/systemd/system/{{ compose_systemd_unit }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: _compose_unit
+  become: true
+
+- name: Start compose service
+  become: true
+  # a brand-new unit doesn't exist yet in check mode
+  when: not (ansible_check_mode and _compose_unit is changed)
+  block:
+    - name: Restart service after configuration change
+      ansible.builtin.systemd_service:
+        name: "{{ compose_systemd_unit }}.service"
+        state: restarted
+        enabled: "{{ compose_service_enabled | bool }}"
+        daemon_reload: true
+      when:
+        - compose_service_state == 'started'
+        - compose_restart_on_change | bool
+        - _compose_file is changed or _compose_envfile is changed or _compose_unit is changed
+
+    - name: Ensure service state
+      ansible.builtin.systemd_service:
+        name: "{{ compose_systemd_unit }}.service"
+        state: "{{ compose_service_state }}"
+        enabled: "{{ compose_service_enabled | bool }}"
+        daemon_reload: "{{ _compose_unit is changed }}"
+
+  rescue:
+    - name: Collect journal of failed unit
+      ansible.builtin.command:
+        argv: [journalctl, --unit, "{{ compose_systemd_unit }}.service", --no-pager, --lines, "{{ compose_journal_lines }}"]
+      register: _compose_journal
+      changed_when: false
+      failed_when: false
+
+    - name: Fail with journal output
+      ansible.builtin.fail:
+        msg: "{{ compose_systemd_unit }}.service failed to start:\n{{ _compose_journal.stdout }}"
+
+# ------------------------------------------------------------------ report
+- name: List project containers
+  ansible.builtin.command:
+    argv:
+      - podman
+      - ps
+      - --all
+      - --filter
+      - "label=io.podman.compose.project={{ compose_project_name }}"
+      - --format
+      - "{{ '{{.Names}}\t{{.Image}}\t{{.Status}}' }}"
+  environment: "{{ _compose_env }}"
+  register: _compose_ps
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ compose_run_as }}"
+
+- name: Show project containers
+  ansible.builtin.debug:
+    msg: "{{ _compose_ps.stdout_lines }}"
+  when: not ansible_check_mode

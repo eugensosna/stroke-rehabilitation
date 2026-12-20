@@ -1,0 +1,79 @@
+---
+- name: Validate role variables
+  ansible.builtin.assert:
+    that:
+      - target_container_runtime in ['podman', 'docker']
+      - image_archive_format in ['docker-archive', 'oci-archive']
+      - image_compressor in ['auto', 'pigz', 'gzip']
+      - image_transfer_method in ['copy', 'synchronize']
+      - image_compression_level | int >= 1 and image_compression_level | int <= 9
+      - image_build_context | length > 0
+      - image_name | length > 0
+      - image_extra_tags is sequence and image_extra_tags is not string
+      - not (target_container_runtime == 'docker' and image_archive_format == 'oci-archive')
+    fail_msg: >-
+      Invalid configuration. target_container_runtime must be 'podman' or 'docker'
+      (got '{{ target_container_runtime }}'); image_archive_format must be
+      docker-archive|oci-archive (docker requires docker-archive);
+      image_compressor auto|pigz|gzip; image_transfer_method copy|synchronize;
+      image_compression_level 1-9; image_build_context and image_name are required.
+    quiet: true
+  run_once: true
+  delegate_to: localhost
+
+- name: Refuse rootful podman on target
+  ansible.builtin.assert:
+    that:
+      - >-
+        target_container_runtime != 'podman' or image_remote_allow_root | bool or not (
+          (image_remote_become | bool and image_remote_become_user == 'root')
+          or (not image_remote_become | bool and (ansible_user | default(lookup('env', 'USER'))) == 'root'))
+    fail_msg: >-
+      podman on {{ inventory_hostname }} would run as root. Use rootless podman
+      (image_remote_become: false with a non-root ansible_user, or
+      image_remote_become_user: <user>) or set image_remote_allow_root: true.
+    quiet: true
+
+- name: Check local prerequisites (podman, git, compressor)
+  ansible.builtin.shell: |
+    set -eu
+    command -v podman >/dev/null || { echo "podman not found on control node" >&2; exit 1; }
+    command -v git    >/dev/null || { echo "git not found on control node" >&2; exit 1; }
+    case "{{ image_compressor }}" in
+      pigz) command -v pigz >/dev/null || { echo "pigz requested but not found" >&2; exit 1; }; echo pigz ;;
+      gzip) command -v gzip >/dev/null || { echo "gzip not found" >&2; exit 1; }; echo gzip ;;
+      auto) if command -v pigz >/dev/null; then echo pigz;
+            elif command -v gzip >/dev/null; then echo gzip;
+            else echo "neither pigz nor gzip found" >&2; exit 1; fi ;;
+    esac
+    test -f "{{ image_build_context }}/{{ image_containerfile }}" \
+      || { echo "Containerfile not found: {{ image_build_context }}/{{ image_containerfile }}" >&2; exit 1; }
+  args:
+    executable: /bin/sh
+  register: _cimg_local_prereq
+  changed_when: false
+  check_mode: false
+  run_once: true
+  delegate_to: localhost
+  become: false
+
+- name: Remember compressor binary
+  ansible.builtin.set_fact:
+    _cimg_compressor: "{{ _cimg_local_prereq.stdout | trim }}"
+  run_once: true
+
+- name: Check remote container runtime is installed
+  ansible.builtin.shell: command -v {{ target_container_runtime | quote }}
+  args:
+    executable: /bin/sh
+  register: _cimg_remote_runtime
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Fail if remote container runtime is missing
+  ansible.builtin.fail:
+    msg: >-
+      target_container_runtime '{{ target_container_runtime }}' is not installed
+      (or not in PATH) on {{ inventory_hostname }}.
+  when: _cimg_remote_runtime.rc != 0

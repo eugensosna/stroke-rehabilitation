@@ -1,0 +1,82 @@
+---
+- name: Build image on control node
+  run_once: true
+  delegate_to: localhost
+  become: false
+  block:
+    - name: Build full stack application
+      ansible.builtin.command:
+        argv: [./gradlew, buildFullStack]
+        chdir: "{{ root_dir }}"
+    - name: Inspect existing local image
+      ansible.builtin.command:
+        argv: [podman, image, inspect, --format, "{{ '{{.Id}}' }}", "{{ _cimg_ref }}"]
+      register: _cimg_local_before
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # A clean Git SHA tag is content-addressed by the commit, so an existing
+    # image can be reused. Draft and explicit tags may hide changed content.
+    - name: Decide whether to build
+      ansible.builtin.set_fact:
+        _cimg_do_build: >-
+          {{ image_build_force | bool
+             or _cimg_local_before.rc != 0
+             or _cimg_version_source != 'git'
+             or _cimg_git_dirty | bool }}
+
+    - name: Assemble --build-arg list
+      ansible.builtin.set_fact:
+        _cimg_build_arg_list: >-
+          {{ (_cimg_build_arg_list | default([])) + ['--build-arg=' ~ item.key ~ '=' ~ item.value] }}
+      loop: "{{ image_build_args | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+      no_log: "{{ image_build_no_log | bool }}"
+
+    - name: Build image with podman
+      ansible.builtin.command:
+        argv: >-
+          {{ ['podman', 'build',
+              '--file', image_build_context ~ '/' ~ image_containerfile,
+              '--tag', _cimg_ref]
+             + (['--platform', image_build_platform] if image_build_platform | length > 0 else [])
+             + (_cimg_build_arg_list | default([]))
+             + image_build_extra_args
+             + [image_build_context] }}
+      register: _cimg_build
+      changed_when: false   # real change detection is done via image ID below
+      when: _cimg_do_build | bool
+      no_log: "{{ image_build_no_log | bool }}"
+
+    - name: Inspect built local image
+      ansible.builtin.command:
+        argv: [podman, image, inspect, --format, "{{ '{{.Id}}' }}", "{{ _cimg_ref }}"]
+      register: _cimg_local_after
+      changed_when: >-
+        _cimg_local_after.rc == 0 and
+        _cimg_local_after.stdout | trim != (_cimg_local_before.stdout | default('') | trim)
+      failed_when: _cimg_local_after.rc != 0 and not ansible_check_mode
+      check_mode: false
+
+    - name: Record local image ID
+      ansible.builtin.set_fact:
+        _cimg_local_id: "{{ (_cimg_local_after.stdout | trim | regex_replace('^sha256:', '')) if _cimg_local_after.rc == 0 else '' }}"
+
+    - name: Apply extra local tags
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - |
+            cur=$(podman image inspect --format '{{ '{{.Id}}' }}' "$2" 2>/dev/null || true)
+            if [ "$cur" != "$3" ]; then podman tag "$1" "$2" && echo CHANGED; fi
+          - sh
+          - "{{ _cimg_ref }}"
+          - "{{ _cimg_repo }}:{{ item }}"
+          - "{{ _cimg_local_id }}"
+      loop: "{{ image_extra_tags }}"
+      register: _cimg_local_tag
+      changed_when: "'CHANGED' in _cimg_local_tag.stdout"
+      when: _cimg_local_id | length > 0

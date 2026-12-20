@@ -1,0 +1,32 @@
+# Build context = repository root (see backend/Dockerfile).
+# Keep it small and reproducible: only sources tracked in git should matter.
+
+.git
+.gradle
+build
+postgresql
+ansible
+docs
+priv
+**/.idea
+**/.vscode
+**/*.log
+
+# local secrets / machine-specific env (frontend/.env.production IS used)
+.env
+.env.*
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# frontend artefacts (rebuilt inside the image)
+**/node_modules
+frontend/dist
+frontend/coverage
+frontend/.gradle
+
+# backend artefacts
+backend/build
+backend/bin
+backend/.gradle
+backend/src/main/resources/static

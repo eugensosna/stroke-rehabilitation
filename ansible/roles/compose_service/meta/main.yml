@@ -1,0 +1,21 @@
+---
+galaxy_info:
+  role_name: compose_service
+  author: stroke-rehabilitation
+  description: >-
+    Deploy a compose project (compose.yml + .env) to
+    /opt/compose-services/<project> and run it with podman-compose through a
+    systemd unit (rootful, or rootless with lingering).
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: GenericLinux
+      versions:
+        - all
+  galaxy_tags:
+    - podman
+    - compose
+    - systemd
+    - deployment
+
+dependencies: []

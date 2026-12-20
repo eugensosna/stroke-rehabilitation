@@ -1,0 +1,22 @@
+---
+galaxy_info:
+  role_name: container_image
+  author: stroke-rehabilitation
+  description: >-
+    Build a container image locally with podman, tag it from an explicit
+    version or Git (<sha>[-draft]), export it as a max-compressed .tar.gz,
+    transfer it and load it into podman or docker on the target host.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: GenericLinux
+      versions:
+        - all
+  galaxy_tags:
+    - podman
+    - docker
+    - container
+    - deployment
+
+# ansible.posix is only needed when image_transfer_method == 'synchronize'.
+dependencies: []

@@ -1,0 +1,64 @@
+# {{ ansible_managed }}
+# Rendered by the compose_service role; values in ${...} come from .env
+# next to this file. Run by systemd unit {{ compose_systemd_unit }}.service.
+name: {{ compose_project_name }}
+
+services:
+  db:
+    image: docker.io/library/postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-stroke}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-postgres}", "-d", "${POSTGRES_DB:-stroke}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ${POSTGRES_DATA:-./postgresql}:/var/lib/postgresql:Z
+    networks:
+      - postgres
+      - pgadmin
+      - stroke
+
+  # Monolith: Spring Boot jar with the Vite frontend bundled (backend/Dockerfile)
+  backend:
+    image: {{ stroke_backend_image }}
+    pull_policy: never            # loaded by the container_image role, not pulled
+    restart: unless-stopped
+    # Whole .env reaches the app (JWT_SECRET, GOOGLE_CLIENT_ID, STROKE_* ...);
+    # the values below override it for in-compose wiring.
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/${POSTGRES_DB:-stroke}"
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/ping || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${BACKEND_LISTEN_PORT:-8080}:8080"
+    networks:
+      - proxy
+      - stroke
+
+networks:
+  stroke:
+    driver: bridge
+{% for net in compose_external_networks %}
+  {{ net }}:
+    external: true
+{% endfor %}
