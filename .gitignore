@@ -63,3 +63,5 @@ backend/src/main/resources/static/*
 
 # Ansible
 ansible/inventory.ini
+.env.prod
+

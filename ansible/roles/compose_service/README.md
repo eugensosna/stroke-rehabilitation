@@ -40,7 +40,7 @@ Root is refused unless `compose_allow_root: true`.
 | Variable | Default | Description |
 |---|---|---|
 | `compose_project_name` | `""` | **Required.** Directory name, `--project-name`, unit suffix. |
-| `compose_template` | `""` | **Required.** Local Jinja2 template for `compose.yml`. |
+| `compose_template` | `compose.yml.j2` | Jinja2 template for `compose.yml`: a relative name is looked up in the role's `templates/`, an absolute path is used as-is. |
 | `compose_env_src` | `""` | Local `.env` to copy (`""` means `.env` is not managed). |
 | `compose_env_required` | `true` | Fail if `compose_env_src` is set but missing. |
 | `compose_base_dir` | `/opt/compose-services` | Parent directory. |
@@ -84,7 +84,7 @@ Root is refused unless `compose_allow_root: true`.
     - role: compose_service
       vars:
         compose_project_name: stroke-rehabilitation
-        compose_template: "{{ playbook_dir }}/templates/stroke-rehabilitation.compose.yml.j2"
+        compose_template: compose.yml.j2   # relative: role templates/, or an absolute path
         compose_env_src: "{{ playbook_dir }}/../../.env.prod"
         compose_directories: [postgresql]
         compose_external_networks: [proxy, postgres, pgadmin]

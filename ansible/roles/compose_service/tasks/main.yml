@@ -19,10 +19,19 @@
       (rootless podman) unless compose_allow_root is true.
     quiet: true
 
+# Relative template names are looked up in this role's templates/ dir,
+# exactly like ansible.builtin.template does; absolute paths are used as-is.
+- name: Resolve compose template path
+  ansible.builtin.set_fact:
+    _compose_template_path: >-
+      {{ compose_template if compose_template is abs
+         else (role_path ~ '/templates/' ~ compose_template) }}
+  run_once: true
+
 - name: Check local compose template and .env exist
   ansible.builtin.stat:
     path: "{{ item }}"
-  loop: "{{ [compose_template] + ([compose_env_src] if compose_env_src | length > 0 else []) }}"
+  loop: "{{ [_compose_template_path] + ([compose_env_src] if compose_env_src | length > 0 else []) }}"
   register: _compose_local_files
   delegate_to: localhost
   become: false
@@ -37,7 +46,7 @@
     label: "{{ item.item }}"
   when:
     - not item.stat.exists
-    - item.item == compose_template or compose_env_required | bool
+    - item.item == _compose_template_path or compose_env_required | bool
   run_once: true
 
 # ------------------------------------------------------------------ run-as user
@@ -207,7 +216,7 @@
 
 - name: Render compose file
   ansible.builtin.template:
-    src: "{{ compose_template }}"
+    src: "{{ _compose_template_path }}"
     dest: "{{ compose_project_dir }}/{{ compose_file_name }}"
     owner: "{{ compose_run_as }}"
     group: "{{ _compose_gid }}"
