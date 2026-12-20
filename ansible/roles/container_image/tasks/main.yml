@@ -1,0 +1,12 @@
+---
+- name: Validate inputs and required binaries
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Resolve image version tag
+  ansible.builtin.import_tasks: version.yml
+
+- name: Build image locally with podman
+  ansible.builtin.import_tasks: build.yml
+
+- name: Export, transfer and load image on target
+  ansible.builtin.import_tasks: deliver.yml

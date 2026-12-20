@@ -1,0 +1,3 @@
+---
+target_container_runtime: podman
+image_remote_become: true

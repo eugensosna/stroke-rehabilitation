@@ -1,0 +1,187 @@
+---
+- name: Compute archive paths
+  ansible.builtin.set_fact:
+    _cimg_local_archive: "{{ image_local_work_dir }}/{{ _cimg_archive_name }}"
+    _cimg_local_partial: "{{ image_local_work_dir }}/.{{ _cimg_archive_name }}.partial"
+    _cimg_remote_archive: "{{ image_remote_dir }}/{{ _cimg_archive_name }}"
+
+- name: Export, transfer and load image
+  block:
+    # ---------------------------------------------------------------- remote state
+    - name: Inspect image on target host
+      ansible.builtin.command:
+        argv: ["{{ target_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}", "{{ _cimg_ref }}"]
+      register: _cimg_remote_before
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      become: "{{ image_remote_become | bool }}"
+      become_user: "{{ image_remote_become_user }}"
+
+    - name: Decide whether target needs the image
+      ansible.builtin.set_fact:
+        _cimg_remote_id_before: >-
+          {{ (_cimg_remote_before.stdout | trim | regex_replace('^sha256:', ''))
+             if _cimg_remote_before.rc == 0 else '' }}
+        _cimg_needs_import: >-
+          {{ not (image_skip_if_present | bool)
+             or _cimg_local_id | length == 0
+             or _cimg_remote_before.rc != 0
+             or (_cimg_remote_before.stdout | trim | regex_replace('^sha256:', '')) != _cimg_local_id }}
+
+    - name: Determine if any host needs an export
+      ansible.builtin.set_fact:
+        _cimg_any_needs_import: >-
+          {{ ansible_play_hosts | map('extract', hostvars, '_cimg_needs_import')
+             | map('bool') | select | list | length > 0 }}
+      run_once: true
+
+    - name: Report hosts already up to date
+      ansible.builtin.debug:
+        msg: "{{ _cimg_ref }} ({{ _cimg_local_id[:12] }}) already present on {{ inventory_hostname }}; skipping."
+      when: not (_cimg_needs_import | bool)
+
+    # ---------------------------------------------------------------- local export
+    - name: Export compressed archive on control node
+      when: _cimg_any_needs_import | bool
+      run_once: true
+      delegate_to: localhost
+      become: false
+      block:
+        - name: Ensure local work directory exists
+          ansible.builtin.file:
+            path: "{{ image_local_work_dir }}"
+            state: directory
+            mode: "0700"
+
+        # Stream `podman save` straight into the compressor: no uncompressed
+        # tarball on disk. Written to a hidden .partial file and renamed only
+        # on success, so an interrupted run never leaves a "valid-looking" archive.
+        # gzip/pigz -n omits name/mtime for reproducible output.
+        - name: Save image and compress with {{ _cimg_compressor }} -{{ image_compression_level }}
+          ansible.builtin.shell: |
+            set -euo pipefail
+            umask 077
+            podman save --quiet --format {{ image_archive_format | quote }} {{ _cimg_ref | quote }} \
+              | {{ _cimg_compressor }} -{{ image_compression_level | int }} -n -c \
+              > {{ _cimg_local_partial | quote }}
+            mv -f {{ _cimg_local_partial | quote }} {{ _cimg_local_archive | quote }}
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Stat local archive
+          ansible.builtin.stat:
+            path: "{{ _cimg_local_archive }}"
+            get_checksum: false
+          register: _cimg_archive_stat
+          check_mode: false
+
+        - name: Show archive size
+          ansible.builtin.debug:
+            msg: "{{ _cimg_local_archive }}: {{ (_cimg_archive_stat.stat.size | default(0) | int / 1048576) | round(1) }} MiB"
+          when: _cimg_archive_stat.stat.exists
+
+    # ---------------------------------------------------------------- transfer
+    - name: Transfer and load on target
+      when: _cimg_needs_import | bool
+      become: "{{ image_remote_become | bool }}"
+      become_user: "{{ image_remote_become_user }}"
+      block:
+        - name: Ensure remote directory exists
+          ansible.builtin.file:
+            path: "{{ image_remote_dir }}"
+            state: directory
+            mode: "0700"
+
+        - name: Note check mode transfer
+          ansible.builtin.debug:
+            msg: "Check mode: would transfer {{ _cimg_archive_name }} and {{ target_container_runtime }} load {{ _cimg_ref }}"
+          when: ansible_check_mode
+
+        - name: Copy archive to target
+          ansible.builtin.copy:
+            src: "{{ _cimg_local_archive }}"
+            dest: "{{ _cimg_remote_archive }}"
+            mode: "0600"
+          when:
+            - image_transfer_method == 'copy'
+            - not ansible_check_mode
+
+        - name: Synchronize archive to target
+          ansible.posix.synchronize:
+            src: "{{ _cimg_local_archive }}"
+            dest: "{{ _cimg_remote_archive }}"
+            mode: push
+            checksum: true
+            compress: false   # already gzip -9
+          when:
+            - image_transfer_method == 'synchronize'
+            - not ansible_check_mode
+
+        # both `podman load` and `docker load` accept gzip input directly
+        - name: Load image with {{ target_container_runtime }}
+          ansible.builtin.command:
+            argv: ["{{ target_container_runtime }}", load, --input, "{{ _cimg_remote_archive }}"]
+          register: _cimg_load
+          changed_when: true
+
+        - name: Apply extra tags on target
+          ansible.builtin.command:
+            argv:
+              - sh
+              - -c
+              - |
+                rt="$1"; src="$2"; dst="$3"
+                id=$("$rt" image inspect --format '{{ '{{.Id}}' }}' "$src")
+                cur=$("$rt" image inspect --format '{{ '{{.Id}}' }}' "$dst" 2>/dev/null || true)
+                if [ "$cur" != "$id" ]; then "$rt" tag "$src" "$dst" && echo CHANGED; fi
+              - sh
+              - "{{ target_container_runtime }}"
+              - "{{ _cimg_ref }}"
+              - "{{ _cimg_repo }}:{{ item }}"
+          loop: "{{ image_extra_tags }}"
+          register: _cimg_remote_tag
+          changed_when: "'CHANGED' in _cimg_remote_tag.stdout"
+
+        - name: Verify image on target
+          ansible.builtin.command:
+            argv: ["{{ target_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}", "{{ _cimg_ref }}"]
+          register: _cimg_remote_after
+          changed_when: false
+          failed_when: _cimg_remote_after.rc != 0
+          when: not ansible_check_mode
+
+  always:
+    # ---------------------------------------------------------------- cleanup
+    - name: Remove local partial archive
+      ansible.builtin.file:
+        path: "{{ _cimg_local_partial }}"
+        state: absent
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Remove local archive
+      ansible.builtin.file:
+        path: "{{ _cimg_local_archive }}"
+        state: absent
+      when: image_cleanup_local | bool
+      run_once: true
+      delegate_to: localhost
+      become: false
+
+    - name: Remove remote archive
+      ansible.builtin.file:
+        path: "{{ _cimg_remote_archive }}"
+        state: absent
+      when: image_cleanup_remote | bool
+      become: "{{ image_remote_become | bool }}"
+      become_user: "{{ image_remote_become_user }}"
+
+    - name: Report kept artifacts
+      ansible.builtin.debug:
+        msg: >-
+          Kept archive(s):{{ (' local ' ~ _cimg_local_archive) if not image_cleanup_local | bool else '' }}{{
+          (' remote ' ~ inventory_hostname ~ ':' ~ _cimg_remote_archive) if not image_cleanup_remote | bool else '' }}
+      when: not (image_cleanup_local | bool and image_cleanup_remote | bool)
