@@ -1,0 +1,47 @@
+---
+- name: Debug network info
+  ansible.builtin.debug:
+      var: network_name
+
+- name: Get network facts
+  containers.podman.podman_network_info:
+      # register: _db_backup_fs_network_info
+      name: "{{ network_name }}"
+  register: registered_network_info
+  failed_when:
+      - registered_network_info.failed
+      - "'network not found' not in registered_network_info.msg"
+
+- name: Create network quadlet for Network
+  containers.podman.podman_network:
+      name: "{{ network_name }}"
+      ipv6: true
+      state: quadlet
+      quadlet_filename: "{{ network_name }}"
+      quadlet_file_mode: "0640"
+
+- name: Create Network if not exists
+  containers.podman.podman_network:
+      name: "{{ network_name }}"
+      ipv6: true
+      state: present
+
+- name: Reaload systemd daemon
+  ansible.builtin.systemd:
+      daemon_reload: true
+
+- name: Reload network service
+  ansible.builtin.systemd:
+      daemon_reload: true
+      name: "{{ network_name }}-network.service"
+      state: restarted
+      enabled: true
+  when: registered_network_info.failed
+
+- name: Start  network service
+  ansible.builtin.systemd:
+      daemon_reload: true
+      name: "{{ network_name }}-network.service"
+      state: started
+      enabled: true
+  when: not registered_network_info.failed

@@ -249,6 +249,19 @@
   become: true
   become_user: "{{ compose_run_as }}"
 
+- name: Ensure external networks have quadlet files
+  ansible.builtin.include_tasks:
+    file: present-networks.yml
+    apply:
+      become: true
+      become_user: "{{ compose_run_as }}"
+  vars:
+    network_name: "{{ network_name_item }}"
+
+  loop: "{{ compose_external_networks }}"
+  loop_control:
+    loop_var: network_name_item
+
 # ------------------------------------------------------------------ systemd
 - name: Install systemd unit
   ansible.builtin.template:
