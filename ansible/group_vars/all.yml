@@ -12,4 +12,6 @@ compose_allow_root: true           # opt in: compose_service refuses root otherw
 
 # deploy role (playbooks/deploy.yml): rootful podman-compose, network quadlets in /etc/containers/systemd
 deploy_run_as: root
-deploy_allow_root: true            # opt in: the deploy role refuses rootful podman otherwise
+deploy_allow_root: true   
+         # opt in: the deploy role refuses rootful podman otherwise
+ansible_check_mode: true

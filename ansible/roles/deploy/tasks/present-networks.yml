@@ -1,47 +1,53 @@
 ---
-- name: Debug network info
-  ansible.builtin.debug:
-      var: network_name
+# One external network as a podman quadlet (included per network from
+# services.yml, as deploy_run_as). Vars: network_name.
+#
+# The quadlet is written only if missing: the network is shared and another
+# project may own its .network file. <name>-network.service runs
+# `podman network create --ignore`, so a network that already exists without
+# a quadlet is adopted as-is.
 
-- name: Get network facts
+- name: Stat quadlet of network {{ network_name }}
+  ansible.builtin.stat:
+    path: "{{ _deploy_quadlet_dir }}/{{ network_name }}.network"
+  register: _deploy_net_quadlet_stat
+  check_mode: false
+
+- name: Create quadlet for network {{ network_name }}
+  containers.podman.podman_network:
+    name: "{{ network_name }}"
+    ipv6: "{{ deploy_network_ipv6 | bool }}"
+    state: quadlet
+    quadlet_dir: "{{ _deploy_quadlet_dir }}"
+    quadlet_filename: "{{ network_name }}"
+    quadlet_file_mode: "0644"
+  register: _deploy_net_quadlet
+  when: not _deploy_net_quadlet_stat.stat.exists
+
+# runs the quadlet generator, which creates <name>-network.service
+- name: Reload systemd for network {{ network_name }}
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    scope: "{{ _deploy_scope }}"
+  when: _deploy_net_quadlet is changed
+
+# generated units can't be "enabled": the compose unit Wants= this service
+- name: Start network service {{ network_name }}-network.service
+  ansible.builtin.systemd_service:
+    name: "{{ network_name }}-network.service"
+    state: started
+    scope: "{{ _deploy_scope }}"
+  when: not ansible_check_mode
+
+- name: Get facts of network {{ network_name }}
   containers.podman.podman_network_info:
-      # register: _db_backup_fs_network_info
-      name: "{{ network_name }}"
-  register: registered_network_info
-  failed_when:
-      - registered_network_info.failed
-      - "'network not found' not in registered_network_info.msg"
+    name: "{{ network_name }}"
+  register: _deploy_net_info
+  when: not ansible_check_mode
 
-- name: Create network quadlet for Network
-  containers.podman.podman_network:
-      name: "{{ network_name }}"
-      ipv6: true
-      state: quadlet
-      quadlet_filename: "{{ network_name }}"
-      quadlet_file_mode: "0640"
-
-- name: Create Network if not exists
-  containers.podman.podman_network:
-      name: "{{ network_name }}"
-      ipv6: true
-      state: present
-
-- name: Reaload systemd daemon
-  ansible.builtin.systemd:
-      daemon_reload: true
-
-- name: Reload network service
-  ansible.builtin.systemd:
-      daemon_reload: true
-      name: "{{ network_name }}-network.service"
-      state: restarted
-      enabled: true
-  when: registered_network_info.failed
-
-- name: Start  network service
-  ansible.builtin.systemd:
-      daemon_reload: true
-      name: "{{ network_name }}-network.service"
-      state: started
-      enabled: true
-  when: not registered_network_info.failed
+- name: Show network {{ network_name }}
+  ansible.builtin.debug:
+    msg: >-
+      {{ network_name }}: {{ _deploy_net_info.networks[0].subnets | default([])
+      | map(attribute='subnet') | join(', ') }}
+  when: not ansible_check_mode

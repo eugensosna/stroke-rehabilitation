@@ -99,11 +99,9 @@
 
     # ---------------------------------------------------------------- build
     - name: Inspect existing local image
-      ansible.builtin.command:
-        argv: [podman, image, inspect, --format, "{{ '{{.Id}}' }}", "{{ deploy_image_ref }}"]
+      containers.podman.podman_image_info:
+        name: "{{ deploy_image_ref }}"
       register: _deploy_local_before
-      changed_when: false
-      failed_when: false
       check_mode: false
 
     # A clean Git-SHA tag is content-addressed by the commit and can be reused.
@@ -111,7 +109,7 @@
       ansible.builtin.set_fact:
         _deploy_do_build: >-
           {{ deploy_build_force | bool
-             or _deploy_local_before.rc != 0
+             or _deploy_local_before.images | length == 0
              or _deploy_version_source != 'git'
              or _deploy_git_dirty | bool }}
 
@@ -140,13 +138,15 @@
       no_log: "{{ deploy_build_no_log | bool }}"
 
     - name: Inspect built local image
-      ansible.builtin.command:
-        argv: [podman, image, inspect, --format, "{{ '{{.Id}}' }}", "{{ deploy_image_ref }}"]
+      containers.podman.podman_image_info:
+        name: "{{ deploy_image_ref }}"
       register: _deploy_local_after
+      # changed only when the build produced a new image ID
       changed_when: >-
-        _deploy_local_after.rc == 0 and
-        _deploy_local_after.stdout | trim != (_deploy_local_before.stdout | default('') | trim)
-      failed_when: _deploy_local_after.rc != 0 and not ansible_check_mode
+        _deploy_local_after.images | length > 0 and
+        (_deploy_local_after.images | map(attribute='Id') | list)
+        != (_deploy_local_before.images | map(attribute='Id') | list)
+      failed_when: _deploy_local_after.images | length == 0 and not ansible_check_mode
       check_mode: false
 
     - name: Record local image ID and archive paths
@@ -158,25 +158,33 @@
           {{ _deploy_archive_prefix }}{{ _deploy_version }}-{{ _deploy_local_id[:12] }}.tar.gz
       vars:
         _deploy_local_id: >-
-          {{ (_deploy_local_after.stdout | trim | regex_replace('^sha256:', ''))
-             if _deploy_local_after.rc == 0 else 'checkmode' }}
+          {{ (_deploy_local_after.images[0].Id | regex_replace('^sha256:', ''))
+             if _deploy_local_after.images | length > 0 else 'checkmode' }}
 
-    - name: Apply extra local tags
-      ansible.builtin.command:
-        argv:
-          - sh
-          - -c
-          - |
-            cur=$(podman image inspect --format '{{ '{{.Id}}' }}' "$2" 2>/dev/null || true)
-            if [ "${cur#sha256:}" != "$3" ]; then podman tag "$1" "$2" && echo CHANGED; fi
-          - sh
-          - "{{ deploy_image_ref }}"
-          - "{{ _deploy_repo }}:{{ item }}"
-          - "{{ deploy_image_id }}"
+    - name: Inspect extra local tags
+      containers.podman.podman_image_info:
+        name: "{{ _deploy_repo }}:{{ item }}"
       loop: "{{ deploy_image_extra_tags }}"
-      register: _deploy_local_tag
-      changed_when: "'CHANGED' in _deploy_local_tag.stdout"
-      when: _deploy_local_after.rc == 0
+      register: _deploy_local_tags
+      check_mode: false
+
+    # podman_tag always reports changed: only call it for tags that point elsewhere
+    - name: Apply extra local tags
+      containers.podman.podman_tag:
+        image: "{{ deploy_image_ref }}"
+        target_names: "{{ _stale }}"
+      vars:
+        _stale: >-
+          {%- set out = [] -%}
+          {%- for r in _deploy_local_tags.results | default([]) -%}
+          {%- if deploy_image_id not in (r.images | default([]) | map(attribute='Id') | list) -%}
+          {%- set _ = out.append(_deploy_repo ~ ':' ~ r.item) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{ out }}
+      when:
+        - _deploy_local_after.images | length > 0
+        - _stale | length > 0
 
     # ---------------------------------------------------------------- archive
     - name: Ensure local work directory exists

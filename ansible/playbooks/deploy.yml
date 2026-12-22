@@ -2,7 +2,7 @@
 # Full deployment of stroke-rehabilitation with the deploy role:
 #   1. build    : (control node) gradle buildFullStack, podman build, podman save | gzip -9
 #   2. transfer : copy archive to the targets, extract + import it (podman|docker load), tag
-#   3. services : /opt/compose-services/stroke-rehabilitation/{compose.yml,.env}
+#   3. services : /opt/compose-services/stroke-rehabilitation/{compose.yml (template),.env}
 #                 .env gets BACKEND_IMAGE / BACKEND_VERSION of this build,
 #                 external networks (podman: .network quadlets),
 #                 systemd unit compose-stroke-rehabilitation.service (compose up -d)
@@ -31,7 +31,9 @@
         deploy_image_name: stroke-rehabilitation/backend
         deploy_containerfile: backend/Dockerfile
         deploy_env_src: "{{ stroke_env_file }}"
-        # deploy_compose_src: "{{ playbook_dir }}/files/compose.yml"   # default: role files/compose.yml
-        deploy_external_networks: [proxy, postgres, backup]   # external: true in compose.yml
+        # deploy_compose_template: "{{ playbook_dir }}/templates/compose.yml.j2"   # default: role templates/
+        # shared networks per service (sets); all of them are ensured on the target
+        deploy_external_db_networks: [postgres, backup]
+        deploy_external_backend_networks: [proxy]
         # deploy_build_args:
         #   VITE_GOOGLE_CLIENT_ID: "..."

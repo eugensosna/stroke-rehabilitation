@@ -82,15 +82,20 @@ deploy_allow_root: false                      # safety switch for podman as root
 
 # --- Compose project (targets) -----------------------------------------------
 
-#   {{ deploy_project_dir }}/compose.yml   copied from deploy_compose_src (0640)
+#   {{ deploy_project_dir }}/compose.yml   rendered from deploy_compose_template (0640)
 #   {{ deploy_project_dir }}/.env          deploy_env_src + image/version (0600)
 deploy_base_dir: /opt/compose-services
 deploy_project_dir: "{{ deploy_base_dir }}/{{ deploy_project_name }}"
 deploy_compose_file_name: compose.yml
 
-# Compose file on the control node, copied verbatim (no templating): the image
-# comes from .env. Relative = this role's files/ dir.
-deploy_compose_src: compose.yml
+# Jinja2 template of the compose file. Relative = this role's templates/ dir,
+# absolute = used as-is. The backend image is NOT templated: compose reads it
+# from .env, so a new release changes only .env and compose.yml stays as is.
+deploy_compose_template: compose.yml.j2
+
+deploy_db_image: docker.io/library/postgres:18-alpine
+deploy_db_volume: pgdata                      # named volume -> <project>_pgdata
+deploy_internal_network: stroke               # private network of db + backend
 
 # Local .env with production secrets. REQUIRED. Copied to the server with the
 # two keys below set (any existing lines for them are replaced).
@@ -108,11 +113,17 @@ deploy_env_directories: {}
 deploy_directories: []
 deploy_directories_mode: "0700"
 
-# Networks declared `external: true` in the compose file.
+# Shared (external: true) networks per service. Treated as sets: duplicates
+# are ignored, a network may be in both lists.
+deploy_external_db_networks: []                        # e.g. [postgres, backup]
+deploy_external_backend_networks: []                   # e.g. [proxy]
+
+# All external networks = union of the lists above. Each one is ensured on the
+# target before compose starts:
 #   podman: a <name>.network quadlet (NetworkName=<name>) is created if missing
 #           and <name>-network.service started
 #   docker: `docker network create <name>` if missing
-deploy_external_networks: []
+deploy_external_networks: "{{ (deploy_external_db_networks + deploy_external_backend_networks) | unique }}"
 deploy_network_ipv6: true                     # podman quadlet IPv6=
 
 # podman-compose: install with the package manager when missing.

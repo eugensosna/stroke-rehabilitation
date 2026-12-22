@@ -1,14 +1,16 @@
-# Production compose project of stroke-rehabilitation (podman-compose or
-# docker compose). Copied as-is by the deploy role; changes rarely.
-# Everything per deployment lives in .env next to this file, including the
-# backend image, which the deploy role writes on every deploy:
-#   BACKEND_IMAGE=localhost/stroke-rehabilitation/backend
-#   BACKEND_VERSION=<git sha>[-draft] | <explicit version>
-name: stroke-rehabilitation
+# {{ ansible_managed }}
+# Compose project {{ deploy_project_name }} ({{ 'podman-compose' if deploy_container_runtime == 'podman' else 'docker compose' }}),
+# run by {{ deploy_systemd_unit }}.service. Rendered by the deploy role; it only
+# changes with the role variables (networks, images). Per-deployment values
+# live in .env next to this file, including the backend image written on
+# every deploy:
+#   {{ deploy_env_image_key }}=<registry>/<name>
+#   {{ deploy_env_version_key }}=<git sha>[-draft] | <explicit version>
+name: {{ deploy_project_name }}
 
 services:
   db:
-    image: docker.io/library/postgres:18-alpine
+    image: {{ deploy_db_image }}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-stroke}
@@ -23,16 +25,16 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       # named volume, managed by the runtime (podman|docker volume ...)
-      - pgdata:/var/lib/postgresql
+      - {{ deploy_db_volume }}:/var/lib/postgresql
     networks:
-      - postgres
-      - pgadmin
-      - backup
-      - stroke
+      - {{ deploy_internal_network }}
+{% for net in deploy_external_db_networks | unique %}
+      - {{ net }}
+{% endfor %}
 
   # Monolith: Spring Boot jar with the Vite frontend bundled (backend/Dockerfile)
   backend:
-    image: ${BACKEND_IMAGE:?BACKEND_IMAGE must be set in .env}:${BACKEND_VERSION:?BACKEND_VERSION must be set in .env}
+    image: ${{ '{' }}{{ deploy_env_image_key }}:?{{ deploy_env_image_key }} must be set in .env}:${{ '{' }}{{ deploy_env_version_key }}:?{{ deploy_env_version_key }} must be set in .env}
     pull_policy: never            # loaded by the deploy role, not pulled
     restart: unless-stopped
     # Whole .env reaches the app (JWT_SECRET, GOOGLE_CLIENT_ID, STROKE_* ...);
@@ -54,24 +56,21 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "${BACKEND_LISTEN_PORT:-8080}:8080"
     networks:
-      - proxy
-      - stroke
+      - {{ deploy_internal_network }}
+{% for net in deploy_external_backend_networks | unique %}
+      - {{ net }}
+{% endfor %}
 
 networks:
-  stroke:
+  # private network of the project
+  {{ deploy_internal_network }}:
     driver: bridge
-  proxy:
+{% for net in deploy_external_networks %}
+  {{ net }}:
     external: true
-  postgres:
-    external: true
-  pgadmin:
-    external: true
-  backup:
-    external: true
+{% endfor %}
 
 volumes:
-  # -> <project>_pgdata, e.g. stroke-rehabilitation_pgdata
-  pgdata:
+  # -> {{ deploy_project_name }}_{{ deploy_db_volume }}
+  {{ deploy_db_volume }}:

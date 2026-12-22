@@ -15,15 +15,26 @@ shared (`external: true`) networks.
 control node                                   target (as deploy_run_as)
 ─────────────────────────────────────────      ──────────────────────────────────────────
 git tag ─► gradlew buildFullStack ─► podman     copy/rsync ─► podman|docker load ─► :latest
-build ─► podman save | gzip -9 -n                compose.yml (copied as-is, changes rarely)
+build ─► podman save | gzip -9 -n                compose.yml (template, changes rarely)  
   ~/.cache/ansible-deploy/<img>-<tag>-<id>.tar.gz .env = local .env + BACKEND_IMAGE/BACKEND_VERSION
                                                  networks: <name>.network quadlets (podman)
                                                  compose-<project>.service ─► compose up -d
 ```
 
+## Requirements
+
+- Collections (`ansible-galaxy collection install -r requirements-ansible.yml`):
+  - `containers.podman`: images, load, tags and network quadlets on podman hosts,
+    plus image checks and tags on the control node;
+  - `community.docker`: images, load, tags and networks on docker hosts;
+  - `ansible.posix`: `synchronize` (rsync) transfer.
+- Docker targets: Python `requests` (e.g. `python3-requests`) for the
+  `community.docker` modules.
+- Control node: podman, git, gzip or pigz, rsync.
+
 ## Image and version in `.env`
 
-`files/compose.yml` references the backend as
+`templates/compose.yml.j2` references the backend as
 `${BACKEND_IMAGE}:${BACKEND_VERSION}`, so a new release only changes `.env` on the
 server:
 
@@ -43,6 +54,20 @@ If `.env`, `compose.yml` or the unit changed, the unit restarts (compose
 `--tags services` alone keeps the `BACKEND_VERSION` already on the server, so a
 config-only run never changes the image by accident.
 
+## Networks
+
+Every service joins the private project network `deploy_internal_network`
+(`stroke`), plus its own shared networks, declared `external: true`:
+
+```yaml
+deploy_external_db_networks: [postgres, backup]   # PostgreSQL
+deploy_external_backend_networks: [proxy]         # app
+```
+
+The lists act as sets: duplicates are dropped, and a network may appear in both.
+Their union, `deploy_external_networks`, is what the role ensures on the target
+before compose starts (podman quadlet or `docker network create`).
+
 ## Steps
 
 **1. Build (control node)**
@@ -59,7 +84,8 @@ config-only run never changes the image by accident.
 
 **3. Services (targets)**
 - Files go to `deploy_project_dir` (`/opt/compose-services/<project>`):
-  - `compose.yml`, mode 0640;
+  - `compose.yml`, rendered from `deploy_compose_template` (default
+    `templates/compose.yml.j2`), mode 0640;
   - `.env`, mode 0600 and never shown in diffs.
 - Missing bind-mount directories from `deploy_env_directories` / `deploy_directories` are
   created (existing ones are never chowned). There are none by default: postgres data lives in the named volume

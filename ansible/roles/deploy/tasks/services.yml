@@ -13,23 +13,29 @@
       - deploy_env_image_key is match('^[A-Za-z_][A-Za-z0-9_]*$')
       - deploy_env_version_key is match('^[A-Za-z_][A-Za-z0-9_]*$')
       - deploy_service_state in ['started', 'stopped']
+      - deploy_external_db_networks is sequence and deploy_external_db_networks is not string
+      - deploy_external_backend_networks is sequence and deploy_external_backend_networks is not string
       - deploy_external_networks is sequence and deploy_external_networks is not string
+      - deploy_internal_network not in deploy_external_networks
+      - (deploy_external_db_networks + deploy_external_backend_networks) | difference(deploy_external_networks) | length == 0
       - deploy_directories is sequence and deploy_directories is not string
       - deploy_env_directories is mapping
     fail_msg: >-
       deploy_env_src is required; deploy_container_runtime podman|docker;
       deploy_service_state started|stopped; podman must not run as root unless
-      deploy_allow_root is true.
+      deploy_allow_root is true; deploy_external_db_networks / deploy_external_backend_networks must be
+      lists contained in deploy_external_networks and must not include
+      deploy_internal_network ({{ deploy_internal_network }}).
     quiet: true
 
-- name: Resolve compose file path
+- name: Resolve compose template path
   ansible.builtin.set_fact:
     _deploy_compose_path: >-
-      {{ deploy_compose_src if deploy_compose_src is abs
-         else (role_path ~ '/files/' ~ deploy_compose_src) }}
+      {{ deploy_compose_template if deploy_compose_template is abs
+         else (role_path ~ '/templates/' ~ deploy_compose_template) }}
   run_once: true
 
-- name: Check local compose file and .env exist
+- name: Check local compose template and .env exist
   ansible.builtin.stat:
     path: "{{ item }}"
   loop: ["{{ _deploy_compose_path }}", "{{ deploy_env_src }}"]
@@ -262,8 +268,8 @@
     label: "{{ item.item }}"
   become: true
 
-- name: Copy compose file
-  ansible.builtin.copy:
+- name: Render compose file
+  ansible.builtin.template:
     src: "{{ _deploy_compose_path }}"
     dest: "{{ deploy_project_dir }}/{{ deploy_compose_file_name }}"
     owner: "{{ deploy_run_as }}"
@@ -306,33 +312,24 @@
   become_user: "{{ deploy_run_as }}"
   environment: "{{ _deploy_user_env if _deploy_rootless | bool else {} }}"
   block:
+    - name: Ensure quadlet directory exists
+      ansible.builtin.file:
+        path: "{{ _deploy_quadlet_dir }}"
+        state: directory
+        mode: "0755"
+
     - name: Ensure external networks have quadlet files
       ansible.builtin.include_tasks:
         file: present-networks.yml
         apply:
           become: true
-          become_user: "{{ compose_run_as }}"
+          become_user: "{{ deploy_run_as }}"
+          environment: "{{ _deploy_user_env if _deploy_rootless | bool else {} }}"
       vars:
         network_name: "{{ network_name_item }}"
-
       loop: "{{ deploy_external_networks }}"
       loop_control:
         loop_var: network_name_item
-
-    - name: Reload systemd (runs the quadlet generator)
-      ansible.builtin.systemd_service:
-        daemon_reload: true
-        scope: "{{ _deploy_scope }}"
-      when: _deploy_net_quadlets is changed
-
-    # `podman network create --ignore`: also fine for networks that already exist
-    - name: Start network services
-      ansible.builtin.systemd_service:
-        name: "{{ item }}-network.service"
-        state: started
-        scope: "{{ _deploy_scope }}"
-      loop: "{{ deploy_external_networks }}"
-      when: not ansible_check_mode
 
 - name: Ensure docker networks exist
   community.docker.docker_network:
@@ -343,18 +340,35 @@
   become: true
   become_user: "{{ deploy_run_as }}"
 
-# # ------------------------------------------------------------------ systemd
-# not 
-# - name: Verify image on target
-#   ansible.builtin.command:
-#     argv: ["{{ deploy_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}",
-#            "{{ _deploy_env_image }}:{{ _deploy_env_version }}"]
-#   register: _deploy_image_check
-#   changed_when: false
-#   failed_when: _deploy_image_check.rc != 0 and not ansible_check_mode
-#   check_mode: false
-#   become: true
-#   become_user: "{{ deploy_run_as }}"
+# ------------------------------------------------------------------ systemd
+# compose runs with pull_policy: never, so the image must already be there
+- name: Verify image on target (podman)
+  containers.podman.podman_image_info:
+    name: "{{ _deploy_env_image }}:{{ _deploy_env_version }}"
+  register: _deploy_svc_img_podman
+  when: deploy_container_runtime == 'podman'
+  check_mode: false
+  become: true
+  become_user: "{{ deploy_run_as }}"
+
+- name: Verify image on target (docker)
+  community.docker.docker_image_info:
+    name: "{{ _deploy_env_image }}:{{ _deploy_env_version }}"
+  register: _deploy_svc_img_docker
+  when: deploy_container_runtime == 'docker'
+  check_mode: false
+  become: true
+  become_user: "{{ deploy_run_as }}"
+
+- name: Fail on missing image
+  ansible.builtin.fail:
+    msg: >-
+      {{ _deploy_env_image }}:{{ _deploy_env_version }} is not in the {{ deploy_container_runtime }}
+      image store of {{ deploy_run_as }} on {{ inventory_hostname }}. Run the build and
+      transfer steps first.
+  when:
+    - not ansible_check_mode
+    - ((_deploy_svc_img_podman.images | default([])) + (_deploy_svc_img_docker.images | default([]))) | length == 0
 
 - name: Install systemd unit
   ansible.builtin.template:
