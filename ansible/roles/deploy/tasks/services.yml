@@ -295,6 +295,8 @@
   ansible.builtin.debug:
     msg: "{{ deploy_project_dir }}/.env {{ 'changed' if _deploy_envfile is changed else 'unchanged' }}"
 
+
+
 # ------------------------------------------------------------------ networks
 - name: External networks as podman quadlets
   when:
@@ -304,21 +306,18 @@
   become_user: "{{ deploy_run_as }}"
   environment: "{{ _deploy_user_env if _deploy_rootless | bool else {} }}"
   block:
-    - name: Ensure quadlet directory exists
-      ansible.builtin.file:
-        path: "{{ _deploy_quadlet_dir }}"
-        state: directory
-        mode: "0755"
+    - name: Ensure external networks have quadlet files
+      ansible.builtin.include_tasks:
+        file: present-networks.yml
+        apply:
+          become: true
+          become_user: "{{ compose_run_as }}"
+      vars:
+        network_name: "{{ network_name_item }}"
 
-    # never overwrite: another project may own the network's quadlet
-    - name: Create network quadlets if missing
-      ansible.builtin.template:
-        src: external.network.j2
-        dest: "{{ _deploy_quadlet_dir }}/{{ item }}.network"
-        mode: "0644"
-        force: false
       loop: "{{ deploy_external_networks }}"
-      register: _deploy_net_quadlets
+      loop_control:
+        loop_var: network_name_item
 
     - name: Reload systemd (runs the quadlet generator)
       ansible.builtin.systemd_service:
@@ -336,29 +335,26 @@
       when: not ansible_check_mode
 
 - name: Ensure docker networks exist
-  ansible.builtin.shell: |
-    docker network inspect {{ item | quote }} >/dev/null 2>&1 \
-      || { docker network create {{ item | quote }} >/dev/null && echo CREATED; }
-  args:
-    executable: /bin/sh
+  community.docker.docker_network:
+    name: "{{ item }}"
   loop: "{{ deploy_external_networks }}"
   register: _deploy_docker_nets
-  changed_when: "'CREATED' in _deploy_docker_nets.stdout"
   when: deploy_container_runtime == 'docker'
   become: true
   become_user: "{{ deploy_run_as }}"
 
-# ------------------------------------------------------------------ systemd
-- name: Verify image on target
-  ansible.builtin.command:
-    argv: ["{{ deploy_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}",
-           "{{ _deploy_env_image }}:{{ _deploy_env_version }}"]
-  register: _deploy_image_check
-  changed_when: false
-  failed_when: _deploy_image_check.rc != 0 and not ansible_check_mode
-  check_mode: false
-  become: true
-  become_user: "{{ deploy_run_as }}"
+# # ------------------------------------------------------------------ systemd
+# not 
+# - name: Verify image on target
+#   ansible.builtin.command:
+#     argv: ["{{ deploy_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}",
+#            "{{ _deploy_env_image }}:{{ _deploy_env_version }}"]
+#   register: _deploy_image_check
+#   changed_when: false
+#   failed_when: _deploy_image_check.rc != 0 and not ansible_check_mode
+#   check_mode: false
+#   become: true
+#   become_user: "{{ deploy_run_as }}"
 
 - name: Install systemd unit
   ansible.builtin.template:

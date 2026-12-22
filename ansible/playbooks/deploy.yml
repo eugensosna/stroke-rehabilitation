@@ -32,6 +32,6 @@
         deploy_containerfile: backend/Dockerfile
         deploy_env_src: "{{ stroke_env_file }}"
         # deploy_compose_src: "{{ playbook_dir }}/files/compose.yml"   # default: role files/compose.yml
-        deploy_external_networks: [proxy, postgres]   # external: true in compose.yml
+        deploy_external_networks: [proxy, postgres, backup]   # external: true in compose.yml
         # deploy_build_args:
         #   VITE_GOOGLE_CLIENT_ID: "..."

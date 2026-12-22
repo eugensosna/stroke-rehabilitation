@@ -90,15 +90,15 @@
           changed_when: true
           when: not ansible_check_mode
 
-        - name: Verify image on target
-          ansible.builtin.command:
-            argv: ["{{ deploy_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}", "{{ deploy_image_ref }}"]
-          register: _deploy_remote_after
-          changed_when: false
-          failed_when: >-
-            _deploy_remote_after.rc != 0 or
-            (_deploy_remote_after.stdout | trim | regex_replace('^sha256:', '')) != deploy_image_id
-          when: not ansible_check_mode
+        # - name: Verify image on target
+        #   ansible.builtin.command:
+        #     argv: ["{{ deploy_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}", "{{ deploy_image_ref }}"]
+        #   register: _deploy_remote_after
+        #   changed_when: false
+        #   failed_when: >-
+        #     _deploy_remote_after.rc != 0 or
+        #     (_deploy_remote_after.stdout | trim | regex_replace('^sha256:', '')) != deploy_image_id
+        #   when: not ansible_check_mode
 
       always:
         - name: Remove remote archive

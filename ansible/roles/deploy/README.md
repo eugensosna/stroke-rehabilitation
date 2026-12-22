@@ -61,8 +61,9 @@ config-only run never changes the image by accident.
 - Files go to `deploy_project_dir` (`/opt/compose-services/<project>`):
   - `compose.yml`, mode 0640;
   - `.env`, mode 0600 and never shown in diffs.
-- Missing bind-mount directories are created, e.g. `POSTGRES_DATA` from `.env`.
-  Existing ones are never chowned.
+- Missing bind-mount directories from `deploy_env_directories` / `deploy_directories` are
+  created (existing ones are never chowned). There are none by default: postgres data lives in the named volume
+  `<project>_pgdata` (e.g. `stroke-rehabilitation_pgdata`).
 - External networks:
   - **podman:** a `<name>.network` quadlet is created if none exists (existing
     ones are never overwritten). `<name>-network.service` is started, and the
