@@ -1,0 +1,424 @@
+---
+# Step 3 - every target: compose.yml + .env (with image and version), external
+# networks (podman: quadlet .network files), systemd unit running compose.
+
+# ------------------------------------------------------------------ validation
+- name: Validate service variables
+  ansible.builtin.assert:
+    that:
+      - deploy_run_as | length > 0
+      - deploy_container_runtime in ['podman', 'docker']
+      - deploy_container_runtime == 'docker' or deploy_run_as != 'root' or deploy_allow_root | bool
+      - deploy_env_src | length > 0
+      - deploy_env_image_key is match('^[A-Za-z_][A-Za-z0-9_]*$')
+      - deploy_env_version_key is match('^[A-Za-z_][A-Za-z0-9_]*$')
+      - deploy_service_state in ['started', 'stopped']
+      - deploy_external_networks is sequence and deploy_external_networks is not string
+      - deploy_directories is sequence and deploy_directories is not string
+      - deploy_env_directories is mapping
+    fail_msg: >-
+      deploy_env_src is required; deploy_container_runtime podman|docker;
+      deploy_service_state started|stopped; podman must not run as root unless
+      deploy_allow_root is true.
+    quiet: true
+
+- name: Resolve compose file path
+  ansible.builtin.set_fact:
+    _deploy_compose_path: >-
+      {{ deploy_compose_src if deploy_compose_src is abs
+         else (role_path ~ '/files/' ~ deploy_compose_src) }}
+  run_once: true
+
+- name: Check local compose file and .env exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: ["{{ _deploy_compose_path }}", "{{ deploy_env_src }}"]
+  register: _deploy_local_files
+  delegate_to: localhost
+  become: false
+  run_once: true
+  check_mode: false
+
+- name: Fail on missing local files
+  ansible.builtin.fail:
+    msg: "Local file not found on control node: {{ item.item }}"
+  loop: "{{ _deploy_local_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+  run_once: true
+
+# ------------------------------------------------------------------ run-as user
+- name: Look up run-as user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ deploy_run_as }}"
+  check_mode: false
+
+- name: Set run-as facts
+  ansible.builtin.set_fact:
+    _deploy_uid: "{{ _pw[1] }}"
+    _deploy_gid: "{{ _pw[2] }}"
+    _deploy_rootless: "{{ deploy_container_runtime == 'podman' and deploy_run_as != 'root' }}"
+    _deploy_quadlet_dir: >-
+      {{ '/etc/containers/systemd' if deploy_run_as == 'root'
+         else _pw[4] ~ '/.config/containers/systemd' }}
+    _deploy_scope: "{{ 'system' if deploy_run_as == 'root' else 'user' }}"
+    _deploy_user_env:
+      PATH: "{{ _pw[4] }}/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      XDG_RUNTIME_DIR: "/run/user/{{ _pw[1] }}"
+  vars:
+    _pw: "{{ ansible_facts.getent_passwd[deploy_run_as] }}"
+
+- name: Rootless podman prerequisites
+  when: _deploy_rootless | bool
+  become: true
+  block:
+    - name: Check subordinate UID/GID ranges for {{ deploy_run_as }}
+      ansible.builtin.shell: |
+        grep -q '^{{ deploy_run_as }}:' /etc/subuid && grep -q '^{{ deploy_run_as }}:' /etc/subgid
+      args:
+        executable: /bin/sh
+      register: _deploy_subids
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Fail without subordinate ID ranges
+      ansible.builtin.fail:
+        msg: >-
+          {{ deploy_run_as }} has no /etc/subuid or /etc/subgid entries (rootless podman needs them):
+          sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 {{ deploy_run_as }}
+          && sudo -u {{ deploy_run_as }} podman system migrate
+      when: _deploy_subids.rc != 0
+
+    # keeps the user's systemd instance alive without a login session
+    - name: Enable lingering for {{ deploy_run_as }}
+      ansible.builtin.command:
+        argv: [loginctl, enable-linger, "{{ deploy_run_as }}"]
+        creates: "/var/lib/systemd/linger/{{ deploy_run_as }}"
+
+    - name: Ensure user systemd instance is running
+      ansible.builtin.systemd_service:
+        name: "user@{{ _deploy_uid }}.service"
+        state: started
+      when: not ansible_check_mode
+
+# ------------------------------------------------------------------ compose binary
+- name: Locate podman-compose
+  when: deploy_container_runtime == 'podman'
+  block:
+    - name: Look up podman-compose
+      ansible.builtin.shell: command -v podman-compose
+      args:
+        executable: /bin/sh
+      environment: "{{ _deploy_user_env }}"
+      register: _deploy_pc_lookup
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      become: true
+      become_user: "{{ deploy_run_as }}"
+
+    - name: Install podman-compose
+      ansible.builtin.package:
+        name: "{{ deploy_podman_compose_package }}"
+        state: present
+      when:
+        - _deploy_pc_lookup.rc != 0
+        - deploy_install_podman_compose | bool
+      register: _deploy_pc_pkg
+      become: true
+
+    - name: Look up podman-compose after install
+      ansible.builtin.shell: command -v podman-compose
+      args:
+        executable: /bin/sh
+      environment: "{{ _deploy_user_env }}"
+      register: _deploy_pc_lookup2
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when: _deploy_pc_pkg is changed
+      become: true
+      become_user: "{{ deploy_run_as }}"
+
+    - name: Set podman-compose command
+      ansible.builtin.set_fact:
+        _deploy_compose_cmd: >-
+          {{ [(_deploy_pc_lookup2.stdout | default('') | trim)
+              or (_deploy_pc_lookup.stdout | trim)
+              or ('/usr/bin/podman-compose' if ansible_check_mode else '')] }}
+
+- name: Locate docker compose
+  when: deploy_container_runtime == 'docker'
+  block:
+    - name: Look up docker
+      ansible.builtin.shell: command -v docker && docker compose version >/dev/null
+      args:
+        executable: /bin/sh
+      register: _deploy_docker_lookup
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      become: true
+      become_user: "{{ deploy_run_as }}"
+
+    - name: Set docker compose command
+      ansible.builtin.set_fact:
+        _deploy_compose_cmd: >-
+          {{ [_deploy_docker_lookup.stdout_lines | first | default(''), 'compose']
+             if _deploy_docker_lookup.rc == 0 else [''] }}
+
+- name: Fail if compose is unavailable
+  ansible.builtin.fail:
+    msg: >-
+      {{ 'podman-compose' if deploy_container_runtime == 'podman' else 'docker compose (plugin)' }}
+      not found for {{ deploy_run_as }} on {{ inventory_hostname }}.
+  when: _deploy_compose_cmd | first | length == 0
+
+- name: Set compose base command
+  ansible.builtin.set_fact:
+    _deploy_compose_base: >-
+      {{ _deploy_compose_cmd + ['--project-name', deploy_project_name, '--file', deploy_compose_file_name] }}
+
+# ------------------------------------------------------------------ .env
+# Image and version for compose: from the build step, or (e.g. --tags services)
+# the version already deployed on the server, so a config-only run keeps it.
+- name: Read deployed .env
+  ansible.builtin.slurp:
+    src: "{{ deploy_project_dir }}/.env"
+  register: _deploy_remote_env
+  failed_when: false
+  check_mode: false
+  become: true
+  no_log: true
+
+- name: Resolve image, version and directories
+  ansible.builtin.set_fact:
+    _deploy_env_image: "{{ _deploy_repo | default(_default_repo) }}"
+    _deploy_env_version: >-
+      {{ _deploy_version | default(_remote_env[deploy_env_version_key] | default('latest', true)) }}
+    _deploy_env_lines: >-
+      {{ lookup('ansible.builtin.file', deploy_env_src).splitlines()
+         | reject('match', '^\s*(export\s+)?(' ~ deploy_env_image_key ~ '|' ~ deploy_env_version_key ~ ')\s*=')
+         | list }}
+    _deploy_dirs: >-
+      {{ (deploy_env_directories | dotenv_paths(_local_env)) + deploy_directories }}
+  vars:
+    _default_repo: >-
+      {{ (deploy_image_registry ~ '/' ~ deploy_image_name)
+         if deploy_image_registry | length > 0 else deploy_image_name }}
+    _remote_env: >-
+      {{ (_deploy_remote_env.content | b64decode | dotenv_parse)
+         if _deploy_remote_env.content is defined else {} }}
+    _local_env: "{{ lookup('ansible.builtin.file', deploy_env_src) | dotenv_parse }}"
+  no_log: true
+
+- name: Show deployed image
+  ansible.builtin.debug:
+    msg: "{{ deploy_env_image_key }}={{ _deploy_env_image }}  {{ deploy_env_version_key }}={{ _deploy_env_version }}"
+
+# ------------------------------------------------------------------ files
+- name: Ensure compose base directory exists
+  ansible.builtin.file:
+    path: "{{ deploy_base_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Ensure project directory exists
+  ansible.builtin.file:
+    path: "{{ deploy_project_dir }}"
+    state: directory
+    owner: "{{ deploy_run_as }}"
+    group: "{{ _deploy_gid }}"
+    mode: "0750"
+  become: true
+
+# Created only when missing: postgres chowns its data dir, and resetting the
+# owner of an existing one would lock it out.
+- name: Stat bind-mount directories
+  ansible.builtin.stat:
+    path: "{{ item if item is abs else deploy_project_dir ~ '/' ~ (item | regex_replace('^\\./', '')) }}"
+  loop_control:
+    label: "{{ item }}"
+  loop: "{{ _deploy_dirs }}"
+  register: _deploy_dir_stat
+  become: true
+  check_mode: false
+
+- name: Create missing bind-mount directories
+  ansible.builtin.file:
+    path: "{{ item.item if item.item is abs else deploy_project_dir ~ '/' ~ (item.item | regex_replace('^\\./', '')) }}"
+    state: directory
+    owner: "{{ deploy_run_as }}"
+    group: "{{ _deploy_gid }}"
+    mode: "{{ deploy_directories_mode }}"
+  loop: "{{ _deploy_dir_stat.results | rejectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+  become: true
+
+- name: Copy compose file
+  ansible.builtin.copy:
+    src: "{{ _deploy_compose_path }}"
+    dest: "{{ deploy_project_dir }}/{{ deploy_compose_file_name }}"
+    owner: "{{ deploy_run_as }}"
+    group: "{{ _deploy_gid }}"
+    mode: "0640"
+  register: _deploy_compose_file
+  become: true
+
+- name: Write .env with image and version
+  ansible.builtin.copy:
+    content: |
+      {% for line in _deploy_env_lines %}
+      {{ line }}
+      {% endfor %}
+
+      # Set by ansible (deploy role) on every deploy
+      {{ deploy_env_image_key }}={{ _deploy_env_image }}
+      {{ deploy_env_version_key }}={{ _deploy_env_version }}
+    dest: "{{ deploy_project_dir }}/.env"
+    owner: "{{ deploy_run_as }}"
+    group: "{{ _deploy_gid }}"
+    mode: "0600"
+  register: _deploy_envfile
+  diff: false        # never print secrets
+  no_log: true
+  become: true
+
+- name: Report .env change
+  ansible.builtin.debug:
+    msg: "{{ deploy_project_dir }}/.env {{ 'changed' if _deploy_envfile is changed else 'unchanged' }}"
+
+# ------------------------------------------------------------------ networks
+- name: External networks as podman quadlets
+  when:
+    - deploy_container_runtime == 'podman'
+    - deploy_external_networks | length > 0
+  become: true
+  become_user: "{{ deploy_run_as }}"
+  environment: "{{ _deploy_user_env if _deploy_rootless | bool else {} }}"
+  block:
+    - name: Ensure quadlet directory exists
+      ansible.builtin.file:
+        path: "{{ _deploy_quadlet_dir }}"
+        state: directory
+        mode: "0755"
+
+    # never overwrite: another project may own the network's quadlet
+    - name: Create network quadlets if missing
+      ansible.builtin.template:
+        src: external.network.j2
+        dest: "{{ _deploy_quadlet_dir }}/{{ item }}.network"
+        mode: "0644"
+        force: false
+      loop: "{{ deploy_external_networks }}"
+      register: _deploy_net_quadlets
+
+    - name: Reload systemd (runs the quadlet generator)
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+        scope: "{{ _deploy_scope }}"
+      when: _deploy_net_quadlets is changed
+
+    # `podman network create --ignore`: also fine for networks that already exist
+    - name: Start network services
+      ansible.builtin.systemd_service:
+        name: "{{ item }}-network.service"
+        state: started
+        scope: "{{ _deploy_scope }}"
+      loop: "{{ deploy_external_networks }}"
+      when: not ansible_check_mode
+
+- name: Ensure docker networks exist
+  ansible.builtin.shell: |
+    docker network inspect {{ item | quote }} >/dev/null 2>&1 \
+      || { docker network create {{ item | quote }} >/dev/null && echo CREATED; }
+  args:
+    executable: /bin/sh
+  loop: "{{ deploy_external_networks }}"
+  register: _deploy_docker_nets
+  changed_when: "'CREATED' in _deploy_docker_nets.stdout"
+  when: deploy_container_runtime == 'docker'
+  become: true
+  become_user: "{{ deploy_run_as }}"
+
+# ------------------------------------------------------------------ systemd
+- name: Verify image on target
+  ansible.builtin.command:
+    argv: ["{{ deploy_container_runtime }}", image, inspect, --format, "{{ '{{.Id}}' }}",
+           "{{ _deploy_env_image }}:{{ _deploy_env_version }}"]
+  register: _deploy_image_check
+  changed_when: false
+  failed_when: _deploy_image_check.rc != 0 and not ansible_check_mode
+  check_mode: false
+  become: true
+  become_user: "{{ deploy_run_as }}"
+
+- name: Install systemd unit
+  ansible.builtin.template:
+    src: compose.service.j2
+    dest: "/etc/systemd/system/{{ deploy_systemd_unit }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: _deploy_unit
+  become: true
+
+- name: Run compose service
+  become: true
+  # a brand-new unit doesn't exist yet in check mode
+  when: not (ansible_check_mode and _deploy_unit is changed)
+  block:
+    - name: Restart service after configuration change
+      ansible.builtin.systemd_service:
+        name: "{{ deploy_systemd_unit }}.service"
+        state: restarted
+        enabled: "{{ deploy_service_enabled | bool }}"
+        daemon_reload: true
+      when:
+        - deploy_service_state == 'started'
+        - deploy_restart_on_change | bool
+        - _deploy_compose_file is changed or _deploy_envfile is changed or _deploy_unit is changed
+
+    - name: Ensure service state
+      ansible.builtin.systemd_service:
+        name: "{{ deploy_systemd_unit }}.service"
+        state: "{{ deploy_service_state }}"
+        enabled: "{{ deploy_service_enabled | bool }}"
+        daemon_reload: "{{ _deploy_unit is changed }}"
+
+  rescue:
+    - name: Collect journal of failed unit
+      ansible.builtin.command:
+        argv: [journalctl, --unit, "{{ deploy_systemd_unit }}.service", --no-pager,
+               --lines, "{{ deploy_journal_lines }}"]
+      register: _deploy_journal
+      changed_when: false
+      failed_when: false
+
+    - name: Fail with journal output
+      ansible.builtin.fail:
+        msg: "{{ deploy_systemd_unit }}.service failed to start:\n{{ _deploy_journal.stdout }}"
+
+# ------------------------------------------------------------------ report
+- name: List project containers
+  ansible.builtin.command:
+    argv: "{{ _deploy_compose_base + ['ps'] }}"
+    chdir: "{{ deploy_project_dir }}"
+  environment: "{{ _deploy_user_env }}"
+  register: _deploy_ps
+  changed_when: false
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ deploy_run_as }}"
+
+- name: Show project containers
+  ansible.builtin.debug:
+    msg: "{{ _deploy_ps.stdout_lines }}"
+  when: not ansible_check_mode

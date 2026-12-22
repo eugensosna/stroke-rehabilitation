@@ -1,13 +1,18 @@
 ---
-# Full deployment of stroke-rehabilitation:
-#   1. container_image : build monolith image locally (podman), ship & load it
-#   2. compose_service : /opt/compose-services/stroke-rehabilitation/{compose.yml,.env}
-#                        + systemd unit compose-stroke-rehabilitation.service
+# Full deployment of stroke-rehabilitation with the deploy role:
+#   1. build    : (control node) gradle buildFullStack, podman build, podman save | gzip -9
+#   2. transfer : copy archive to the targets, extract + import it (podman|docker load), tag
+#   3. services : /opt/compose-services/stroke-rehabilitation/{compose.yml,.env}
+#                 .env gets BACKEND_IMAGE / BACKEND_VERSION of this build,
+#                 external networks (podman: .network quadlets),
+#                 systemd unit compose-stroke-rehabilitation.service (compose up -d)
 #
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml
-#   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e image_version=1.4.0
+#   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e deploy_image_version=1.4.0
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e stroke_env_file=/secure/stroke.env
-#   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml --tags compose   # config only
+#   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e deploy_container_runtime=docker
+#   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml --tags build      # local only
+#   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml --tags services   # config only, keeps deployed version
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml --check --diff
 - name: Deploy stroke-rehabilitation
   hosts: "{{ target_hosts | default('backend') }}"
@@ -15,46 +20,18 @@
 
   vars:
     stroke_repo_root: "{{ playbook_dir | dirname | dirname }}"
-    stroke_image_name: stroke-rehabilitation/backend
-
-    # Local env file with production secrets (git-ignored: .env.* in .gitignore).
-    # Template: .env.example.prod
+    # Local env file with production secrets (git-ignored). Template: .env.example.prod
     stroke_env_file: "{{ stroke_repo_root }}/.env.prod"
 
-    # Image reference written into compose.yml. After the image role ran this is
-    # the exact <sha>[-draft] / explicit tag, so every new build changes
-    # compose.yml and restarts the service. With --tags compose alone it falls
-    # back to the "latest" tag.
-    stroke_backend_image: >-
-      {{ container_image_ref | default('localhost/' ~ stroke_image_name ~ ':latest') }}
-
-    # The user whose podman store receives the image is the
-    # user that runs compose. group_vars/all.yml: image_remote_become: true
-    # + image_remote_become_user: root -> root (rootful; allowed via *_allow_root).
-    stroke_run_as: >-
-      {{ (image_remote_become_user | default('root'))
-         if (image_remote_become | default(false) | bool)
-         else (ansible_user | default(lookup('env', 'USER'))) }}
-
   roles:
-    - role: ../roles/container_image
-      tags: [image]
+    - role: ../roles/deploy
       vars:
-        image_name: "{{ stroke_image_name }}"
-        image_build_context: "{{ stroke_repo_root }}"
-        image_containerfile: backend/Dockerfile
-        root_dir: "{{ stroke_repo_root }}"       # used by the buildFullStack task
-        image_extra_tags: [latest]
-        # image_build_args:
+        deploy_project_name: stroke-rehabilitation
+        deploy_repo_root: "{{ stroke_repo_root }}"
+        deploy_image_name: stroke-rehabilitation/backend
+        deploy_containerfile: backend/Dockerfile
+        deploy_env_src: "{{ stroke_env_file }}"
+        # deploy_compose_src: "{{ playbook_dir }}/files/compose.yml"   # default: role files/compose.yml
+        deploy_external_networks: [proxy, postgres, pgadmin]   # external: true in compose.yml
+        # deploy_build_args:
         #   VITE_GOOGLE_CLIENT_ID: "..."
-
-    - role: ../roles/compose_service
-      tags: [compose]
-      vars:
-        compose_project_name: stroke-rehabilitation
-        compose_base_dir: /opt/compose-services
-        # compose_template: "{{ playbook_dir }}/templates/stroke-rehabilitation.compose.yml.j2"
-        compose_env_src: "{{ stroke_env_file }}"
-        compose_run_as: "{{ stroke_run_as | trim }}"
-        compose_directories: [postgresql]        # ${POSTGRES_DATA:-./postgresql}
-        compose_external_networks: [proxy, postgres, pgadmin]

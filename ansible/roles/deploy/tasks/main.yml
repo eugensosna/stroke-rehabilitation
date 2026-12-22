@@ -1,0 +1,15 @@
+---
+# 1. control node: resolve tag, build image, save + compress archive
+- name: Build and archive image locally
+  ansible.builtin.import_tasks: build.yml
+  tags: [build]
+
+# 2. targets: copy archive, extract and import it (podman|docker load), tag
+- name: Transfer and import image
+  ansible.builtin.import_tasks: transfer.yml
+  tags: [transfer]
+
+# 3. targets: compose.yml + .env (image, version), network quadlets, compose service
+- name: Deploy compose project and run services
+  ansible.builtin.import_tasks: services.yml
+  tags: [services]

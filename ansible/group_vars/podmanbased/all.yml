@@ -1,0 +1,15 @@
+---
+target_container_runtime: podman
+
+# Remote host: ROOTFUL podman. The image is loaded into root's store and the
+# compose service runs as root (plain system unit). The local build on the
+# control node still runs as your own user (no become).
+image_remote_become: true
+image_remote_become_user: root
+image_remote_allow_root: true      # opt in: container_image refuses root otherwise
+
+compose_allow_root: true           # opt in: compose_service refuses root otherwise
+
+# deploy role (playbooks/deploy.yml): rootful podman-compose, network quadlets in /etc/containers/systemd
+deploy_run_as: root
+deploy_allow_root: true            # opt in: the deploy role refuses rootful podman otherwise

@@ -1,0 +1,23 @@
+---
+galaxy_info:
+  role_name: deploy
+  author: stroke-rehabilitation
+  description: >-
+    Build the stroke-rehabilitation image locally with podman, ship it as a
+    compressed archive, load it into podman or docker on the target and run
+    the compose project (podman-compose | docker compose) via a systemd unit;
+    image and version are written into .env, external networks are podman quadlets.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: GenericLinux
+      versions:
+        - all
+  galaxy_tags:
+    - podman
+    - compose
+    - systemd
+    - deployment
+
+# ansible.posix only when deploy_transfer_method == 'synchronize'
+dependencies: []

@@ -9,3 +9,7 @@ image_remote_become_user: root
 image_remote_allow_root: true      # opt in: container_image refuses root otherwise
 
 compose_allow_root: true           # opt in: compose_service refuses root otherwise
+
+# deploy role (playbooks/deploy.yml): rootful podman-compose, network quadlets in /etc/containers/systemd
+deploy_run_as: root
+deploy_allow_root: true            # opt in: the deploy role refuses rootful podman otherwise

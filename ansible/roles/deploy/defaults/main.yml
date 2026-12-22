@@ -1,0 +1,133 @@
+---
+# =============================================================================
+# deploy - build the image locally, ship it, run it with (podman|docker) compose
+#
+#   tasks/build.yml    control node: version tag, build, podman save | gzip
+#   tasks/transfer.yml targets:      copy archive, extract + import (load), tag
+#   tasks/compose.yml  targets:      compose.yml + .env (image + version),
+#                                    external networks, systemd unit
+# =============================================================================
+
+# Project name: compose --project-name, project directory, unit name. REQUIRED.
+deploy_project_name: stroke-rehabilitation
+
+# Repository root on the control node (build context, gradle wrapper). REQUIRED.
+deploy_repo_root: ""
+
+# Runtime on the target: podman (podman-compose) | docker (docker compose)
+deploy_container_runtime: podman
+
+# --- Image identity ----------------------------------------------------------
+
+deploy_image_registry: localhost
+deploy_image_name: "{{ deploy_project_name }}/backend"
+
+# Explicit tag. Empty = derive from Git: <short_sha>, or <short_sha>-draft when
+# the working tree has staged, unstaged or untracked changes.
+deploy_image_version: ""
+deploy_image_draft_suffix: "-draft"
+deploy_image_git_sha_length: ""      # "" = git default (usually 7)
+deploy_image_extra_tags: [latest]
+
+# --- Build (control node) ----------------------------------------------------
+
+# Command run in deploy_repo_root before `podman build` ([] = skip).
+deploy_prebuild_command: [./gradlew, buildFullStack]
+
+deploy_build_context: "{{ deploy_repo_root }}"
+deploy_containerfile: backend/Dockerfile      # relative to the build context
+deploy_build_args: {}
+deploy_build_extra_args: []
+deploy_build_platform: ""                     # e.g. linux/amd64 when building on ARM
+deploy_build_no_log: false                    # hide build args / output
+# Rebuild even if a clean Git-SHA tag already exists locally. Draft and
+# explicit tags are always rebuilt (cheap thanks to the layer cache).
+deploy_build_force: false
+
+# --- Archive (control node) --------------------------------------------------
+
+# docker-archive loads on podman and docker; oci-archive on podman only.
+deploy_archive_format: docker-archive
+deploy_compressor: auto                       # auto (pigz if present) | pigz | gzip
+deploy_compression_level: 9
+# gzip/pigz --rsyncable: unchanged image layers compress to identical bytes, so
+# rsync sends only the changed layers (the app jar) instead of the whole archive.
+deploy_compress_rsyncable: true
+
+# Archives are named <image>-<tag>-<image id>.tar.gz and reused while the image
+# ID is unchanged; older archives of the same image are pruned.
+deploy_local_work_dir: "{{ lookup('env', 'HOME') }}/.cache/ansible-deploy"
+
+# --- Transfer / import (targets) ---------------------------------------------
+
+# synchronize: rsync over ssh with delta transfer against the archive of the
+#              previous deploy (needs rsync on both ends). Much faster.
+# copy:        ansible.builtin.copy, always sends the whole archive (slow for
+#              large images).
+deploy_transfer_method: synchronize           # synchronize | copy
+deploy_remote_dir: /var/tmp/ansible-deploy
+# The remote archive has a fixed name (<image>.tar.gz) and is kept, so the next
+# rsync only sends the difference. true = delete it after the import.
+deploy_remote_cleanup: false
+deploy_skip_if_present: true                  # skip when the target has the same image ID
+
+# --- Runtime user ------------------------------------------------------------
+
+# User whose image store receives the image and who runs compose.
+#   podman + root      -> rootful
+#   podman + other     -> rootless (unit with User=, lingering)
+#   docker             -> root or a member of the docker group
+deploy_run_as: "{{ ansible_user | default(lookup('env', 'USER')) }}"
+deploy_allow_root: false                      # safety switch for podman as root
+
+# --- Compose project (targets) -----------------------------------------------
+
+#   {{ deploy_project_dir }}/compose.yml   copied from deploy_compose_src (0640)
+#   {{ deploy_project_dir }}/.env          deploy_env_src + image/version (0600)
+deploy_base_dir: /opt/compose-services
+deploy_project_dir: "{{ deploy_base_dir }}/{{ deploy_project_name }}"
+deploy_compose_file_name: compose.yml
+
+# Compose file on the control node, copied verbatim (no templating): the image
+# comes from .env. Relative = this role's files/ dir.
+deploy_compose_src: compose.yml
+
+# Local .env with production secrets. REQUIRED. Copied to the server with the
+# two keys below set (any existing lines for them are replaced).
+deploy_env_src: ""
+deploy_env_image_key: BACKEND_IMAGE           # <registry>/<name>
+deploy_env_version_key: BACKEND_VERSION       # resolved tag
+
+# Bind-mount sources to create when missing (podman refuses missing ones):
+#   deploy_env_directories: .env keys holding a path (with fallback if unset)
+#   deploy_directories:     plain paths
+# Relative paths are inside deploy_project_dir. Existing directories are never
+# chowned (postgres owns its data dir).
+deploy_env_directories:
+  POSTGRES_DATA: ./postgresql
+deploy_directories: []
+deploy_directories_mode: "0700"
+
+# Networks declared `external: true` in the compose file.
+#   podman: a <name>.network quadlet (NetworkName=<name>) is created if missing
+#           and <name>-network.service started
+#   docker: `docker network create <name>` if missing
+deploy_external_networks: []
+deploy_network_ipv6: true                     # podman quadlet IPv6=
+
+# podman-compose: install with the package manager when missing.
+deploy_install_podman_compose: true
+deploy_podman_compose_package: podman-compose
+
+# Extra arguments for `compose up -d`.
+deploy_compose_up_extra_args: [--remove-orphans]
+deploy_compose_down_timeout: 30
+
+# systemd unit running `compose up -d` / `down` (same name as the former
+# compose_service role, so an existing deployment is taken over).
+deploy_systemd_unit: "compose-{{ deploy_project_name }}"
+deploy_service_enabled: true
+deploy_service_state: started                 # started | stopped
+deploy_restart_on_change: true                # restart when compose.yml, .env or the unit changed
+deploy_start_timeout: 600
+deploy_journal_lines: 60

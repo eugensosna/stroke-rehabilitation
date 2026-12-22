@@ -1,0 +1,240 @@
+---
+# Step 1 - control node only: resolve the tag, build the image with podman and
+# export it as a compressed archive. Runs once for the play.
+- name: Build and archive image on the control node
+  run_once: true
+  delegate_to: localhost
+  become: false
+  block:
+    # ---------------------------------------------------------------- validate
+    - name: Validate role variables
+      ansible.builtin.assert:
+        that:
+          - deploy_project_name is match('^[a-z0-9][a-z0-9_.-]*$')
+          - deploy_repo_root | length > 0
+          - deploy_build_context | length > 0
+          - deploy_image_name | length > 0
+          - deploy_image_extra_tags is sequence and deploy_image_extra_tags is not string
+          - deploy_prebuild_command is sequence and deploy_prebuild_command is not string
+          - deploy_archive_format in ['docker-archive', 'oci-archive']
+          - deploy_compressor in ['auto', 'pigz', 'gzip']
+          - deploy_compression_level | int >= 1 and deploy_compression_level | int <= 9
+        fail_msg: >-
+          deploy_project_name ([a-z0-9_.-]), deploy_repo_root, deploy_build_context and
+          deploy_image_name are required; deploy_archive_format docker-archive|oci-archive;
+          deploy_compressor auto|pigz|gzip; deploy_compression_level 1-9.
+        quiet: true
+
+    - name: Check local prerequisites (podman, git, compressor, Containerfile)
+      ansible.builtin.shell: |
+        set -eu
+        command -v podman >/dev/null || { echo "podman not found on control node" >&2; exit 1; }
+        command -v git    >/dev/null || { echo "git not found on control node" >&2; exit 1; }
+        test -f {{ (deploy_build_context ~ '/' ~ deploy_containerfile) | quote }} \
+          || { echo "Containerfile not found: {{ deploy_build_context }}/{{ deploy_containerfile }}" >&2; exit 1; }
+        case {{ deploy_compressor | quote }} in
+          pigz) command -v pigz >/dev/null || { echo "pigz not found" >&2; exit 1; }; echo pigz ;;
+          gzip) command -v gzip >/dev/null || { echo "gzip not found" >&2; exit 1; }; echo gzip ;;
+          auto) if command -v pigz >/dev/null; then echo pigz;
+                elif command -v gzip >/dev/null; then echo gzip;
+                else echo "neither pigz nor gzip found" >&2; exit 1; fi ;;
+        esac
+      args:
+        executable: /bin/sh
+      register: _deploy_prereq
+      changed_when: false
+      check_mode: false
+
+    # ---------------------------------------------------------------- version
+    - name: Resolve version from Git
+      when: deploy_image_version | string | trim | length == 0
+      block:
+        - name: Get short Git commit hash
+          ansible.builtin.command:
+            argv: >-
+              {{ ['git', '-C', deploy_repo_root, 'rev-parse']
+                 + (['--short=' ~ deploy_image_git_sha_length]
+                    if deploy_image_git_sha_length | string | length > 0 else ['--short'])
+                 + ['HEAD'] }}
+          register: _deploy_git_sha
+          changed_when: false
+          check_mode: false
+
+        - name: Check working tree for uncommitted or untracked changes
+          ansible.builtin.command:
+            argv: [git, -C, "{{ deploy_repo_root }}", status, --porcelain, --untracked-files=all]
+          register: _deploy_git_status
+          changed_when: false
+          check_mode: false
+
+    - name: Set image facts
+      ansible.builtin.set_fact:
+        _deploy_version_source: "{{ 'explicit' if deploy_image_version | string | trim | length > 0 else 'git' }}"
+        _deploy_git_dirty: "{{ (_deploy_git_status.stdout | default('') | trim | length) > 0 }}"
+        _deploy_version: >-
+          {{ (deploy_image_version | string | trim) if deploy_image_version | string | trim | length > 0
+             else (_deploy_git_sha.stdout | trim
+                   ~ (deploy_image_draft_suffix if _deploy_git_status.stdout | trim | length > 0 else '')) }}
+        _deploy_repo: >-
+          {{ (deploy_image_registry ~ '/' ~ deploy_image_name)
+             if deploy_image_registry | length > 0 else deploy_image_name }}
+        _deploy_compressor: "{{ _deploy_prereq.stdout | trim }}"
+
+    - name: Compose image reference
+      ansible.builtin.set_fact:
+        deploy_image_ref: "{{ _deploy_repo }}:{{ _deploy_version }}"
+        _deploy_archive_prefix: "{{ deploy_image_name | regex_replace('[^A-Za-z0-9_.-]', '_') }}-"
+
+    - name: Validate resolved tag
+      ansible.builtin.assert:
+        that: _deploy_version is match('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$')
+        fail_msg: "Resolved image tag '{{ _deploy_version }}' is not a valid OCI tag."
+        quiet: true
+
+    - name: Show resolved image
+      ansible.builtin.debug:
+        msg: >-
+          Image {{ deploy_image_ref }} (version source: {{ _deploy_version_source }}{{
+          ', working tree dirty' if _deploy_git_dirty | bool else '' }})
+
+    # ---------------------------------------------------------------- build
+    - name: Inspect existing local image
+      ansible.builtin.command:
+        argv: [podman, image, inspect, --format, "{{ '{{.Id}}' }}", "{{ deploy_image_ref }}"]
+      register: _deploy_local_before
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # A clean Git-SHA tag is content-addressed by the commit and can be reused.
+    - name: Decide whether to build
+      ansible.builtin.set_fact:
+        _deploy_do_build: >-
+          {{ deploy_build_force | bool
+             or _deploy_local_before.rc != 0
+             or _deploy_version_source != 'git'
+             or _deploy_git_dirty | bool }}
+
+    - name: Build application ({{ deploy_prebuild_command | join(' ') }})
+      ansible.builtin.command:
+        argv: "{{ deploy_prebuild_command }}"
+        chdir: "{{ deploy_repo_root }}"
+      changed_when: false
+      when:
+        - _deploy_do_build | bool
+        - deploy_prebuild_command | length > 0
+
+    - name: Build image with podman
+      ansible.builtin.command:
+        argv: >-
+          {{ ['podman', 'build',
+              '--file', deploy_build_context ~ '/' ~ deploy_containerfile,
+              '--tag', deploy_image_ref]
+             + (['--platform', deploy_build_platform] if deploy_build_platform | length > 0 else [])
+             + (deploy_build_args.items() | map('join', '=')
+                | map('regex_replace', '^', '--build-arg=') | list)
+             + deploy_build_extra_args
+             + [deploy_build_context] }}
+      changed_when: false   # real change detection is done via the image ID below
+      when: _deploy_do_build | bool
+      no_log: "{{ deploy_build_no_log | bool }}"
+
+    - name: Inspect built local image
+      ansible.builtin.command:
+        argv: [podman, image, inspect, --format, "{{ '{{.Id}}' }}", "{{ deploy_image_ref }}"]
+      register: _deploy_local_after
+      changed_when: >-
+        _deploy_local_after.rc == 0 and
+        _deploy_local_after.stdout | trim != (_deploy_local_before.stdout | default('') | trim)
+      failed_when: _deploy_local_after.rc != 0 and not ansible_check_mode
+      check_mode: false
+
+    - name: Record local image ID and archive paths
+      ansible.builtin.set_fact:
+        deploy_image_id: "{{ _deploy_local_id }}"
+        _deploy_local_archive: >-
+          {{ deploy_local_work_dir }}/{{ _deploy_archive_prefix }}{{ _deploy_version }}-{{ _deploy_local_id[:12] }}.tar.gz
+        _deploy_archive_name: >-
+          {{ _deploy_archive_prefix }}{{ _deploy_version }}-{{ _deploy_local_id[:12] }}.tar.gz
+      vars:
+        _deploy_local_id: >-
+          {{ (_deploy_local_after.stdout | trim | regex_replace('^sha256:', ''))
+             if _deploy_local_after.rc == 0 else 'checkmode' }}
+
+    - name: Apply extra local tags
+      ansible.builtin.command:
+        argv:
+          - sh
+          - -c
+          - |
+            cur=$(podman image inspect --format '{{ '{{.Id}}' }}' "$2" 2>/dev/null || true)
+            if [ "${cur#sha256:}" != "$3" ]; then podman tag "$1" "$2" && echo CHANGED; fi
+          - sh
+          - "{{ deploy_image_ref }}"
+          - "{{ _deploy_repo }}:{{ item }}"
+          - "{{ deploy_image_id }}"
+      loop: "{{ deploy_image_extra_tags }}"
+      register: _deploy_local_tag
+      changed_when: "'CHANGED' in _deploy_local_tag.stdout"
+      when: _deploy_local_after.rc == 0
+
+    # ---------------------------------------------------------------- archive
+    - name: Ensure local work directory exists
+      ansible.builtin.file:
+        path: "{{ deploy_local_work_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Stat cached archive
+      ansible.builtin.stat:
+        path: "{{ _deploy_local_archive }}"
+        get_checksum: false
+      register: _deploy_archive_cached
+      check_mode: false
+
+    # `podman save` streams straight into the compressor: no uncompressed tar on
+    # disk. Written to a hidden .partial file and renamed only on success.
+    # gzip/pigz -n omits name/mtime, so the same image gives the same archive.
+    - name: Save image and compress with {{ _deploy_compressor }} -{{ deploy_compression_level }}
+      ansible.builtin.shell: |
+        set -euo pipefail
+        umask 077
+        partial={{ (deploy_local_work_dir ~ '/.' ~ _deploy_archive_name ~ '.partial') | quote }}
+        trap 'rm -f "$partial"' EXIT
+        podman save --quiet --format {{ deploy_archive_format | quote }} {{ deploy_image_ref | quote }} \
+          | {{ _deploy_compressor }} -{{ deploy_compression_level | int }} -n{{ ' --rsyncable' if deploy_compress_rsyncable | bool else '' }} -c > "$partial"
+        mv -f "$partial" {{ _deploy_local_archive | quote }}
+      args:
+        executable: /bin/bash
+      changed_when: true
+      when: not _deploy_archive_cached.stat.exists
+
+    - name: Find outdated archives of this image
+      ansible.builtin.find:
+        paths: "{{ deploy_local_work_dir }}"
+        patterns: "{{ _deploy_archive_prefix }}*.tar.gz"
+        hidden: false
+      register: _deploy_old_archives
+      check_mode: false
+
+    - name: Prune outdated archives
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ _deploy_old_archives.files | rejectattr('path', 'equalto', _deploy_local_archive) | list }}"
+      loop_control:
+        label: "{{ item.path | basename }}"
+
+    - name: Stat local archive
+      ansible.builtin.stat:
+        path: "{{ _deploy_local_archive }}"
+        get_checksum: false
+      register: _deploy_archive_stat
+      check_mode: false
+
+    - name: Show archive
+      ansible.builtin.debug:
+        msg: >-
+          {{ _deploy_local_archive }}: {{ (_deploy_archive_stat.stat.size | int / 1048576) | round(1) }} MiB{{
+          ' (cached)' if _deploy_archive_cached.stat.exists else '' }}
+      when: _deploy_archive_stat.stat.exists

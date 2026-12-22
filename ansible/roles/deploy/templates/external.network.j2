@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+# Shared network "{{ item }}" (external in compose), created by the deploy role
+# of {{ deploy_project_name }} only because no quadlet existed yet. Other
+# projects may use it too.
+[Unit]
+Description=Shared podman network {{ item }}
+
+[Network]
+NetworkName={{ item }}
+{% if deploy_network_ipv6 | bool %}
+IPv6=true
+{% endif %}
