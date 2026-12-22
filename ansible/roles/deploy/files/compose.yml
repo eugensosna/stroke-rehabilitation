@@ -22,10 +22,12 @@ services:
       start_period: 30s
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - ${POSTGRES_DATA:-./postgresql}:/var/lib/postgresql:Z
+      # named volume, managed by the runtime (podman|docker volume ...)
+      - pgdata:/var/lib/postgresql
     networks:
       - postgres
       - pgadmin
+      - backup
       - stroke
 
   # Monolith: Spring Boot jar with the Vite frontend bundled (backend/Dockerfile)
@@ -67,3 +69,9 @@ networks:
     external: true
   pgadmin:
     external: true
+  backup:
+    external: true
+
+volumes:
+  # -> <project>_pgdata, e.g. stroke-rehabilitation_pgdata
+  pgdata:

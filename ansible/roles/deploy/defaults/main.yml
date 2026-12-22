@@ -15,7 +15,7 @@ deploy_project_name: stroke-rehabilitation
 deploy_repo_root: ""
 
 # Runtime on the target: podman (podman-compose) | docker (docker compose)
-deploy_container_runtime: podman
+deploy_container_runtime: "{{ target_container_runtime | default('podman') }}"
 
 # --- Image identity ----------------------------------------------------------
 
@@ -103,8 +103,8 @@ deploy_env_version_key: BACKEND_VERSION       # resolved tag
 #   deploy_directories:     plain paths
 # Relative paths are inside deploy_project_dir. Existing directories are never
 # chowned (postgres owns its data dir).
-deploy_env_directories:
-  POSTGRES_DATA: ./postgresql
+# (postgres uses the named volume pgdata, nothing to create by default)
+deploy_env_directories: {}
 deploy_directories: []
 deploy_directories_mode: "0700"
 
