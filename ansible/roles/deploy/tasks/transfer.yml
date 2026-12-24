@@ -38,13 +38,19 @@
     - name: Decide whether target needs the image
       ansible.builtin.set_fact:
         _deploy_needs_import: >-
-          {{ not (deploy_skip_if_present | bool) or deploy_image_id not in _ids }}
+          {{ not (deploy_skip_if_present | bool)
+             or (deploy_image_id not in _ids and deploy_image_fingerprint not in _fps) }}
         # fixed name: rsync uses the previous deploy's archive as delta base
         _deploy_remote_archive: "{{ deploy_remote_dir }}/{{ _deploy_archive_prefix | regex_replace('-$', '') }}.tar.gz"
       vars:
-        _ids: >-
-          {{ ((_deploy_info_podman.images | default([])) + (_deploy_info_docker.images | default([])))
-             | map(attribute='Id') | map('regex_replace', '^sha256:', '') | list }}
+        _imgs: "{{ (_deploy_info_podman.images | default([])) + (_deploy_info_docker.images | default([])) }}"
+        _ids: "{{ _imgs | map(attribute='Id') | map('regex_replace', '^sha256:', '') | list }}"
+        _fps: >-
+          {%- set out = [] -%}
+          {%- for i in _imgs -%}
+          {%- set _ = out.append((i.Created | default('') | string) ~ '|' ~ (i.RootFS.Layers | default([]) | join(','))) -%}
+          {%- endfor -%}
+          {{ out }}
 
     - name: Report up-to-date host
       ansible.builtin.debug:
@@ -120,15 +126,21 @@
 
         - name: Check imported image ID
           ansible.builtin.assert:
-            that: deploy_image_id in _ids
+            that: deploy_image_id in _ids or deploy_image_fingerprint in _fps
             fail_msg: >-
-              {{ deploy_image_ref }} on {{ inventory_hostname }} has ID {{ _ids | first | default('none') }},
-              expected {{ deploy_image_id }}.
+              {{ deploy_image_ref }} on {{ inventory_hostname }} has ID {{ _ids | first | default('none') }}
+              and layers/created {{ _fps | first | default('none') }},
+              expected ID {{ deploy_image_id }} or {{ deploy_image_fingerprint }}.
             quiet: true
           vars:
-            _ids: >-
-              {{ ((_deploy_after_podman.images | default([])) + (_deploy_after_docker.images | default([])))
-                 | map(attribute='Id') | map('regex_replace', '^sha256:', '') | list }}
+            _imgs: "{{ (_deploy_after_podman.images | default([])) + (_deploy_after_docker.images | default([])) }}"
+            _ids: "{{ _imgs | map(attribute='Id') | map('regex_replace', '^sha256:', '') | list }}"
+            _fps: >-
+              {%- set out = [] -%}
+              {%- for i in _imgs -%}
+              {%- set _ = out.append((i.Created | default('') | string) ~ '|' ~ (i.RootFS.Layers | default([]) | join(','))) -%}
+              {%- endfor -%}
+              {{ out }}
           when: not ansible_check_mode
 
       always:

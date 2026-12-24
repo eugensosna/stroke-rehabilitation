@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const router = vi.hoisted(() => ({ replace: vi.fn() }))
 vi.mock('@/router', () => ({ default: router }))
 
-const service = vi.hoisted(() => ({ status: vi.fn(), markShown: vi.fn() }))
+const service = vi.hoisted(() => ({ config: vi.fn(), status: vi.fn(), markShown: vi.fn() }))
 vi.mock('@/services/warship_service', () => ({ WarshipService: service }))
 
 import { useExercise } from '@/composables/useExercise'
 import { effectiveRanges } from '@/exercises/calibration'
 import { DEFAULT_EXERCISE_SETTINGS, EXERCISES } from '@/exercises/definitions'
-import { WARSHIP_REDIRECT_DELAY_MS } from '@/utils/warship'
+import { resetWarshipConfig, WARSHIP_REDIRECT_DELAY_MS } from '@/utils/warship'
 
 function startGame() {
   const ex = useExercise(EXERCISES.arkanoid, effectiveRanges(null), DEFAULT_EXERCISE_SETTINGS, { onFrame: () => () => {} }, { startLevel: 1 })
@@ -29,8 +29,10 @@ describe('Warship redirect during a game', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     router.replace.mockClear()
+    service.config.mockReset().mockResolvedValue({ enabled: true })
     service.status.mockReset()
     service.markShown.mockReset().mockResolvedValue(undefined)
+    resetWarshipConfig()
     sessionStorage.clear()
   })
   afterEach(() => {
@@ -54,9 +56,32 @@ describe('Warship redirect during a game', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(router.replace).toHaveBeenCalledTimes(1)
     expect(router.replace).toHaveBeenCalledWith({ name: 'Warship' })
-    // a guest has no server-side record
+    // a guest has no server-side record, only the public server setting is asked
+    expect(service.config).toHaveBeenCalledTimes(1)
     expect(service.status).not.toHaveBeenCalled()
     expect(service.markShown).not.toHaveBeenCalled()
+  })
+
+  it('guest, Warship switched off on the server: plays without a redirect', async () => {
+    setLanguages(['ru-RU'])
+    service.config.mockResolvedValue({ enabled: false })
+    const ex = startGame()
+
+    ex.reportOutcome(true)
+    await settle()
+    await vi.advanceTimersByTimeAsync(10 * WARSHIP_REDIRECT_DELAY_MS)
+    expect(router.replace).not.toHaveBeenCalled()
+  })
+
+  it('guest, server setting cannot be read: the game is not blocked', async () => {
+    setLanguages(['ru-RU'])
+    service.config.mockRejectedValue(new Error('offline'))
+    const ex = startGame()
+
+    ex.reportOutcome(true)
+    await settle()
+    await vi.advanceTimersByTimeAsync(10 * WARSHIP_REDIRECT_DELAY_MS)
+    expect(router.replace).not.toHaveBeenCalled()
   })
 
   it('other browsers play without a redirect', async () => {
@@ -71,7 +96,7 @@ describe('Warship redirect during a game', () => {
   it('signed-in user, not shown yet today: redirect and record the showing', async () => {
     setLanguages(['ru'])
     sessionStorage.setItem('token', 'jwt')
-    service.status.mockResolvedValue({ exempt: false, showToday: true, proof: null })
+    service.status.mockResolvedValue({ enabled: true, exempt: false, showToday: true, proof: null })
     const ex = startGame()
 
     ex.reportOutcome(true)
@@ -84,7 +109,20 @@ describe('Warship redirect during a game', () => {
   it('signed-in user already shown today, or exempt: plays on', async () => {
     setLanguages(['ru'])
     sessionStorage.setItem('token', 'jwt')
-    service.status.mockResolvedValue({ exempt: true, showToday: false, proof: null })
+    service.status.mockResolvedValue({ enabled: true, exempt: true, showToday: false, proof: null })
+    const ex = startGame()
+
+    ex.reportOutcome(true)
+    await settle()
+    await vi.advanceTimersByTimeAsync(10 * WARSHIP_REDIRECT_DELAY_MS)
+    expect(router.replace).not.toHaveBeenCalled()
+    expect(service.markShown).not.toHaveBeenCalled()
+  })
+
+  it('signed-in user, Warship switched off on the server: plays on', async () => {
+    setLanguages(['ru'])
+    sessionStorage.setItem('token', 'jwt')
+    service.status.mockResolvedValue({ enabled: false, exempt: false, showToday: false, proof: null })
     const ex = startGame()
 
     ex.reportOutcome(true)

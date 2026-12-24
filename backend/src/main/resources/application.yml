@@ -82,6 +82,10 @@ stroke:
       inactive-user-days: ${STROKE_RETENTION_INACTIVE_DAYS:730}
       # ANONYMIZE — anonymise (keep numerical statistics), DELETE — delete completely
       inactive-action: ${STROKE_RETENTION_INACTIVE_ACTION:ANONYMIZE}
+  # Warship page for Russian-language browsers (guests and signed-in users);
+  # false — never shown, the donation receipt card is hidden
+  warship:
+    enabled: ${STROKE_WARSHIP_ENABLED:false}
   init:
     users:
       - email: admin@admin.com

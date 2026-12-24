@@ -101,9 +101,17 @@ class WarshipFlowIT {
 	}
 
 	@Test
+	void publicConfig_enabledByDefault_noSignInNeeded() {
+		final Result r = call(HttpMethod.GET, "/public/warship", null, null);
+		assertThat(r.status()).isEqualTo(200);
+		assertThat(json.parseMap(r.body())).containsEntry("enabled", true);
+	}
+
+	@Test
 	void shownOnceADay() {
 		final String token = register("ws1@example.com");
-		assertThat(status(token)).containsEntry("exempt", false).containsEntry("showToday", true);
+		assertThat(status(token)).containsEntry("enabled", true).containsEntry("exempt", false)
+				.containsEntry("showToday", true);
 
 		assertThat(call(HttpMethod.POST, "/user/warship/shown", null, token).status()).isEqualTo(204);
 		assertThat(status(token)).containsEntry("showToday", false);

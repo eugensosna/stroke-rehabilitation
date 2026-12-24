@@ -152,6 +152,13 @@
     - name: Record local image ID and archive paths
       ansible.builtin.set_fact:
         deploy_image_id: "{{ _deploy_local_id }}"
+        # Runtime-independent identity: Docker's containerd image store reports
+        # the manifest digest as Id, podman/classic Docker the config digest.
+        # Layer diff IDs + creation time are the same everywhere.
+        deploy_image_fingerprint: >-
+          {{ (_deploy_local_after.images[0].Created | default('') | string)
+             ~ '|' ~ (_deploy_local_after.images[0].RootFS.Layers | default([]) | join(','))
+             if _deploy_local_after.images | length > 0 else 'checkmode' }}
         _deploy_local_archive: >-
           {{ deploy_local_work_dir }}/{{ _deploy_archive_prefix }}{{ _deploy_version }}-{{ _deploy_local_id[:12] }}.tar.gz
         _deploy_archive_name: >-
