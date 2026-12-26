@@ -9,10 +9,11 @@
 // Requirements on the Jenkins agent:
 //   - JDK 25, Node.js 24, Git, Gradle wrapper (bundled), podman, Ansible
 //   - Jenkins credentials:
-//       * 'ansible-ssh-key'      SSH private key for the target host (secret file)
-//       * 'ansible-inventory'    Ansible inventory.ini (secret file)
-//       * 'env_stroke_dev'       dev .env file (secret file)
-//       * 'env_stroke_prod'      production .env file (secret file)
+//       * 'deploy-ssh-key'       SSH username with private key for the target hosts
+//   - Managed files (Config File Provider plugin):
+//       * 'ansible-inventory'    Ansible inventory.ini
+//       * 'env_stroke_dev'       dev .env file
+//       * 'env_stroke_prod'      production .env file
 //
 // Deploy runs automatically, the branch selects the environment:
 //   main                 -> dev:  host group 'backend',      env_stroke_dev
@@ -40,13 +41,13 @@ pipeline {
     environment {
         // Ansible SSH key credential id (configure in Jenkins)
         ANSIBLE_SSH_KEY_ID = 'deploy-ssh-key'
-        // Ansible inventory credential id (secret file with inventory.ini content)
+        // Managed file id of the Ansible inventory.ini (Config File Provider)
         ANSIBLE_INVENTORY_ID = 'ansible-inventory'
         // Target environment: release branches -> prod, all others -> dev
         DEPLOY_ENV = "${(env.BRANCH_NAME ==~ /release(\/.*)?/) ? 'prod' : 'dev'}"
         DEPLOY_HOSTS = "${params.TARGET_HOSTS ?: ((env.BRANCH_NAME ==~ /release(\/.*)?/) ? 'backend_prod' : 'backend')}"
-        // Env file credential id (used for container config)
-        STROKE_ENV_CREDENTIAL_ID = "${(env.BRANCH_NAME ==~ /release(\/.*)?/) ? 'env_stroke_prod' : 'env_stroke_dev'}"
+        // Managed file id of the .env (used for container config)
+        STROKE_ENV_FILE_ID = "${(env.BRANCH_NAME ==~ /release(\/.*)?/) ? 'env_stroke_prod' : 'env_stroke_dev'}"
         ANSIBLE_HOST_KEY_CHECKING = 'False'
     }
 
@@ -97,47 +98,50 @@ pipeline {
             steps {
                 withCredentials([
                     sshUserPrivateKey(credentialsId: env.ANSIBLE_SSH_KEY_ID,
-                        keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER'),
-                    file(credentialsId: env.ANSIBLE_INVENTORY_ID,
-                        variable: 'ANSIBLE_INVENTORY_FILE'),
-                    file(credentialsId: env.STROKE_ENV_CREDENTIAL_ID,
-                        variable: 'STROKE_ENV_FILE')
+                        keyFileVariable: 'SSH_KEY', usernameVariable: 'SSH_USER')
                 ]) {
-                    sshagent([env.ANSIBLE_SSH_KEY_ID]) {
-                        sh '''#!/bin/bash
-                            set -euo pipefail
-                            trap 'rm -f "$WORKSPACE/.env.prod" "$WORKSPACE/ansible/inventory.ini"' EXIT
-                            cp "$STROKE_ENV_FILE" .env.prod
-                            chmod 600 .env.prod
-                            mkdir -p ansible
-                            cp "$ANSIBLE_INVENTORY_FILE" ansible/inventory.ini
-                            chmod 600 ansible/inventory.ini
-                            cd ansible
-                            # Kept in the agent's home: shared by all branches, and Galaxy is only
-                            # contacted when a collection is missing
-                            export ANSIBLE_COLLECTIONS_PATH="$HOME/.ansible/collections"
-                            for attempt in 1 2 3 4 5; do
-                                ansible-galaxy collection install -r requirements-ansible.yml && break
-                                if [ "$attempt" = 5 ]; then
-                                    echo "Ansible Galaxy unavailable, collections not installed" >&2
+                    configFileProvider([
+                        configFile(fileId: env.ANSIBLE_INVENTORY_ID,
+                            variable: 'ANSIBLE_INVENTORY_FILE'),
+                        configFile(fileId: env.STROKE_ENV_FILE_ID,
+                            variable: 'STROKE_ENV_FILE')
+                    ]) {
+                        sshagent([env.ANSIBLE_SSH_KEY_ID]) {
+                            sh '''#!/bin/bash
+                                set -euo pipefail
+                                trap 'rm -f "$WORKSPACE/.env.prod" "$WORKSPACE/ansible/inventory.ini"' EXIT
+                                cp "$STROKE_ENV_FILE" .env.prod
+                                chmod 600 .env.prod
+                                mkdir -p ansible
+                                cp "$ANSIBLE_INVENTORY_FILE" ansible/inventory.ini
+                                chmod 600 ansible/inventory.ini
+                                cd ansible
+                                # Kept in the agent's home: shared by all branches, and Galaxy is only
+                                # contacted when a collection is missing
+                                export ANSIBLE_COLLECTIONS_PATH="$HOME/.ansible/collections"
+                                for attempt in 1 2 3 4 5; do
+                                    ansible-galaxy collection install -r requirements-ansible.yml && break
+                                    if [ "$attempt" = 5 ]; then
+                                        echo "Ansible Galaxy unavailable, collections not installed" >&2
+                                        exit 1
+                                    fi
+                                    sleep $((attempt * 15))
+                                done
+                                echo "Deploying to $DEPLOY_ENV (host group: $DEPLOY_HOSTS)"
+                                # ansible-playbook succeeds when no host matches: fail instead
+                                hosts="$(ansible "$DEPLOY_HOSTS" -i inventory.ini --list-hosts)"
+                                if [[ "$hosts" == *"hosts (0)"* ]]; then
+                                    echo "No hosts in Ansible group '$DEPLOY_HOSTS'" >&2
                                     exit 1
                                 fi
-                                sleep $((attempt * 15))
-                            done
-                            echo "Deploying to $DEPLOY_ENV (host group: $DEPLOY_HOSTS)"
-                            # ansible-playbook succeeds when no host matches: fail instead
-                            hosts="$(ansible "$DEPLOY_HOSTS" -i inventory.ini --list-hosts)"
-                            if [[ "$hosts" == *"hosts (0)"* ]]; then
-                                echo "No hosts in Ansible group '$DEPLOY_HOSTS'" >&2
-                                exit 1
-                            fi
-                            ansible-playbook -i inventory.ini playbooks/deploy.yml \
-                                -e target_hosts="$DEPLOY_HOSTS" \
-                                -e deploy_environment="$DEPLOY_ENV" \
-                                -e deploy_branch="$BRANCH_NAME" \
-                                -e deploy_local_work_dir="$HOME/.cache/ansible-deploy/$DEPLOY_ENV" \
-                                ${IMAGE_VERSION:+-e deploy_image_version="$IMAGE_VERSION"}
-                        '''
+                                ansible-playbook -i inventory.ini playbooks/deploy.yml \
+                                    -e target_hosts="$DEPLOY_HOSTS" \
+                                    -e deploy_environment="$DEPLOY_ENV" \
+                                    -e deploy_branch="$BRANCH_NAME" \
+                                    -e deploy_local_work_dir="$HOME/.cache/ansible-deploy/$DEPLOY_ENV" \
+                                    ${IMAGE_VERSION:+-e deploy_image_version="$IMAGE_VERSION"}
+                            '''
+                        }
                     }
                 }
             }
