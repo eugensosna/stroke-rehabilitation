@@ -2,13 +2,14 @@
 # Full deployment of stroke-rehabilitation with the deploy role:
 #   1. build    : (control node) gradle buildFullStack, podman build, podman save | gzip -9
 #   2. transfer : copy archive to the targets, extract + import it (podman|docker load), tag
-#   3. services : /opt/compose-services/stroke-rehabilitation/{compose.yml (template),.env}
+#   3. services : /opt/compose-services/stroke-rehabilitation-<dev|prod>/{compose.yml (template),.env}
 #                 .env gets BACKEND_IMAGE / BACKEND_VERSION of this build,
 #                 external networks (podman: .network quadlets),
-#                 systemd unit compose-stroke-rehabilitation.service (compose up -d)
+#                 systemd unit compose-stroke-rehabilitation-<dev|prod>.service (compose up -d)
 #
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e deploy_image_version=1.4.0
+#   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e deploy_environment=prod
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e stroke_env_file=/secure/stroke.env
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e deploy_container_runtime=docker
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml --tags build      # local only
@@ -16,17 +17,24 @@
 #   ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml --check --diff
 - name: Deploy stroke-rehabilitation
   hosts: "{{ target_hosts | default('backend') }}"
-  gather_facts: false
+  gather_facts: true
 
   vars:
     stroke_repo_root: "{{ playbook_dir | dirname | dirname }}"
     # Local env file with production secrets (git-ignored). Template: .env.example.prod
     stroke_env_file: "{{ stroke_repo_root }}/.env.prod"
+    # dev | prod: suffix of the project name (directory, systemd unit, DB volume)
+    deploy_environment: dev
+    # Jenkins passes its branch name (its checkout is a detached HEAD)
+    deploy_branch: "{{ lookup('ansible.builtin.pipe', 'git -C ' ~ (stroke_repo_root | quote) ~ ' rev-parse --abbrev-ref HEAD') }}"
 
   roles:
     - role: ../roles/deploy
       vars:
-        deploy_project_name: stroke-rehabilitation
+        deploy_project_name: "stroke-rehabilitation-{{ deploy_environment }}"
+        deploy_labels:
+          app.environment: "{{ deploy_environment }}"
+          app.branch: "{{ deploy_branch }}"
         deploy_repo_root: "{{ stroke_repo_root }}"
         deploy_image_name: stroke-rehabilitation/backend
         deploy_containerfile: backend/Dockerfile

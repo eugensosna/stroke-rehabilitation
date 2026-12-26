@@ -89,7 +89,7 @@ before compose starts (podman quadlet or `docker network create`).
   - `.env`, mode 0600 and never shown in diffs.
 - Missing bind-mount directories from `deploy_env_directories` / `deploy_directories` are
   created (existing ones are never chowned). There are none by default: postgres data lives in the named volume
-  `<project>_pgdata` (e.g. `stroke-rehabilitation_pgdata`).
+  `<project>_pgdata` (e.g. `stroke-rehabilitation-dev_pgdata`).
 - External networks:
   - **podman:** a `<name>.network` quadlet is created if none exists (existing
     ones are never overwritten). `<name>-network.service` is started, and the
@@ -111,7 +111,7 @@ ansible-playbook playbooks/deploy.yml --tags services    # config only, keeps de
 ansible-playbook playbooks/deploy.yml --check --diff
 
 # on the host
-systemctl status compose-stroke-rehabilitation
-systemctl reload compose-stroke-rehabilitation           # compose up -d
-journalctl -u compose-stroke-rehabilitation -f
+systemctl status compose-stroke-rehabilitation-dev
+systemctl reload compose-stroke-rehabilitation-dev           # compose up -d
+journalctl -u compose-stroke-rehabilitation-dev -f
 ```

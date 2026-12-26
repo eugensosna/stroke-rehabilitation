@@ -11,6 +11,12 @@ name: {{ deploy_project_name }}
 services:
   db:
     image: {{ deploy_db_image }}
+{% if deploy_labels %}
+    labels:
+{% for key, value in deploy_labels.items() %}
+      {{ key | to_json }}: {{ value | string | replace('$', '$$') | to_json }}
+{% endfor %}
+{% endif %}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-stroke}
@@ -36,6 +42,12 @@ services:
   backend:
     image: ${{ '{' }}{{ deploy_env_image_key }}:?{{ deploy_env_image_key }} must be set in .env}:${{ '{' }}{{ deploy_env_version_key }}:?{{ deploy_env_version_key }} must be set in .env}
     pull_policy: never            # loaded by the deploy role, not pulled
+{% if deploy_labels %}
+    labels:
+{% for key, value in deploy_labels.items() %}
+      {{ key | to_json }}: {{ value | string | replace('$', '$$') | to_json }}
+{% endfor %}
+{% endif %}
     restart: unless-stopped
     # Whole .env reaches the app (JWT_SECRET, GOOGLE_CLIENT_ID, STROKE_* ...);
     # the values below override it for in-compose wiring.

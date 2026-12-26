@@ -113,6 +113,9 @@ deploy_env_directories: {}
 deploy_directories: []
 deploy_directories_mode: "0700"
 
+# Labels added to every container of the project.
+deploy_labels: {}                             # e.g. {app.branch: main}
+
 # Shared (external: true) networks per service. Treated as sets: duplicates
 # are ignored, a network may be in both lists.
 deploy_external_db_networks: []                        # e.g. [postgres, backup]

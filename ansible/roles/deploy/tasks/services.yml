@@ -392,8 +392,8 @@
         enabled: "{{ deploy_service_enabled | bool }}"
         daemon_reload: true
       when:
-        - deploy_service_state == 'started'
-        - deploy_restart_on_change | bool
+        # - deploy_service_state == 'started'
+        # - deploy_restart_on_change | bool
         - _deploy_compose_file is changed or _deploy_envfile is changed or _deploy_unit is changed
 
     - name: Ensure service state

@@ -11,9 +11,12 @@
 //   - Jenkins credentials:
 //       * 'ansible-ssh-key'      SSH private key for the target host (secret file)
 //       * 'ansible-inventory'    Ansible inventory.ini (secret file)
-//       * 'env_stroke_dev'      production .env file (secret file, optional)
+//       * 'env_stroke_dev'       dev .env file (secret file)
+//       * 'env_stroke_prod'      production .env file (secret file)
 //
-// Deploy runs automatically on main, release and release/* branches.
+// Deploy runs automatically, the branch selects the environment:
+//   main                 -> dev:  host group 'backend',      env_stroke_dev
+//   release, release/*   -> prod: host group 'backend_prod', env_stroke_prod
 // Untick DEPLOY (Build with Parameters) to skip it for a single build.
 
 pipeline {
@@ -24,8 +27,8 @@ pipeline {
             description: 'Deploy to the target host after tests pass (main and release branches only).')
         string(name: 'IMAGE_VERSION', defaultValue: '',
             description: 'Explicit image tag for deployment. Leave empty to derive from Git.')
-        string(name: 'TARGET_HOSTS', defaultValue: 'backend',
-            description: 'Ansible host group to deploy to.')
+        string(name: 'TARGET_HOSTS', defaultValue: '',
+            description: 'Override the Ansible host group. Leave empty to use the group of the branch (main: backend, release: backend_prod).')
     }
 
     options {
@@ -39,8 +42,11 @@ pipeline {
         ANSIBLE_SSH_KEY_ID = 'deploy_ssh_key'
         // Ansible inventory credential id (secret file with inventory.ini content)
         ANSIBLE_INVENTORY_ID = 'ansible-inventory'
-        // Production env file credential id (optional; used for container config)
-        STROKE_ENV_CREDENTIAL_ID = 'env_stroke_dev'
+        // Target environment: release branches -> prod, all others -> dev
+        DEPLOY_ENV = "${(env.BRANCH_NAME ==~ /release(\/.*)?/) ? 'prod' : 'dev'}"
+        DEPLOY_HOSTS = "${params.TARGET_HOSTS ?: ((env.BRANCH_NAME ==~ /release(\/.*)?/) ? 'backend_prod' : 'backend')}"
+        // Env file credential id (used for container config)
+        STROKE_ENV_CREDENTIAL_ID = "${(env.BRANCH_NAME ==~ /release(\/.*)?/) ? 'env_stroke_prod' : 'env_stroke_dev'}"
         ANSIBLE_HOST_KEY_CHECKING = 'False'
     }
 
@@ -109,8 +115,18 @@ pipeline {
                             chmod 600 ansible/inventory.ini
                             cd ansible
                             ansible-galaxy install -r requirements-ansible.yml
+                            echo "Deploying to $DEPLOY_ENV (host group: $DEPLOY_HOSTS)"
+                            # ansible-playbook succeeds when no host matches: fail instead
+                            hosts="$(ansible "$DEPLOY_HOSTS" -i inventory.ini --list-hosts)"
+                            if [[ "$hosts" == *"hosts (0)"* ]]; then
+                                echo "No hosts in Ansible group '$DEPLOY_HOSTS'" >&2
+                                exit 1
+                            fi
                             ansible-playbook -i inventory.ini playbooks/deploy.yml \
-                                -e target_hosts="$TARGET_HOSTS" \
+                                -e target_hosts="$DEPLOY_HOSTS" \
+                                -e deploy_environment="$DEPLOY_ENV" \
+                                -e deploy_branch="$BRANCH_NAME" \
+                                -e deploy_local_work_dir="$HOME/.cache/ansible-deploy/$DEPLOY_ENV" \
                                 ${IMAGE_VERSION:+-e deploy_image_version="$IMAGE_VERSION"}
                         '''
                     }
