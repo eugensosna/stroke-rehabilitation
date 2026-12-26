@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +33,8 @@ import ua.edu.zsea.sosna.stroke.util.NotFoundException;
 
 /**
  * Warship page for Russian-language browsers (the language check itself is done by the browser): shown at most
- * once a day, never after an administrator accepted a donation receipt.
+ * once a day, never after an administrator accepted a donation receipt, and not at all when switched off on the
+ * server ({@code stroke.warship.enabled=false}, env STROKE_WARSHIP_ENABLED).
  */
 @Slf4j
 @Service
@@ -53,6 +55,19 @@ public class WarshipService {
 
 	private Clock clock = Clock.systemUTC();
 
+	@Value("${stroke.warship.enabled:true}")
+	private boolean enabled = true;
+
+	/** Whether the Warship page is switched on on this server */
+	public boolean isEnabled() {
+		return enabled;
+	}
+
+	/** For tests */
+	void setEnabled(boolean enabled) {
+		this.enabled = enabled;
+	}
+
 	/** For tests */
 	void setClock(Clock clock) {
 		this.clock = clock;
@@ -66,7 +81,8 @@ public class WarshipService {
 		boolean shownToday = shownAt != null
 				&& shownAt.atZoneSameInstant(zone).toLocalDate().equals(LocalDate.now(clock.withZone(zone)));
 		ProofInfo proof = ProofInfo.from(proofRepository.findById(user.getId()).orElse(null));
-		return new WarshipStatus(user.isWarshipExempt(), !user.isWarshipExempt() && !shownToday, proof);
+		return new WarshipStatus(enabled, user.isWarshipExempt(), enabled && !user.isWarshipExempt() && !shownToday,
+				proof);
 	}
 
 	/** The browser has just shown the Warship page */

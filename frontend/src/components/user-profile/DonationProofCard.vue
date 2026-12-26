@@ -21,8 +21,12 @@ const busy = ref(false)
 /** Show the form even though a receipt is waiting for review */
 const replacing = ref(false)
 
-/** Only those who see the Warship page, or who have dealt with a receipt already */
-const visible = computed(() => browserHasRussian() || !!status.value?.proof || !!status.value?.exempt)
+/** Only when the server has the page switched on, and only for those who see it or dealt with a receipt already */
+const visible = computed(
+  () =>
+    status.value?.enabled !== false &&
+    (browserHasRussian() || !!status.value?.proof || !!status.value?.exempt),
+)
 const proof = computed(() => status.value?.proof ?? null)
 const showForm = computed(
   () => !!status.value && !status.value.exempt && (proof.value?.status !== 'PENDING' || replacing.value),

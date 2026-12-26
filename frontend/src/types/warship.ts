@@ -12,11 +12,18 @@ export interface ProofInfo {
 }
 
 export interface WarshipStatus {
+  /** The Warship page is switched on on the server (STROKE_WARSHIP_ENABLED) */
+  enabled: boolean
   /** An administrator accepted a donation: never show the Warship page */
   exempt: boolean
-  /** The page has not been shown yet today */
+  /** The page is due: enabled, not exempt and not shown yet today */
   showToday: boolean
   proof: ProofInfo | null
+}
+
+/** Public server setting, also for guests: GET /api/public/warship */
+export interface WarshipConfig {
+  enabled: boolean
 }
 
 export interface ProofUpload {

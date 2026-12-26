@@ -64,6 +64,8 @@ public class CustomSecurityConfig {
 					authz.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll();
 					authz.requestMatchers("/api/auth/**").permitAll();
 					authz.requestMatchers("/api/auth/ping").permitAll();
+					// server settings the frontend needs before sign-in (guests)
+					authz.requestMatchers(HttpMethod.GET, "/api/public/**").permitAll();
 					// WebSocket of the fallback mode: the token is checked with the first message
 					authz.requestMatchers("/ws/**").permitAll();
 

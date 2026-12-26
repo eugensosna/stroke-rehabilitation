@@ -1,13 +1,18 @@
 // Warship page and donation receipts. Contract — docs/api-profile.md.
 import { api } from './api'
 import { browserTimezone } from '@/utils/profileFormat'
-import type { AdminDonationProof, ProofFile, ProofInfo, ProofUpload, WarshipStatus } from '@/types/warship'
+import type { AdminDonationProof, ProofFile, ProofInfo, ProofUpload, WarshipConfig, WarshipStatus } from '@/types/warship'
 
 /** Receipt file limit, must match ProofUploadRequest.MAX_FILE_BYTES in the backend */
 export const PROOF_MAX_BYTES = 2 * 1024 * 1024
 export const PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 
 export const WarshipService = {
+  /** Whether the page is switched on on the server; public, no sign-in needed */
+  async config(): Promise<WarshipConfig> {
+    return (await api.get<WarshipConfig>('/public/warship')).data
+  },
+
   async status(): Promise<WarshipStatus> {
     return (await api.get<WarshipStatus>('/user/warship', { params: { tz: browserTimezone() } })).data
   },

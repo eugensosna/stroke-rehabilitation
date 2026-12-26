@@ -1,0 +1,189 @@
+---
+# Step 2 - every target: copy the archive, extract + import it (podman|docker
+# load reads the gzip directly) as deploy_run_as and apply the extra tags.
+# Modules: containers.podman (podman) / community.docker (docker).
+- name: Transfer and import image
+  become: true
+  become_user: "{{ deploy_run_as }}"
+  block:
+    - name: Validate runtime user
+      ansible.builtin.assert:
+        that:
+          - deploy_run_as | length > 0
+          - deploy_container_runtime in ['podman', 'docker']
+          - deploy_container_runtime == 'docker' or deploy_run_as != 'root' or deploy_allow_root | bool
+          - not (deploy_container_runtime == 'docker' and deploy_archive_format == 'oci-archive')
+          - deploy_transfer_method in ['copy', 'synchronize']
+        fail_msg: >-
+          deploy_container_runtime must be podman|docker (docker needs docker-archive);
+          podman must not run as root unless deploy_allow_root is true;
+          deploy_transfer_method must be copy|synchronize.
+        quiet: true
+
+    # ---------------------------------------------------------------- remote state
+    - name: Inspect image on target (podman)
+      containers.podman.podman_image_info:
+        name: "{{ deploy_image_ref }}"
+      register: _deploy_info_podman
+      when: deploy_container_runtime == 'podman'
+      check_mode: false
+
+    - name: Inspect image on target (docker)
+      community.docker.docker_image_info:
+        name: "{{ deploy_image_ref }}"
+      register: _deploy_info_docker
+      when: deploy_container_runtime == 'docker'
+      check_mode: false
+
+    - name: Decide whether target needs the image
+      ansible.builtin.set_fact:
+        _deploy_needs_import: >-
+          {{ not (deploy_skip_if_present | bool)
+             or (deploy_image_id not in _ids and deploy_image_fingerprint not in _fps) }}
+        # fixed name: rsync uses the previous deploy's archive as delta base
+        _deploy_remote_archive: "{{ deploy_remote_dir }}/{{ _deploy_archive_prefix | regex_replace('-$', '') }}.tar.gz"
+      vars:
+        _imgs: "{{ (_deploy_info_podman.images | default([])) + (_deploy_info_docker.images | default([])) }}"
+        _ids: "{{ _imgs | map(attribute='Id') | map('regex_replace', '^sha256:', '') | list }}"
+        _fps: >-
+          {%- set out = [] -%}
+          {%- for i in _imgs -%}
+          {%- set _ = out.append((i.Created | default('') | string) ~ '|' ~ (i.RootFS.Layers | default([]) | join(','))) -%}
+          {%- endfor -%}
+          {{ out }}
+
+    - name: Report up-to-date host
+      ansible.builtin.debug:
+        msg: "{{ deploy_image_ref }} ({{ deploy_image_id[:12] }}) already present on {{ inventory_hostname }}; skipping."
+      when: not (_deploy_needs_import | bool)
+
+    # ---------------------------------------------------------------- transfer + import
+    - name: Copy and load archive
+      when: _deploy_needs_import | bool
+      block:
+        - name: Note check mode transfer
+          ansible.builtin.debug:
+            msg: "Check mode: would transfer {{ _deploy_archive_name }} and load {{ deploy_image_ref }}"
+          when: ansible_check_mode
+
+        - name: Ensure remote directory exists
+          ansible.builtin.file:
+            path: "{{ deploy_remote_dir }}"
+            state: directory
+            mode: "0700"
+
+        - name: Copy archive to target
+          ansible.builtin.copy:
+            src: "{{ _deploy_local_archive }}"
+            dest: "{{ _deploy_remote_archive }}"
+            mode: "0600"
+          when:
+            - deploy_transfer_method == 'copy'
+            - not ansible_check_mode
+
+        - name: Synchronize archive to target
+          ansible.posix.synchronize:
+            src: "{{ _deploy_local_archive }}"
+            dest: "{{ _deploy_remote_archive }}"
+            mode: push
+            checksum: true
+            compress: false           # already gzip -9
+            rsync_opts: [--partial]   # an interrupted transfer resumes
+          when:
+            - deploy_transfer_method == 'synchronize'
+            - not ansible_check_mode
+
+        # podman/docker load decompress gzip themselves: no extracted tar on disk
+        - name: Extract and import image (podman)
+          containers.podman.podman_load:
+            input: "{{ _deploy_remote_archive }}"
+          when:
+            - deploy_container_runtime == 'podman'
+            - not ansible_check_mode
+
+        - name: Extract and import image (docker)
+          community.docker.docker_image_load:
+            path: "{{ _deploy_remote_archive }}"
+          when:
+            - deploy_container_runtime == 'docker'
+            - not ansible_check_mode
+
+        - name: Verify image on target (podman)
+          containers.podman.podman_image_info:
+            name: "{{ deploy_image_ref }}"
+          register: _deploy_after_podman
+          when:
+            - deploy_container_runtime == 'podman'
+            - not ansible_check_mode
+
+        - name: Verify image on target (docker)
+          community.docker.docker_image_info:
+            name: "{{ deploy_image_ref }}"
+          register: _deploy_after_docker
+          when:
+            - deploy_container_runtime == 'docker'
+            - not ansible_check_mode
+
+        - name: Check imported image ID
+          ansible.builtin.assert:
+            that: deploy_image_id in _ids or deploy_image_fingerprint in _fps
+            fail_msg: >-
+              {{ deploy_image_ref }} on {{ inventory_hostname }} has ID {{ _ids | first | default('none') }}
+              and layers/created {{ _fps | first | default('none') }},
+              expected ID {{ deploy_image_id }} or {{ deploy_image_fingerprint }}.
+            quiet: true
+          vars:
+            _imgs: "{{ (_deploy_after_podman.images | default([])) + (_deploy_after_docker.images | default([])) }}"
+            _ids: "{{ _imgs | map(attribute='Id') | map('regex_replace', '^sha256:', '') | list }}"
+            _fps: >-
+              {%- set out = [] -%}
+              {%- for i in _imgs -%}
+              {%- set _ = out.append((i.Created | default('') | string) ~ '|' ~ (i.RootFS.Layers | default([]) | join(','))) -%}
+              {%- endfor -%}
+              {{ out }}
+          when: not ansible_check_mode
+
+      always:
+        - name: Remove remote archive
+          ansible.builtin.file:
+            path: "{{ _deploy_remote_archive }}"
+            state: absent
+          when: deploy_remote_cleanup | bool
+
+    # ---------------------------------------------------------------- tags
+    - name: Inspect extra tags on target (podman)
+      containers.podman.podman_image_info:
+        name: "{{ _deploy_repo }}:{{ item }}"
+      loop: "{{ deploy_image_extra_tags }}"
+      register: _deploy_tags_podman
+      when: deploy_container_runtime == 'podman'
+      check_mode: false
+
+    # podman_tag always reports changed: only call it for tags that point elsewhere
+    - name: Apply extra tags on target (podman)
+      containers.podman.podman_tag:
+        image: "{{ deploy_image_ref }}"
+        target_names: "{{ _stale }}"
+      vars:
+        _stale: >-
+          {%- set out = [] -%}
+          {%- for r in _deploy_tags_podman.results | default([]) -%}
+          {%- if deploy_image_id not in (r.images | default([]) | map(attribute='Id') | list) -%}
+          {%- set _ = out.append(_deploy_repo ~ ':' ~ r.item) -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{ out }}
+      when:
+        - deploy_container_runtime == 'podman'
+        - not ansible_check_mode
+        - _stale | length > 0
+
+    - name: Apply extra tags on target (docker)
+      community.docker.docker_image:
+        name: "{{ deploy_image_ref }}"
+        repository: "{{ _deploy_repo }}:{{ item }}"
+        source: local
+      loop: "{{ deploy_image_extra_tags }}"
+      when:
+        - deploy_container_runtime == 'docker'
+        - not ansible_check_mode

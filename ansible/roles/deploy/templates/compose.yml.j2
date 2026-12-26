@@ -1,0 +1,76 @@
+# {{ ansible_managed }}
+# Compose project {{ deploy_project_name }} ({{ 'podman-compose' if deploy_container_runtime == 'podman' else 'docker compose' }}),
+# run by {{ deploy_systemd_unit }}.service. Rendered by the deploy role; it only
+# changes with the role variables (networks, images). Per-deployment values
+# live in .env next to this file, including the backend image written on
+# every deploy:
+#   {{ deploy_env_image_key }}=<registry>/<name>
+#   {{ deploy_env_version_key }}=<git sha>[-draft] | <explicit version>
+name: {{ deploy_project_name }}
+
+services:
+  db:
+    image: {{ deploy_db_image }}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-stroke}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER:-postgres}", "-d", "${POSTGRES_DB:-stroke}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # named volume, managed by the runtime (podman|docker volume ...)
+      - {{ deploy_db_volume }}:/var/lib/postgresql
+    networks:
+      - {{ deploy_internal_network }}
+{% for net in deploy_external_db_networks | unique %}
+      - {{ net }}
+{% endfor %}
+
+  # Monolith: Spring Boot jar with the Vite frontend bundled (backend/Dockerfile)
+  backend:
+    image: ${{ '{' }}{{ deploy_env_image_key }}:?{{ deploy_env_image_key }} must be set in .env}:${{ '{' }}{{ deploy_env_version_key }}:?{{ deploy_env_version_key }} must be set in .env}
+    pull_policy: never            # loaded by the deploy role, not pulled
+    restart: unless-stopped
+    # Whole .env reaches the app (JWT_SECRET, GOOGLE_CLIENT_ID, STROKE_* ...);
+    # the values below override it for in-compose wiring.
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/${POSTGRES_DB:-stroke}"
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health/ping || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - {{ deploy_internal_network }}
+{% for net in deploy_external_backend_networks | unique %}
+      - {{ net }}
+{% endfor %}
+
+networks:
+  # private network of the project
+  {{ deploy_internal_network }}:
+    driver: bridge
+{% for net in deploy_external_networks %}
+  {{ net }}:
+    external: true
+{% endfor %}
+
+volumes:
+  # -> {{ deploy_project_name }}_{{ deploy_db_volume }}
+  {{ deploy_db_volume }}:

@@ -2,6 +2,8 @@
 collections:
     - name: ansible.posix
     - name: containers.podman
+    - name: community.docker
+
 
 roles:
     

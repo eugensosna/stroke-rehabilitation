@@ -11,7 +11,7 @@
 //   - Jenkins credentials:
 //       * 'ansible-ssh-key'      SSH private key for the target host (secret file)
 //       * 'ansible-inventory'    Ansible inventory.ini (secret file)
-//       * 'stroke-env-prod'      production .env file (secret file, optional)
+//       * 'env_stroke_dev'      production .env file (secret file, optional)
 //
 // Deploy runs only on the main branch and when DEPLOY is true.
 
@@ -35,11 +35,11 @@ pipeline {
 
     environment {
         // Ansible SSH key credential id (configure in Jenkins)
-        ANSIBLE_SSH_KEY_ID = 'deploy-ssh-key'
+        ANSIBLE_SSH_KEY_ID = 'deploy_ssh_key'
         // Ansible inventory credential id (secret file with inventory.ini content)
         ANSIBLE_INVENTORY_ID = 'ansible-inventory'
         // Production env file credential id (optional; used for container config)
-        STROKE_ENV_CREDENTIAL_ID = 'stroke-env-prod'
+        STROKE_ENV_CREDENTIAL_ID = 'env_stroke_dev'
         ANSIBLE_HOST_KEY_CHECKING = 'False'
     }
 

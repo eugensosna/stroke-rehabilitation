@@ -1,6 +1,7 @@
 // Warship page for browsers with Russian among their preferred languages.
 // Guests see it after the result of their first repetition in every game; signed-in users at most once a
-// day, and never after an administrator accepted their donation receipt.
+// day, and never after an administrator accepted their donation receipt. The server can switch it off for
+// everybody (STROKE_WARSHIP_ENABLED=false).
 import { hasToken, useMocks } from '@/services/mock_adapter'
 import { WarshipService } from '@/services/warship_service'
 
@@ -16,12 +17,32 @@ export function browserHasRussian(): boolean {
 
 const signedIn = () => !useMocks && hasToken()
 
-/** Whether the Warship page is due now; a failed status request never blocks the game */
+/** The server setting, asked once per page load */
+let enabledRequest: Promise<boolean> | null = null
+
+/** Whether the server has the Warship page switched on; a failed request counts as off */
+export function warshipEnabled(): Promise<boolean> {
+  enabledRequest ??= WarshipService.config()
+    .then((c) => c.enabled !== false)
+    .catch(() => {
+      enabledRequest = null // ask again next time
+      return false
+    })
+  return enabledRequest
+}
+
+/** For tests: forget the cached server setting */
+export function resetWarshipConfig(): void {
+  enabledRequest = null
+}
+
+/** Whether the Warship page is due now; a failed request never blocks the game */
 export async function warshipDue(): Promise<boolean> {
   if (!browserHasRussian()) return false
-  if (!signedIn()) return true
+  if (!signedIn()) return warshipEnabled()
   try {
-    return (await WarshipService.status()).showToday
+    const status = await WarshipService.status()
+    return status.enabled !== false && status.showToday
   } catch {
     return false
   }

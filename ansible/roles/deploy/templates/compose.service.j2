@@ -1,0 +1,42 @@
+# {{ ansible_managed }}
+# Compose project "{{ deploy_project_name }}" in {{ deploy_project_dir }} ({{ deploy_container_runtime }})
+# Image and version come from {{ deploy_project_dir }}/.env ({{ deploy_env_image_key }}, {{ deploy_env_version_key }}).
+[Unit]
+Description=Compose project {{ deploy_project_name }} ({{ _deploy_compose_cmd | join(' ') | basename }})
+Wants=network-online.target
+After=network-online.target{{ ' docker.service' if deploy_container_runtime == 'docker' else '' }}{{ ' user@' ~ _deploy_uid ~ '.service' if _deploy_rootless | bool else '' }}
+{% if deploy_container_runtime == 'docker' %}
+Requires=docker.service
+{% endif %}
+{% if _deploy_rootless | bool %}
+Requires=user@{{ _deploy_uid }}.service
+{% endif %}
+{% for net in deploy_external_networks if deploy_container_runtime == 'podman' %}
+{% if loop.first %}
+# networks from quadlets (<name>.network -> <name>-network.service)
+{% endif %}
+Wants={{ net }}-network.service
+After={{ net }}-network.service
+{% endfor %}
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+{% if deploy_run_as != 'root' %}
+User={{ deploy_run_as }}
+Group={{ _deploy_gid }}
+{% endif %}
+{% if _deploy_rootless | bool %}
+Environment=XDG_RUNTIME_DIR=/run/user/{{ _deploy_uid }}
+# user D-Bus lets podman use the systemd cgroup manager for rootless containers
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{{ _deploy_uid }}/bus
+{% endif %}
+WorkingDirectory={{ deploy_project_dir }}
+ExecStart={{ _deploy_compose_base | join(' ') }} up --detach{{ (' ' ~ (deploy_compose_up_extra_args | join(' '))) if deploy_compose_up_extra_args | length > 0 else '' }}
+ExecReload={{ _deploy_compose_base | join(' ') }} up --detach{{ (' ' ~ (deploy_compose_up_extra_args | join(' '))) if deploy_compose_up_extra_args | length > 0 else '' }}
+ExecStop={{ _deploy_compose_base | join(' ') }} down --timeout {{ deploy_compose_down_timeout }}
+TimeoutStartSec={{ deploy_start_timeout }}
+TimeoutStopSec={{ deploy_compose_down_timeout | int + 60 }}
+
+[Install]
+WantedBy=multi-user.target

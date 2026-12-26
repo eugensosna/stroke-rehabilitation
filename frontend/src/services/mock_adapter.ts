@@ -78,6 +78,10 @@ export function createMockAdapter(fallback: AxiosAdapter): AxiosAdapter {
     const method = (config.method ?? 'get').toLowerCase()
     const KEY = useMocks ? MOCK_KEY : GUEST_KEY
     if (useMocks && url.startsWith('/user/')) return profileMock(config, url, method)
+    // mock mode has no server setting: the Warship page stays switched on
+    if (useMocks && method === 'get' && url === '/public/warship') {
+      return { data: { enabled: true }, status: 200, statusText: '200', headers: {}, config }
+    }
     // outside mock mode only the guest exercise resources are served locally
     if (!useMocks && (hasToken() || !LOCAL_PATHS.includes(url))) return fallback(config)
     const db = load(KEY)
