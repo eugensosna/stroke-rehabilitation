@@ -65,3 +65,4 @@ backend/src/main/resources/static/*
 ansible/inventory.ini
 .env.prod
 .ansible/
+*.pyc

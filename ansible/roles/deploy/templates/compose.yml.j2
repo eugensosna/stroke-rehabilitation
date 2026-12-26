@@ -69,9 +69,13 @@ services:
       db:
         condition: service_healthy
     networks:
-      - {{ deploy_internal_network }}
+      {{ deploy_internal_network }}: {}
 {% for net in deploy_external_backend_networks | unique %}
-      - {{ net }}
+      {{ net }}:
+        # Proxy upstream: http://{{ deploy_backend_alias }}:8080. Container names contain
+        # "_", which Tomcat rejects in the Host header (400).
+        aliases:
+          - {{ deploy_backend_alias }}
 {% endfor %}
 
 networks:

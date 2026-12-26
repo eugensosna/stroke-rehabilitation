@@ -120,6 +120,8 @@ deploy_labels: {}                             # e.g. {app.branch: main}
 # are ignored, a network may be in both lists.
 deploy_external_db_networks: []                        # e.g. [postgres, backup]
 deploy_external_backend_networks: []                   # e.g. [proxy]
+# Name of the backend on those networks (a valid host name, no underscores).
+deploy_backend_alias: "{{ deploy_project_name | replace('_', '-') }}"
 
 # All external networks = union of the lists above. Each one is ensured on the
 # target before compose starts:
