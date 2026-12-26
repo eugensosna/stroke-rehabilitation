@@ -113,7 +113,17 @@ pipeline {
                             cp "$ANSIBLE_INVENTORY_FILE" ansible/inventory.ini
                             chmod 600 ansible/inventory.ini
                             cd ansible
-                            ansible-galaxy install -r requirements-ansible.yml
+                            # Kept in the agent's home: shared by all branches, and Galaxy is only
+                            # contacted when a collection is missing
+                            export ANSIBLE_COLLECTIONS_PATH="$HOME/.ansible/collections"
+                            for attempt in 1 2 3 4 5; do
+                                ansible-galaxy collection install -r requirements-ansible.yml && break
+                                if [ "$attempt" = 5 ]; then
+                                    echo "Ansible Galaxy unavailable, collections not installed" >&2
+                                    exit 1
+                                fi
+                                sleep $((attempt * 15))
+                            done
                             echo "Deploying to $DEPLOY_ENV (host group: $DEPLOY_HOSTS)"
                             # ansible-playbook succeeds when no host matches: fail instead
                             hosts="$(ansible "$DEPLOY_HOSTS" -i inventory.ini --list-hosts)"
