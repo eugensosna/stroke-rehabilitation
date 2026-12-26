@@ -33,12 +33,18 @@ describe('Warship redirect during a game', () => {
     service.status.mockReset()
     service.markShown.mockReset().mockResolvedValue(undefined)
     resetWarshipConfig()
-    sessionStorage.clear()
+    // Node < 25 has no global sessionStorage
+    const data = new Map<string, string>()
+    vi.stubGlobal('sessionStorage', {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => data.set(k, v),
+      removeItem: (k: string) => data.delete(k),
+    })
   })
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
-    sessionStorage.clear()
+    vi.unstubAllGlobals()
   })
 
   it('guest with a Russian-language browser: the first result stays on screen, the redirect follows 3 s later', async () => {
