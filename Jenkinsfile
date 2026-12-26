@@ -39,7 +39,7 @@ pipeline {
 
     environment {
         // Ansible SSH key credential id (configure in Jenkins)
-        ANSIBLE_SSH_KEY_ID = 'deploy_ssh_key'
+        ANSIBLE_SSH_KEY_ID = 'deploy-ssh-key'
         // Ansible inventory credential id (secret file with inventory.ini content)
         ANSIBLE_INVENTORY_ID = 'ansible-inventory'
         // Target environment: release branches -> prod, all others -> dev
