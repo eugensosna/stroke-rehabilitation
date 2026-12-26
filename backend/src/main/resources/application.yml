@@ -48,7 +48,9 @@ error:
 springdoc:
   pathsToMatch: /api/**
 jwt:
-  # in production you must set JWT_SECRET (a long random string)
+  # in production you must set JWT_SECRET (a long random string) `openssl rand -hex 32`
+
+
   secret: ${JWT_SECRET:test-secret-key-for-testing-only-do-not-use-in-production}
   refresh-token-expiration-second: 7000
   expiration: 3600000
