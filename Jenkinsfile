@@ -13,14 +13,15 @@
 //       * 'ansible-inventory'    Ansible inventory.ini (secret file)
 //       * 'env_stroke_dev'      production .env file (secret file, optional)
 //
-// Deploy runs only on the main branch and when DEPLOY is true.
+// Deploy runs automatically on main, release and release/* branches.
+// Untick DEPLOY (Build with Parameters) to skip it for a single build.
 
 pipeline {
     agent any
 
     parameters {
-        booleanParam(name: 'DEPLOY', defaultValue: false,
-            description: 'Deploy to the target host after tests pass (main branch only).')
+        booleanParam(name: 'DEPLOY', defaultValue: true,
+            description: 'Deploy to the target host after tests pass (main and release branches only).')
         string(name: 'IMAGE_VERSION', defaultValue: '',
             description: 'Explicit image tag for deployment. Leave empty to derive from Git.')
         string(name: 'TARGET_HOSTS', defaultValue: 'backend',
@@ -60,7 +61,9 @@ pipeline {
             parallel {
                 stage('Backend tests') {
                     steps {
-                        sh './gradlew --no-daemon :backend:test'
+                        // Assets come from the Build stage; skipping the frontend tasks keeps this
+                        // stage off frontend/node_modules, which 'npm ci' recreates in parallel.
+                        sh './gradlew --no-daemon :backend:test -x npmInstallFrontend -x buildFrontend -x copyFrontendToBackend'
                     }
                 }
                 stage('Frontend tests') {
@@ -78,7 +81,11 @@ pipeline {
         stage('Deploy') {
             when {
                 allOf {
-                    branch 'main'
+                    anyOf {
+                        branch 'main'
+                        branch 'release'
+                        branch 'release/*'
+                    }
                     expression { params.DEPLOY }
                 }
             }
@@ -92,19 +99,19 @@ pipeline {
                         variable: 'STROKE_ENV_FILE')
                 ]) {
                     sshagent([env.ANSIBLE_SSH_KEY_ID]) {
-                        sh '''
+                        sh '''#!/bin/bash
                             set -euo pipefail
+                            trap 'rm -f "$WORKSPACE/.env.prod" "$WORKSPACE/ansible/inventory.ini"' EXIT
                             cp "$STROKE_ENV_FILE" .env.prod
                             chmod 600 .env.prod
                             mkdir -p ansible
                             cp "$ANSIBLE_INVENTORY_FILE" ansible/inventory.ini
                             chmod 600 ansible/inventory.ini
-                            trap 'rm -f ansible/inventory.ini' EXIT
                             cd ansible
                             ansible-galaxy install -r requirements-ansible.yml
                             ansible-playbook -i inventory.ini playbooks/deploy.yml \
                                 -e target_hosts="$TARGET_HOSTS" \
-                                ${IMAGE_VERSION:+-e image_version="$IMAGE_VERSION"}
+                                ${IMAGE_VERSION:+-e deploy_image_version="$IMAGE_VERSION"}
                         '''
                     }
                 }
