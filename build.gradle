@@ -17,7 +17,11 @@ node {
 }
 
 task npmInstallFrontend(type: com.github.gradle.node.npm.task.NpmTask) {
-    args = ['install']
+    // Jenkins installs exactly what the lock file says; locally 'install' may update it
+    args = [System.getenv('JENKINS_URL') ? 'ci' : 'install', '--prefer-offline', '--no-audit', '--no-fund']
+    // Skipped while the lock file and the installed packages are unchanged
+    inputs.files('frontend/package.json', 'frontend/package-lock.json')
+    outputs.file('frontend/node_modules/.package-lock.json')
 }
 
 task buildFrontend(type: com.github.gradle.node.npm.task.NpmTask) {

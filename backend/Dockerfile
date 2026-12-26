@@ -13,7 +13,9 @@ WORKDIR /frontend
 
 # Dependencies first: this layer is cached until package*.json change
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# Download cache survives between builds, even when package*.json change
+RUN --mount=type=cache,id=stroke-npm,target=/root/.npm \
+    npm ci --prefer-offline --no-audit --no-fund
 
 COPY frontend/ ./
 
@@ -50,7 +52,9 @@ WORKDIR /app
 COPY backend/gradlew ./
 COPY backend/gradle gradle
 COPY backend/build.gradle backend/settings.gradle ./
-RUN chmod +x gradlew && ./gradlew dependencies --no-daemon
+# Gradle distribution and libraries are kept in a cache mount between builds
+RUN --mount=type=cache,id=stroke-gradle,target=/root/.gradle,sharing=locked \
+    chmod +x gradlew && ./gradlew dependencies --no-daemon
 
 COPY backend/src src
 
@@ -59,7 +63,8 @@ RUN rm -rf src/main/resources/static
 COPY --from=frontend /frontend/dist src/main/resources/static
 
 # Build the executable JAR file without running tests
-RUN ./gradlew bootJar --no-daemon -x test
+RUN --mount=type=cache,id=stroke-gradle,target=/root/.gradle,sharing=locked \
+    ./gradlew bootJar --no-daemon -x test
 
 # ==========================================
 # Stage 3: Runtime Image

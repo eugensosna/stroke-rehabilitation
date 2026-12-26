@@ -67,15 +67,14 @@ pipeline {
             parallel {
                 stage('Backend tests') {
                     steps {
-                        // Assets come from the Build stage; skipping the frontend tasks keeps this
-                        // stage off frontend/node_modules, which 'npm ci' recreates in parallel.
+                        // Assets come from the Build stage, no need to build the frontend again
                         sh './gradlew --no-daemon :backend:test -x npmInstallFrontend -x buildFrontend -x copyFrontendToBackend'
                     }
                 }
                 stage('Frontend tests') {
                     steps {
                         dir('frontend') {
-                            sh 'npm ci --no-audit --no-fund'
+                            // node_modules comes from the Build stage (npmInstallFrontend)
                             sh 'npm run type-check'
                             sh 'mkdir -p reports && npx vitest run --passWithNoTests --reporter=default --reporter=junit --outputFile.junit=reports/vitest-junit.xml'
                         }
