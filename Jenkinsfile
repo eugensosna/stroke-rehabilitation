@@ -120,8 +120,16 @@ pipeline {
                                 # contacted when a collection is missing
                                 export ANSIBLE_COLLECTIONS_PATH="$HOME/.ansible/collections"
                                 for attempt in 1 2 3 4 5; do
-                                    ansible-galaxy collection install -r requirements-ansible.yml && break
-                                    if [ "$attempt" = 5 ]; then
+                                    if ansible-galaxy collection install -r requirements-ansible.yml; then
+                                        break
+                                    fi
+
+                                    echo "requirements-ansible.yml failed on attempt $attempt, trying requirements-direct.yml" >&2
+                                    if ansible-galaxy collection install -r requirements-direct.yml; then
+                                        break
+                                    fi
+
+                                    if [ "$attempt" -eq 5 ]; then
                                         echo "Ansible Galaxy unavailable, collections not installed" >&2
                                         exit 1
                                     fi

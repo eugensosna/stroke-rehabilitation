@@ -1,0 +1,20 @@
+---
+collections:
+  # HTTPS repository pinned to a tag (recommended for reproducibility)
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
+    version: "9.0.0"
+  
+#       - name: ansible.posix
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: main # or pin to a release tag, e.g. "2.0.0"
+#   - name: containers.podman
+  - name: https://github.com/containers/ansible-podman-collections.git
+    type: git
+    version: main # or a release tag from GitHub Releases
+
+    # community.docker
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: main # or a release tag from GitHub Releases
