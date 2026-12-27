@@ -1,68 +1,84 @@
-**/.gradle/**
-*.class
-# IDE & Editor
-.idea/
-.vscode/
-*.iml
-*.swp
-*.swo
-*~
-.DS_Store
+# Secrets and environment files
+# Only templates and the shared dev/build defaults are committed
+.env
+.env.*
+!.env.example
+!.env.example.*
+!.env.development
+!.env.production
+*.pem
+*.key
 
-# Spring Boot / Java / Maven
-target/
+# Java / Gradle / Spring Boot
+.gradle/
 build/
-.classpath
-.project
-.settings/
+target/
+bin/
+out/
 *.class
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
+!backend/gradle/wrapper/gradle-wrapper.jar
 *.war
 *.nar
+hs_err_pid*
+application-local.properties
+application-local.yml
+# Frontend build copied into the Spring Boot jar
+backend/src/main/resources/static/*
+
+# Node.js / Vue / Vite
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+.eslintcache
+
+# Test output (frontend/reports is written by the Jenkins build)
+coverage/
+frontend/reports/
+playwright-report/
+test-results/
+
+# Ansible
+.ansible/
+ansible/inventory.ini
+*.retry
+
+# Python (Ansible filter plugins)
+__pycache__/
+*.py[cod]
+
+# Local development
+# The committed compose files use the .yaml extension
+docker-compose.yml
+/postgres/
+/postgresql/
+priv/
+.cache/
+
+# Logs
 *.log
 *.log.*
 
-# Gradle
-.gradle/
-# gradle/
+# IDE and editors
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+*.swp
+*.swo
+*~
+*.orig
 
-# Node.js / Vue.js
-node_modules/
-dist/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Environment variables
-.env
-.env.local
-.env.*.local
+# AI tools
+CLAUDE.md
+.superpowers/
+.freebuff/
 
 # OS
 .DS_Store
 Thumbs.db
-
-# Misc
-*.orig
-.cache/
-
-# Local dev
-docker-compose.yml
-application-local.properties
-
-priv/
-
-# Claude Code
-CLAUDE.md
-.superpowers/
-coverage/
-**/bin/**
-./postgres
-backend/src/main/resources/static/*
-
-# Ansible
-ansible/inventory.ini
-.env.prod
-.ansible/
-*.pyc

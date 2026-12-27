@@ -1,20 +1,21 @@
 ---
+# Fallback for requirements-ansible.yml when Ansible Galaxy is unavailable.
+# Every transitive dependency must be listed here too: ansible-galaxy looks up
+# any missing one on Galaxy, which makes the fallback fail as well.
 collections:
-  # HTTPS repository pinned to a tag (recommended for reproducibility)
-  - name: https://github.com/ansible-collections/community.general.git
-    type: git
-    version: "9.0.0"
-  
-#       - name: ansible.posix
+  # ansible.posix
   - name: https://github.com/ansible-collections/ansible.posix.git
     type: git
-    version: main # or pin to a release tag, e.g. "2.0.0"
-#   - name: containers.podman
+    version: "2.2.2"
+  # containers.podman
   - name: https://github.com/containers/ansible-podman-collections.git
     type: git
-    version: main # or a release tag from GitHub Releases
-
-    # community.docker
+    version: "1.21.2"
+  # community.library_inventory_filtering_v1, required by community.docker
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: "1.1.5"
+  # community.docker
   - name: https://github.com/ansible-collections/community.docker.git
     type: git
-    version: main # or a release tag from GitHub Releases
+    version: "5.4.2"
