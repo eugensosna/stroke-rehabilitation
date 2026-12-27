@@ -31,7 +31,7 @@
   roles:
     - role: ../roles/deploy
       vars:
-        deploy_project_name: "stroke-rehabilitation-{{ deploy_environment }}"
+        deploy_project_name: "stroke-{{ deploy_environment }}"
         deploy_labels:
           app.environment: "{{ deploy_environment }}"
           app.branch: "{{ deploy_branch }}"
