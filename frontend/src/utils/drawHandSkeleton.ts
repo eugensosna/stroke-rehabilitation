@@ -61,7 +61,15 @@ export function drawHandSkeleton(ctx: CanvasRenderingContext2D, frame: HandFrame
 
 /** Rectangle into which a vw×vh frame is fitted in a cw×ch canvas following object-fit: cover */
 export function coverRect(cw: number, ch: number, vw: number, vh: number) {
-  const k = Math.max(cw / vw, ch / vh)
+  return scaledRect(cw, ch, vw, vh, Math.max(cw / vw, ch / vh))
+}
+
+/** The same following object-fit: contain — the whole frame is visible */
+export function containRect(cw: number, ch: number, vw: number, vh: number) {
+  return scaledRect(cw, ch, vw, vh, Math.min(cw / vw, ch / vh))
+}
+
+function scaledRect(cw: number, ch: number, vw: number, vh: number, k: number) {
   return { x: (cw - vw * k) / 2, y: (ch - vh * k) / 2, width: vw * k, height: vh * k }
 }
 

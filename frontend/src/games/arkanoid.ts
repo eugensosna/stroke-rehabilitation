@@ -12,6 +12,9 @@ import { drawHandOverlay } from './handOverlay'
 /** Virtual field; scaled onto the canvas preserving the aspect ratio */
 export const FIELD_W = 800
 export const FIELD_H = 500
+/** In portrait the field grows in height; it never gets lower than FIELD_H, so there is always time to react */
+const FIELD_H_MAX = 1000
+export const fieldHeight = (w: number, h: number) => clamp((FIELD_W * h) / w, FIELD_H, FIELD_H_MAX)
 
 const ROWS = 5
 const COLS = 10
@@ -19,7 +22,8 @@ const BRICK_GAP = 6
 const BRICK_TOP = 60
 const BRICK_H = 22
 const BRICK_W = (FIELD_W - BRICK_GAP * (COLS + 1)) / COLS
-const PADDLE_Y = FIELD_H - 36
+/** Distance from the paddle to the bottom of the field */
+const PADDLE_BOTTOM = 36
 const PADDLE_H = 16
 const BALL_R = 10
 const ROW_COLORS = ['#f472b6', '#fb7185', '#fb923c', '#facc15', '#4ade80']
@@ -54,7 +58,8 @@ export class ArkanoidScene implements GameScene {
   private level = 1
   private active = false
   private readonly paddleX = new Smoothed(FIELD_W / 2, 0.06)
-  private ball = { x: FIELD_W / 2, y: PADDLE_Y - BALL_R, vx: 0, vy: 0, stuck: true, wait: LAUNCH_DELAY }
+  private fieldH = FIELD_H
+  private ball = { x: FIELD_W / 2, y: FIELD_H - PADDLE_BOTTOM - BALL_R, vx: 0, vy: 0, stuck: true, wait: LAUNCH_DELAY }
   private hand: { x: number; y: number }[] | null = null
   private flash: { ok: boolean; t: number } | null = null
   /** Paddle hits since the last broken brick */
@@ -66,6 +71,19 @@ export class ArkanoidScene implements GameScene {
     private readonly rng: () => number = Math.random,
   ) {
     this.buildWall()
+  }
+
+  private get paddleY() {
+    return this.fieldH - PADDLE_BOTTOM
+  }
+
+  /** Canvas size changed (e.g. the tablet was turned): a flying ball stays above the paddle */
+  private resize(w: number, h: number) {
+    const next = fieldHeight(w, h)
+    if (next === this.fieldH) return
+    this.fieldH = next
+    const rest = this.paddleY - BALL_R
+    this.ball.y = this.ball.stuck ? rest : Math.min(this.ball.y, rest - 1)
   }
 
   setLevel(level: number) {
@@ -118,7 +136,7 @@ export class ArkanoidScene implements GameScene {
   }
 
   private stickBall() {
-    this.ball = { x: this.paddleX.value, y: PADDLE_Y - BALL_R, vx: 0, vy: 0, stuck: true, wait: LAUNCH_DELAY }
+    this.ball = { x: this.paddleX.value, y: this.paddleY - BALL_R, vx: 0, vy: 0, stuck: true, wait: LAUNCH_DELAY }
   }
 
   private launch() {
@@ -145,7 +163,7 @@ export class ArkanoidScene implements GameScene {
     const b = this.ball
     if (b.stuck) {
       b.x = this.paddleX.value
-      b.y = PADDLE_Y - BALL_R
+      b.y = this.paddleY - BALL_R
       b.wait -= dt
       if (b.wait <= 0) this.launch()
       return
@@ -179,8 +197,8 @@ export class ArkanoidScene implements GameScene {
 
     // paddle
     const px = this.paddleX.value - pw / 2
-    if (b.vy > 0 && b.y + BALL_R >= PADDLE_Y && b.y - BALL_R <= PADDLE_Y + PADDLE_H && b.x >= px - BALL_R && b.x <= px + pw + BALL_R) {
-      b.y = PADDLE_Y - BALL_R
+    if (b.vy > 0 && b.y + BALL_R >= this.paddleY && b.y - BALL_R <= this.paddleY + PADDLE_H && b.x >= px - BALL_R && b.x <= px + pw + BALL_R) {
+      b.y = this.paddleY - BALL_R
       const hit = clamp((b.x - this.paddleX.value) / (pw / 2), -1, 1)
       // without help the last bricks could take minutes
       const a = ++this.idleHits > AIM_AFTER_HITS ? this.aim() : -Math.PI / 2 + hit * (Math.PI / 3)
@@ -214,7 +232,7 @@ export class ArkanoidScene implements GameScene {
     }
 
     // missed
-    if (b.y - BALL_R > FIELD_H) {
+    if (b.y - BALL_R > this.fieldH) {
       this.flash = { ok: false, t: 0.6 }
       this.message = msg('games.arkanoid.missed')
       this.callbacks.onMiss()
@@ -225,21 +243,22 @@ export class ArkanoidScene implements GameScene {
   }
 
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, input: SceneInput) {
+    this.resize(w, h)
     ctx.fillStyle = '#0b1026'
     ctx.fillRect(0, 0, w, h)
     // the field is fitted into the canvas
-    const k = Math.min(w / FIELD_W, h / FIELD_H)
+    const k = Math.min(w / FIELD_W, h / this.fieldH)
     const ox = (w - FIELD_W * k) / 2
-    const oy = (h - FIELD_H * k) / 2
+    const oy = (h - this.fieldH * k) / 2
     ctx.save()
     ctx.translate(ox, oy)
     ctx.scale(k, k)
 
     ctx.fillStyle = '#111836'
-    ctx.fillRect(0, 0, FIELD_W, FIELD_H)
+    ctx.fillRect(0, 0, FIELD_W, this.fieldH)
     if (this.flash && !this.flash.ok) {
       ctx.fillStyle = `rgba(185,28,28,${0.35 * this.flash.t})`
-      ctx.fillRect(0, 0, FIELD_W, FIELD_H)
+      ctx.fillRect(0, 0, FIELD_W, this.fieldH)
     }
 
     for (const br of this.bricks) {
@@ -255,7 +274,7 @@ export class ArkanoidScene implements GameScene {
     const pw = paddleWidth(this.level)
     const px = this.paddleX.value - pw / 2
     ctx.fillStyle = this.flash?.ok ? COLORS.success : '#38bdf8'
-    roundRect(ctx, px, PADDLE_Y, pw, PADDLE_H, PADDLE_H / 2)
+    roundRect(ctx, px, this.paddleY, pw, PADDLE_H, PADDLE_H / 2)
     ctx.fill()
 
     // ball
@@ -284,6 +303,6 @@ export class ArkanoidScene implements GameScene {
 
   /** The patient's hand above the paddle (palm centre above the paddle centre) */
   private drawHand(ctx: CanvasRenderingContext2D) {
-    drawHandOverlay(ctx, this.hand, this.paddleX.value, PADDLE_Y - 110)
+    drawHandOverlay(ctx, this.hand, this.paddleX.value, this.paddleY - 110)
   }
 }

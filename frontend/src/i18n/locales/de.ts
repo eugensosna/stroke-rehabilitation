@@ -213,6 +213,7 @@ const de = {
     bricks: 'Steine',
     webcam: 'Webcam',
     yourHand: 'Ihre Hand in der Webcam',
+    cameraVisibility: 'Sichtbarkeit der Kamera',
     repetitions: 'Wiederholungen',
     points: 'Punkte',
     level: 'Stufe',
@@ -274,7 +275,7 @@ const de = {
       'Die App merkt sich, wie gut Sie Ihre Finger gerade bewegen können. Davon hängt der Schwierigkeitsgrad der Übungen ab.',
     intro2:
       'Es folgen {steps}. Sehen Sie sich bei jedem Schritt das Bild an, warten Sie den Countdown ab und führen Sie die Bewegung aus, solange aufgezeichnet wird.',
-    intro3: 'Setzen Sie sich so, dass Ihre Hand in der Webcam rechts gut zu sehen ist.',
+    intro3: 'Setzen Sie sich so, dass Ihre Hand in der Webcam gut zu sehen ist.',
     cameraStarting: 'Webcam wird eingeschaltet…',
     done: 'Kalibrierung abgeschlossen',
     available: 'verfügbar',

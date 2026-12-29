@@ -1,3 +1,4 @@
+import { clamp } from '@/games/common'
 import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import type { Ball, Bonus, BonusType, Brick, Difficulty, GameScreen, Paddle } from '@/types/arkanoid'
 import {
@@ -12,7 +13,7 @@ import {
   MAX_BALLS,
   PADDLE_H,
   PADDLE_KEY_SPEED,
-  PADDLE_Y,
+  PADDLE_BOTTOM,
   ROW_COLORS,
   ROWS,
   W,
@@ -40,7 +41,11 @@ export interface ArkanoidEngineOptions {
    * Called for a new field and for every broken brick.
    */
   onField?: (cleared: number, total: number) => void
+  /** The field height follows the proportions of the canvas element (portrait screens); H is the minimum */
+  fitHeight?: boolean
 }
+
+const MAX_FIELD_H = 1200
 
 /** Exercise mode: after this many hits without a broken brick the ball is sent to one of the remaining bricks */
 const AIM_AFTER_HITS = 3
@@ -68,6 +73,9 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   const bricks: Brick[] = []
 
   let ctx: CanvasRenderingContext2D | null = null
+  let observer: ResizeObserver | null = null
+  let fieldH = H
+  let paddleY = H - PADDLE_BOTTOM
   let rafId = 0
   let lastTime = 0
   let ballStuck = true
@@ -115,7 +123,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
 
   function resetBall(ball: Ball, speed: number) {
     ball.x = paddle.x + paddle.w / 2
-    ball.y = PADDLE_Y - 12
+    ball.y = paddleY - 12
     const ang = -Math.PI / 2 + (Math.random() - 0.5) * 0.6
     ball.vx = Math.cos(ang) * speed
     ball.vy = Math.sin(ang) * speed
@@ -125,7 +133,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
   /** One ball resting on the paddle */
   function placeStuckBall() {
     balls.length = 0
-    balls.push({ x: paddle.x + paddle.w / 2, y: PADDLE_Y - 12, vx: 0, vy: 0, r: 10 })
+    balls.push({ x: paddle.x + paddle.w / 2, y: paddleY - 12, vx: 0, vy: 0, r: 10 })
     ballStuck = true
     stuckMs = 0
   }
@@ -218,7 +226,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
 
     if (ballStuck && balls.length > 0) {
       balls[0].x = paddle.x + paddle.w / 2
-      balls[0].y = PADDLE_Y - 12
+      balls[0].y = paddleY - 12
     }
   }
 
@@ -275,12 +283,12 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
       // Paddle
       if (
         b.vy > 0 &&
-        ny + b.r >= PADDLE_Y &&
-        ny - b.r <= PADDLE_Y + PADDLE_H &&
+        ny + b.r >= paddleY &&
+        ny - b.r <= paddleY + PADDLE_H &&
         nx >= paddle.x - b.r &&
         nx <= paddle.x + paddle.w + b.r
       ) {
-        ny = PADDLE_Y - b.r
+        ny = paddleY - b.r
         // The bounce angle depends on the hit point
         const hit = (nx - (paddle.x + paddle.w / 2)) / (paddle.w / 2)
         const clamped = Math.max(-1, Math.min(1, hit))
@@ -300,7 +308,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
       hitBrick(nx, ny, b)
 
       // Ball lost
-      if (ny - b.r > H + 20) {
+      if (ny - b.r > fieldH + 20) {
         balls.splice(i, 1)
         if (balls.length === 0) {
           loseLife()
@@ -321,8 +329,8 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
       bo.y += bo.vy * step
       // Caught by the paddle
       if (
-        bo.y + 10 >= PADDLE_Y &&
-        bo.y - 10 <= PADDLE_Y + PADDLE_H &&
+        bo.y + 10 >= paddleY &&
+        bo.y - 10 <= paddleY + PADDLE_H &&
         bo.x >= paddle.x - 12 &&
         bo.x <= paddle.x + paddle.w + 12
       ) {
@@ -332,7 +340,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
         continue
       }
       // Missed
-      if (bo.y > H + 20) bonuses.splice(i, 1)
+      if (bo.y > fieldH + 20) bonuses.splice(i, 1)
     }
   }
 
@@ -403,6 +411,8 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
           paddle,
           paddleColor: diffConfig.value.color,
           showLaunchHint: ballStuck && screen.value === 'playing',
+          height: fieldH,
+          paddleY,
         },
         options.layers,
       )
@@ -420,14 +430,31 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
     paddle.w = DIFFICULTIES[d].paddleWidth
   })
 
-  onMounted(() => {
+  /** Field height from the element proportions; a flying ball stays above the paddle */
+  function resizeField() {
     const el = canvasRef.value
-    if (el) {
-      const dpr = window.devicePixelRatio || 1
-      el.width = W * dpr
-      el.height = H * dpr
-      ctx = el.getContext('2d')
-      if (ctx) ctx.scale(dpr, dpr)
+    if (!el) return
+    if (options.fitHeight && el.clientWidth > 0) {
+      fieldH = Math.round(clamp((W * el.clientHeight) / el.clientWidth, H, MAX_FIELD_H))
+      paddleY = fieldH - PADDLE_BOTTOM
+      for (const b of balls) b.y = Math.min(b.y, paddleY - b.r - 1)
+    }
+    const dpr = window.devicePixelRatio || 1
+    const width = Math.round(W * dpr)
+    const height = Math.round(fieldH * dpr)
+    // assigning the size clears the canvas, so only when it has changed
+    if (ctx && el.width === width && el.height === height) return
+    el.width = width
+    el.height = height
+    ctx = el.getContext('2d')
+    ctx?.scale(dpr, dpr)
+  }
+
+  onMounted(() => {
+    resizeField()
+    if (options.fitHeight && canvasRef.value) {
+      observer = new ResizeObserver(resizeField)
+      observer.observe(canvasRef.value)
     }
     resetPaddle()
     document.addEventListener('visibilitychange', onVisibility)
@@ -441,6 +468,7 @@ export function useArkanoidEngine(canvasRef: Ref<HTMLCanvasElement | null>, opti
     // the user left the page in the middle of a game — do not lose the statistics
     options.onGameEnd?.()
     cancelAnimationFrame(rafId)
+    observer?.disconnect()
     document.removeEventListener('visibilitychange', onVisibility)
   })
 

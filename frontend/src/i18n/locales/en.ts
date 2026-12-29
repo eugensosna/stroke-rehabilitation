@@ -205,6 +205,7 @@ const en: Messages = {
     bricks: 'Bricks',
     webcam: 'Webcam',
     yourHand: 'Your hand in the webcam',
+    cameraVisibility: 'Camera visibility',
     repetitions: 'Repetitions',
     points: 'Points',
     level: 'Level',
@@ -264,7 +265,7 @@ const en: Messages = {
       'The app will remember how well you can move your fingers right now. The difficulty of the exercises depends on it.',
     intro2:
       'There will be {steps}. For each step, look at the picture, wait for the countdown and perform the movement while recording.',
-    intro3: 'Sit so that your hand is clearly visible in the webcam on the right.',
+    intro3: 'Sit so that your hand is clearly visible in the webcam.',
     cameraStarting: 'Turning on the webcam…',
     done: 'Calibration complete',
     available: 'available',

@@ -6,8 +6,10 @@ import AdminLayout from '@/components/layout/AdminLayout.vue'
 import BigButton from '@/components/exercise/BigButton.vue'
 import ConsentReminder from '@/components/privacy/ConsentReminder.vue'
 import CameraThumbnail from '@/components/exercise/CameraThumbnail.vue'
+import CameraVisibilitySlider from '@/components/exercise/CameraVisibilitySlider.vue'
 import HandDevPanel from '@/components/exercise/HandDevPanel.vue'
 import { useCalibration } from '@/composables/useCalibration'
+import { useCompactGameView } from '@/composables/useCompactGameView'
 import { useHandLandmarks } from '@/composables/useHandLandmarks'
 import { usePlacementGuide } from '@/composables/usePlacementGuide'
 import { EXERCISE_LIST } from '@/exercises/definitions'
@@ -32,6 +34,10 @@ const thumb = ref<InstanceType<typeof CameraThumbnail> | null>(null)
 const videoRef = computed(() => thumb.value?.video ?? null)
 const source = useHandLandmarks(videoRef)
 const placement = usePlacementGuide(source)
+
+// small screens: the camera is behind the semi-transparent instructions, as in the exercises
+const { compact, cameraVisibility } = useCompactGameView()
+const cardStyle = computed(() => (compact.value ? { '--card-alpha': `${Math.round((1 - cameraVisibility.value) * 100)}%` } : undefined))
 
 const calib = shallowRef<ReturnType<typeof useCalibration> | null>(null)
 const started = ref(false)
@@ -142,16 +148,16 @@ function restartFull() {
 
 <template>
   <AdminLayout>
-    <div class="grid gap-5 text-gray-900 lg:grid-cols-[minmax(0,1fr)_340px] dark:text-white">
+    <div :class="['calibration grid gap-5 text-gray-900 lg:grid-cols-[minmax(0,1fr)_340px] dark:text-white', { compact }]" :style="cardStyle">
       <section class="min-w-0 space-y-5">
         <h1 class="text-3xl font-bold">
           {{ kind === 'full' ? t('nav.calibration') : t('calibration.short') }}
         </h1>
 
-        <div v-if="!c" class="text-2xl">{{ t('common.loading') }}</div>
+        <div v-if="!c" class="calib-card text-2xl">{{ t('common.loading') }}</div>
 
         <!-- Introduction -->
-        <div v-else-if="!started" class="space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
+        <div v-else-if="!started" class="calib-card space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
           <p class="text-2xl leading-snug">
             {{ t('calibration.intro1') }}
           </p>
@@ -172,7 +178,7 @@ function restartFull() {
         <!-- Summary -->
         <div
           v-else-if="c.phase.value === 'done'"
-          class="space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
+          class="calib-card calib-summary space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900"
           data-testid="calibration-summary"
         >
           <h2 class="text-3xl font-bold">{{ t('calibration.done') }}</h2>
@@ -203,7 +209,7 @@ function restartFull() {
         </div>
 
         <!-- Step -->
-        <div v-else class="space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
+        <div v-else class="calib-card space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
           <p class="text-xl text-gray-700 dark:text-gray-300">{{ t('calibration.stepOf', { n: c.index.value + 1, total: c.steps.length }) }}</p>
           <h2 class="text-3xl font-bold">{{ c.step.value.title }}</h2>
           <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
@@ -211,13 +217,14 @@ function restartFull() {
               v-if="stepImage"
               :src="stepImage"
               :alt="c.step.value.title"
-              class="h-56 w-auto rounded-xl bg-sky-50 p-2"
+              class="calib-image h-56 w-auto rounded-xl bg-sky-50 p-2"
             />
             <p class="text-2xl leading-snug">{{ c.step.value.instruction }}</p>
           </div>
 
+          <!-- on small screens the same text is right below, under the camera -->
           <p
-            v-if="(c.phase.value === 'prep' || c.phase.value === 'record') && placement.issue.value && placement.issue.value !== 'ok'"
+            v-if="!compact && (c.phase.value === 'prep' || c.phase.value === 'record') && placement.issue.value && placement.issue.value !== 'ok'"
             class="rounded-xl border-2 border-amber-700 bg-amber-50 px-4 py-3 text-2xl font-semibold text-amber-950"
             role="status"
             data-testid="placement-hint"
@@ -269,10 +276,10 @@ function restartFull() {
       </section>
 
       <aside class="flex flex-col gap-4">
-        <CameraThumbnail ref="thumb" :frame="source.lastFrame.value" :label="t('exercise.yourHand')" />
+        <CameraThumbnail ref="thumb" class="calib-camera" :contain="compact" :frame="source.lastFrame.value" :label="t('exercise.yourHand')" />
         <p
           :class="[
-            'rounded-xl border-2 px-4 py-3 text-xl font-semibold',
+            'calib-placement rounded-xl border-2 px-4 py-3 text-xl font-semibold',
             placement.issue.value === 'ok'
               ? 'border-green-700 bg-green-50 text-green-900'
               : 'border-amber-700 bg-amber-50 text-amber-950',
@@ -282,7 +289,7 @@ function restartFull() {
         >
           {{ placement.issue.value === 'ok' ? `${placement.okText} ✓` : placement.text.value || t('calibration.searchingHand') }}
         </p>
-        <section class="rounded-xl border border-gray-300 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
+        <section v-if="!compact" class="rounded-xl border border-gray-300 bg-white p-3 dark:border-gray-700 dark:bg-gray-900">
           <h2 class="mb-2 text-lg font-semibold">{{ t('calibration.log.title') }}</h2>
           <ol class="max-h-72 space-y-1 overflow-y-auto text-base" data-testid="calibration-log">
             <li v-for="e in placement.log.value" :key="e.id" class="flex gap-2">
@@ -301,8 +308,87 @@ function restartFull() {
             </li>
           </ol>
         </section>
-        <HandDevPanel :source="source" />
+        <div class="calib-tools flex flex-col gap-4">
+          <template v-if="compact">
+            <CameraVisibilitySlider v-model="cameraVisibility" />
+            <!-- the menu is covered, so this is the way out -->
+            <BigButton variant="secondary" @click="router.push('/exercises')">{{ t('exercise.toList') }}</BigButton>
+          </template>
+          <HandDevPanel :source="source" />
+        </div>
       </aside>
     </div>
   </AdminLayout>
 </template>
+
+<style scoped>
+/* Small screens: the same full-screen layout as in ExerciseShell, the camera lies behind the instructions */
+.calibration.compact {
+  --card-bg: #fff;
+  position: fixed;
+  inset: 0;
+  z-index: 100000; /* above the sidebar */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: #f9fafb;
+}
+.dark .calibration.compact {
+  --card-bg: #101828;
+  background: #101828;
+}
+.compact > section,
+.compact > aside {
+  display: contents;
+}
+.compact h1 {
+  grid-row: 1;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.compact .calib-card,
+.compact .calib-camera {
+  grid-row: 2;
+  grid-column: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: 14px;
+}
+.compact .calib-card {
+  z-index: 1;
+  padding: 16px 24px;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--card-bg) var(--card-alpha), transparent);
+  /* keeps the text readable when the camera is clearly visible */
+  text-shadow:
+    0 0 4px var(--card-bg),
+    0 0 8px var(--card-bg);
+}
+.compact .calib-summary {
+  background: var(--card-bg);
+}
+.compact .calib-card button {
+  text-shadow: none;
+}
+.compact .calib-image {
+  height: clamp(96px, 22dvh, 224px);
+}
+.compact .calib-placement {
+  grid-row: 3;
+  padding-block: 6px;
+  text-align: center;
+}
+.compact .calib-tools {
+  grid-row: 4;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+}
+</style>

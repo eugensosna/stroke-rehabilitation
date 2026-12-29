@@ -6,7 +6,7 @@
  */
 import { ref, watch } from 'vue'
 import type { ExerciseApi } from '@/composables/useExercise'
-import { H, PADDLE_Y, W } from '@/composables/arkanoid/config'
+import { H, W } from '@/composables/arkanoid/config'
 import { useArkanoidEngine } from '@/composables/arkanoid/useArkanoidEngine'
 import { drawHandOverlay } from '@/games/handOverlay'
 import type { Difficulty } from '@/types/arkanoid'
@@ -25,15 +25,16 @@ const game = useArkanoidEngine(canvas, {
   keyDirection: () => 0,
   paddleTarget: paddleCenter,
   layers: {
-    afterPaddle: (c) => {
+    afterPaddle: (c, paddleY) => {
       const x = paddleCenter()
-      if (x !== null) drawHandOverlay(c, props.exercise.feedback.value.hand, x, PADDLE_Y - 120, 75)
+      if (x !== null) drawHandOverlay(c, props.exercise.feedback.value.hand, x, paddleY - 120, 75)
     },
   },
   onPaddleHit: () => props.exercise.reportOutcome(true),
   onLifeLost: () => props.exercise.reportOutcome(false),
   onField: (cleared, total) => props.exercise.setField(cleared, total),
   autoLaunchMs: 1200,
+  fitHeight: true,
 })
 game.musicOn.value = false
 watch(
@@ -86,10 +87,10 @@ const { score } = game
 }
 
 .arkade2-canvas {
+  width: 100%;
   height: 100%;
-  max-width: 100%;
-  aspect-ratio: 4 / 3;
-  background: #0b1026;
+  /* the field keeps its proportions inside the element */
+  object-fit: contain;
 }
 
 .arkade2-hud {

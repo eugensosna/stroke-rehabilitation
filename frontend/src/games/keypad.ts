@@ -222,7 +222,8 @@ export class KeypadScene implements GameScene, PointerJudge {
 
     // --- keypad
     const top = msgY + 30
-    const kh = Math.max(120, h - top - 16)
+    // in portrait the keypad is wide and would cover the counter in the corner
+    const kh = Math.max(120, h - top - (h > w ? 56 : 16))
     const kw = Math.min(w * 0.6, kh * 0.78)
     const kx0 = w / 2 - kw / 2
     const cellW = kw / COLS

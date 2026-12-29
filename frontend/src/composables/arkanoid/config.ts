@@ -29,7 +29,8 @@ export const BRICK_H = 22
 export const BRICK_GAP = 6
 export const BRICK_W = (W - BRICK_GAP * (COLS + 1)) / COLS
 export const BRICK_POINTS = [70, 60, 50, 40, 30, 20]
-export const PADDLE_Y = H - 34
+/** Distance from the paddle to the bottom of the field */
+export const PADDLE_BOTTOM = 34
 export const PADDLE_H = 14
 export const PADDLE_KEY_SPEED = 9
 export const MAX_BALLS = 9 // limit of simultaneous balls: 1 → 3 → 9 (every ball on screen is tripled)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { coverRect, drawHandSkeleton } from '@/utils/drawHandSkeleton'
+import { containRect, coverRect, drawHandSkeleton } from '@/utils/drawHandSkeleton'
 import type { HandFrame } from '@/types/landmarks'
 
 // Webcam thumbnail: mirrored video (CSS) with the hand skeleton on top.
@@ -11,8 +11,10 @@ const props = withDefaults(
     /** Points to highlight on the skeleton */
     highlight?: number[]
     label?: string
+    /** Show the whole camera frame instead of cropping it to the box */
+    contain?: boolean
   }>(),
-  { highlight: () => [], label: undefined },
+  { highlight: () => [], label: undefined, contain: false },
 )
 
 const video = ref<HTMLVideoElement | null>(null)
@@ -25,13 +27,13 @@ function draw() {
   if (!canvas || !ctx) return
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   const v = video.value
-  const rect = coverRect(canvas.width, canvas.height, v?.videoWidth || 640, v?.videoHeight || 480)
+  const rect = (props.contain ? containRect : coverRect)(canvas.width, canvas.height, v?.videoWidth || 640, v?.videoHeight || 480)
   drawHandSkeleton(ctx, props.frame, {
     mirrored: true,
     rect,
     highlight: props.highlight,
-    lineWidth: Math.max(2, canvas.width / 120),
-    radius: Math.max(3, canvas.width / 110),
+    lineWidth: Math.max(2, rect.width / 120),
+    radius: Math.max(3, rect.width / 110),
   })
 }
 
@@ -44,7 +46,7 @@ function resize() {
   draw()
 }
 
-watch(() => props.frame, draw)
+watch(() => [props.frame, props.contain], draw)
 
 onMounted(() => {
   observer = new ResizeObserver(resize)
@@ -58,7 +60,7 @@ defineExpose({ video })
 
 <template>
   <figure class="cam-thumb">
-    <video ref="video" class="cam-video" autoplay playsinline muted :aria-label="label ?? $t('exercise.webcam')" />
+    <video ref="video" class="cam-video" :class="{ contain }" autoplay playsinline muted :aria-label="label ?? $t('exercise.webcam')" />
     <canvas ref="overlay" class="cam-overlay" aria-hidden="true" />
     <figcaption class="sr-only">{{ label ?? $t('exercise.webcam') }}</figcaption>
   </figure>
@@ -85,5 +87,8 @@ defineExpose({ video })
   object-fit: cover;
   /* the image is mirrored only on screen; the model receives the frame unmirrored */
   transform: scaleX(-1);
+}
+.cam-video.contain {
+  object-fit: contain;
 }
 </style>

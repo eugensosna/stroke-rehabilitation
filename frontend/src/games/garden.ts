@@ -176,7 +176,7 @@ export class GardenScene implements GameScene {
       ctx.fillStyle = `rgba(34, 197, 94, ${this.flash * 0.25})`
       ctx.fillRect(0, 0, w, h)
     }
-    label(ctx, this.message(), w / 2, h * 0.08 + 40, { size: 26, bg: 'rgba(255,255,255,0.88)' })
+    label(ctx, this.message(), w / 2, h * 0.08 + 40, { size: Math.min(26, w * 0.026), bg: 'rgba(255,255,255,0.88)' })
     label(ctx, t('games.garden.plantedCount', { n: this.planted }), w - 20, h * 0.08 + 90, { size: 24, align: 'right', bg: 'rgba(255,255,255,0.88)' })
   }
 }

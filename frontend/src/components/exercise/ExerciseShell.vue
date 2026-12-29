@@ -8,9 +8,11 @@ import { useRouter } from 'vue-router'
 import AutoStartPrompt from './AutoStartPrompt.vue'
 import BigButton from './BigButton.vue'
 import CameraThumbnail from './CameraThumbnail.vue'
+import CameraVisibilitySlider from './CameraVisibilitySlider.vue'
 import ConsentReminder from '@/components/privacy/ConsentReminder.vue'
 import HandDevPanel from './HandDevPanel.vue'
 import { useExercise } from '@/composables/useExercise'
+import { useCompactGameView } from '@/composables/useCompactGameView'
 import { useExerciseAudio } from '@/composables/useExerciseAudio'
 import { REPLAY_COUNTDOWN_S, START_COUNTDOWN_S, useHandCountdown } from '@/composables/useHandCountdown'
 import { useHandLandmarks } from '@/composables/useHandLandmarks'
@@ -150,12 +152,19 @@ const progress = computed(() =>
 )
 const cleared = computed(() => !!props.definition.untilCleared && progress.value.x >= progress.value.y)
 const paused = computed(() => screen.value === 'playing' && exercise.state.value === 'Paused')
+
+// small screens: the camera is behind the game; outside of the game itself only the camera is visible under the text
+const { compact, cameraVisibility } = useCompactGameView()
+const gameOpacity = computed(() => {
+  if (!compact.value) return 1
+  return screen.value === 'intro' || paused.value ? 0 : 1 - cameraVisibility.value
+})
 </script>
 
 <template>
-  <div class="exercise-shell grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+  <div :class="['exercise-shell grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]', { compact }]">
     <section class="flex min-w-0 flex-col gap-4">
-      <header class="flex flex-wrap items-center gap-x-6 gap-y-2 text-gray-900 dark:text-white">
+      <header class="shell-header flex flex-wrap items-center gap-x-6 gap-y-2 text-gray-900 dark:text-white">
         <h1 class="text-3xl font-bold">
           {{ definition.gameTitle }}
           <span class="block text-xl font-medium text-gray-700 dark:text-gray-300">{{ definition.title }}</span>
@@ -177,7 +186,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
       </header>
 
       <div
-        class="h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+        class="shell-progress h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
         role="progressbar"
         :aria-valuenow="progress.x"
         :aria-valuemax="progress.y"
@@ -192,6 +201,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
       <!-- above the panel and not inside it: on small screens the panel content is scrolled -->
       <AutoStartPrompt
         v-if="autoOffered"
+        class="shell-prompt"
         :kind="screen === 'result' ? 'replay' : 'start'"
         :remaining="countdown.remaining.value"
         :cancelled="autoCancelled"
@@ -200,7 +210,9 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
       />
 
       <div class="game-area relative overflow-hidden rounded-2xl border border-gray-300 bg-white dark:border-gray-700">
-        <slot :exercise="exercise" :audio="audio" :active="screen === 'playing'" />
+        <div class="game-layer" :style="{ opacity: gameOpacity }">
+          <slot :exercise="exercise" :audio="audio" :active="screen === 'playing'" />
+        </div>
 
         <!-- Hint -->
         <div
@@ -215,7 +227,8 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         <!-- Pause: hand lost -->
         <div
           v-if="paused"
-          class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/90 p-6 text-center dark:bg-gray-900/90"
+          class="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center"
+          :class="compact ? 'bg-white/70 dark:bg-gray-900/70' : 'bg-white/90 dark:bg-gray-900/90'"
           role="alert"
         >
           <p class="text-4xl font-bold text-gray-900 dark:text-white">{{ $t('exercise.pause') }}</p>
@@ -227,7 +240,8 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         <!-- Series start -->
         <div
           v-if="screen === 'intro'"
-          class="absolute inset-0 flex flex-col items-center [justify-content:safe_center] gap-5 overflow-y-auto bg-white/95 p-6 text-center dark:bg-gray-900/95"
+          class="absolute inset-0 flex flex-col items-center [justify-content:safe_center] gap-5 overflow-y-auto p-6 text-center"
+          :class="compact ? 'bg-white/75 dark:bg-gray-900/75' : 'bg-white/95 dark:bg-gray-900/95'"
         >
           <p class="max-w-2xl text-2xl leading-snug text-gray-900 dark:text-white">{{ definition.instruction }}</p>
           <!-- exercise-specific options before the start (e.g. the piano melody) -->
@@ -296,17 +310,20 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         </div>
       </div>
       <!-- below the panel and not inside it: there the button would be hidden under the scroll -->
-      <ConsentReminder v-if="screen === 'result' && exercise.consentRequired.value" inline class="mt-5" @accepted="saveSeries" />
+      <ConsentReminder v-if="screen === 'result' && exercise.consentRequired.value" inline class="shell-consent mt-5" @accepted="saveSeries" />
     </section>
 
     <aside class="flex flex-col gap-4">
-      <CameraThumbnail ref="thumb" :frame="source.lastFrame.value" :highlight="highlight" :label="$t('exercise.yourHand')" />
-      <BigButton variant="secondary" :aria-pressed="audio.enabled.value" @click="audio.enabled.value = !audio.enabled.value">
-        {{ audio.enabled.value ? $t('exercise.soundOn') : $t('exercise.soundOff') }}
-      </BigButton>
-      <BigButton v-if="screen === 'playing'" variant="secondary" @click="exercise.finish()">{{ $t('exercise.finish') }}</BigButton>
-      <BigButton v-if="screen !== 'playing'" variant="secondary" @click="router.push('/exercises')">{{ $t('exercise.toList') }}</BigButton>
-      <HandDevPanel :source="source" />
+      <CameraThumbnail ref="thumb" class="shell-camera" :contain="compact" :frame="source.lastFrame.value" :highlight="highlight" :label="$t('exercise.yourHand')" />
+      <div class="shell-tools flex flex-col gap-4">
+        <CameraVisibilitySlider v-if="compact" v-model="cameraVisibility" />
+        <BigButton variant="secondary" :aria-pressed="audio.enabled.value" @click="audio.enabled.value = !audio.enabled.value">
+          {{ audio.enabled.value ? $t('exercise.soundOn') : $t('exercise.soundOff') }}
+        </BigButton>
+        <BigButton v-if="screen === 'playing'" variant="secondary" @click="exercise.finish()">{{ $t('exercise.finish') }}</BigButton>
+        <BigButton v-if="screen !== 'playing'" variant="secondary" @click="router.push('/exercises')">{{ $t('exercise.toList') }}</BigButton>
+        <HandDevPanel :source="source" />
+      </div>
     </aside>
 
   </div>
@@ -316,5 +333,81 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
 .game-area {
   aspect-ratio: 16 / 10;
   min-height: 320px;
+}
+.game-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/*
+ * Small screens: the exercise takes the whole screen and the game gets all the height left by the bars, in
+ * portrait and in landscape. The camera shares the grid cell with the game and lies behind it. Only CSS moves
+ * the <video>: re-creating it would interrupt the hand recognition.
+ */
+.exercise-shell.compact {
+  position: fixed;
+  inset: 0;
+  z-index: 100000; /* above the sidebar */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: #f9fafb;
+}
+.dark .exercise-shell.compact {
+  background: #101828;
+}
+.compact > section,
+.compact > aside {
+  display: contents;
+}
+.compact .shell-header {
+  grid-row: 1;
+}
+.compact .shell-header h1 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.compact .shell-header h1 span {
+  font-size: 1rem;
+}
+.compact .shell-header dl {
+  font-size: 1.125rem;
+}
+.compact .shell-progress {
+  grid-row: 2;
+  height: 6px;
+}
+.compact .shell-prompt {
+  grid-row: 3;
+  padding-block: 6px;
+}
+.compact .game-area,
+.compact .shell-camera {
+  grid-row: 4;
+  grid-column: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 14px;
+}
+.compact .game-area {
+  z-index: 1;
+  background: transparent;
+}
+.compact .shell-consent {
+  grid-row: 5;
+  margin: 0;
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.compact .shell-tools {
+  grid-row: 6;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
 }
 </style>

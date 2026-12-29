@@ -1,5 +1,5 @@
 import type { Ball, Bonus, Brick, Paddle } from '@/types/arkanoid'
-import { H, PADDLE_H, PADDLE_Y, ROW_COLORS, W } from './config'
+import { PADDLE_H, ROW_COLORS, W } from './config'
 import { t } from '@/i18n'
 
 export interface ArkanoidScene {
@@ -9,12 +9,15 @@ export interface ArkanoidScene {
   paddle: Paddle
   paddleColor: string
   showLaunchHint: boolean
+  /** Field height and the top of the paddle */
+  height: number
+  paddleY: number
 }
 
 /** Extra layers not drawn by the engine itself (webcam, hand marker) */
 export interface SceneLayers {
   background?: (c: CanvasRenderingContext2D) => void
-  afterPaddle?: (c: CanvasRenderingContext2D) => void
+  afterPaddle?: (c: CanvasRenderingContext2D, paddleY: number) => void
 }
 
 function drawBricks(c: CanvasRenderingContext2D, bricks: Brick[]) {
@@ -56,15 +59,15 @@ function drawBonuses(c: CanvasRenderingContext2D, bonuses: Bonus[]) {
   }
 }
 
-function drawPaddle(c: CanvasRenderingContext2D, paddle: Paddle, color: string) {
-  const paddleGrad = c.createLinearGradient(paddle.x, PADDLE_Y, paddle.x, PADDLE_Y + PADDLE_H)
+function drawPaddle(c: CanvasRenderingContext2D, paddle: Paddle, y: number, color: string) {
+  const paddleGrad = c.createLinearGradient(paddle.x, y, paddle.x, y + PADDLE_H)
   paddleGrad.addColorStop(0, color)
   paddleGrad.addColorStop(1, 'rgba(255,255,255,0.25)')
   c.shadowColor = color
   c.shadowBlur = 16
   c.fillStyle = paddleGrad
   c.beginPath()
-  c.roundRect(paddle.x, PADDLE_Y, paddle.w, PADDLE_H, 7)
+  c.roundRect(paddle.x, y, paddle.w, PADDLE_H, 7)
   c.fill()
   c.shadowBlur = 0
 }
@@ -84,11 +87,11 @@ function drawBalls(c: CanvasRenderingContext2D, balls: Ball[]) {
 
 export function drawArkanoid(c: CanvasRenderingContext2D, scene: ArkanoidScene, layers: SceneLayers = {}) {
   // Background (gradient)
-  const grad = c.createLinearGradient(0, 0, 0, H)
+  const grad = c.createLinearGradient(0, 0, 0, scene.height)
   grad.addColorStop(0, '#0b1026')
   grad.addColorStop(1, '#1a1f3a')
   c.fillStyle = grad
-  c.fillRect(0, 0, W, H)
+  c.fillRect(0, 0, W, scene.height)
 
   // Webcam as a semi-transparent background (behind the game objects)
   layers.background?.(c)
@@ -99,8 +102,8 @@ export function drawArkanoid(c: CanvasRenderingContext2D, scene: ArkanoidScene, 
 
   drawBricks(c, scene.bricks)
   drawBonuses(c, scene.bonuses)
-  drawPaddle(c, scene.paddle, scene.paddleColor)
-  layers.afterPaddle?.(c)
+  drawPaddle(c, scene.paddle, scene.paddleY, scene.paddleColor)
+  layers.afterPaddle?.(c, scene.paddleY)
   drawBalls(c, scene.balls)
 
   // Hint while the ball is on the paddle
@@ -108,6 +111,6 @@ export function drawArkanoid(c: CanvasRenderingContext2D, scene: ArkanoidScene, 
     c.fillStyle = 'rgba(255,255,255,0.5)'
     c.font = '16px system-ui, sans-serif'
     c.textAlign = 'center'
-    c.fillText(t('arkanoid.launchHint'), W / 2, H - 90)
+    c.fillText(t('arkanoid.launchHint'), W / 2, scene.height - 90)
   }
 }
