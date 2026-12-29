@@ -1,0 +1,47 @@
+# Render Blueprint: the monolithic image (frontend + backend) on a free web service.
+# The database is on Neon (project bitter-frost-40356338, aws-eu-central-1).
+# Values marked `sync: false` are entered in the Render Dashboard, never committed.
+services:
+  - type: web
+    name: stroke-rehabilitation
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health/ping
+    envVars:
+      - key: SERVER_PORT
+        value: "10000"
+      # the free instance has 512 MB RAM
+      - key: JAVA_OPTS
+        value: "-XX:+UseSerialGC -XX:MaxRAMPercentage=50 -Xss512k"
+      # Neon, direct (unpooled) endpoint in JDBC form: jdbc:postgresql://HOST/DB?sslmode=require
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # few connections, and none kept while idle, so that Neon can suspend its compute
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "5"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "0"
+      - key: JWT_SECRET
+        generateValue: true
+      # change it if Render assigns a different URL
+      - key: SPRING_ALLOWED_ORIGINS
+        value: https://stroke-rehabilitation.onrender.com
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # replaces the whole default user list of application.yml: only an administrator
+      # with a random password (shown in the Render Dashboard) is created in an empty database
+      - key: STROKE_INIT_USERS_0_EMAIL
+        value: admin@admin.com
+      - key: STROKE_INIT_USERS_0_PASSWORD
+        generateValue: true
+      - key: STROKE_INIT_USERS_0_ROLE
+        value: ADMIN
+      - key: STROKE_INIT_USERS_0_FULLNAME
+        value: Admin Admin
