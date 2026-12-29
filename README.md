@@ -22,7 +22,8 @@ with.
   hold time, finger isolation and level. The profile page shows training time, day streaks, attendance and success
   charts.
 - **Made for patients.** It uses large fonts and buttons, WCAG AA contrast, spoken-style hints ("move your hand
-  closer to the camera") and an automatic pause when the hand leaves the frame.
+  closer to the camera") and an automatic pause when the hand leaves the frame. A series starts by itself after the
+  hand has been visible for 5 seconds, and the next one after 10 seconds; the countdown can be cancelled.
 - **Multilingual.** The interface and API messages are available in German (default), English and Ukrainian.
 - **Specialist dashboard.** A patient can grant a rehabilitation specialist access to the results. The specialist sees the
   session journal, progress charts and tracking quality, makes a daily plan, adjusts each exercise and saves a report for

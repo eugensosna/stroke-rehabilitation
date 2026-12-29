@@ -232,6 +232,15 @@ const de = {
       'Laut Kalibrierung ist die Bewegung für diese Übung zu klein. Wiederholen Sie die Kalibrierung oder wählen Sie eine andere Übung.',
     recalibrate: 'Kalibrierung wiederholen',
     loadError: 'Die Übungsdaten konnten nicht geladen werden.',
+    auto: {
+      startHand: 'Halten Sie die Hand hoch, um zu starten',
+      startIn: 'Das Spiel startet in',
+      replayHand: 'Halten Sie die Hand hoch, um noch einmal zu spielen',
+      replayIn: 'Die nächste Serie startet in',
+      cancel: 'Abbrechen',
+      cancelled: 'Der automatische Start ist aus. Starten Sie mit der Taste.',
+      unsaved: 'Die automatische Wiederholung ist aus, weil die Ergebnisse noch nicht gespeichert sind.',
+    },
     result: {
       cleared: 'Feld abgeräumt!',
       title: 'Serie abgeschlossen!',

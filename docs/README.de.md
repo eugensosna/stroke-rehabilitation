@@ -25,6 +25,8 @@ Browser. Die App misst jede Wiederholung und liefert Kennzahlen, mit denen eine 
   Diagramme.
 - **Für Patienten gemacht.** Die App hat große Schrift und Schaltflächen, Kontraste nach WCAG AA und klare Hinweise
   („Bringen Sie die Hand näher an die Kamera“). Verlässt die Hand das Bild, pausiert die Übung automatisch.
+  Eine Serie startet von selbst, sobald die Hand 5 Sekunden zu sehen ist, die nächste nach 10 Sekunden; der Countdown
+  lässt sich abbrechen.
 - **Mehrsprachig.** Oberfläche und API-Meldungen gibt es auf Deutsch (Standard), Englisch und Ukrainisch.
 - **Ohne Konto ausprobieren.** Im Gastmodus sind alle Übungen nutzbar; die Ergebnisse bleiben im Browser.
 

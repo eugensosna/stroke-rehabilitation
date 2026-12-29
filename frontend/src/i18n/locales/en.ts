@@ -224,6 +224,15 @@ const en: Messages = {
       'According to the calibration, the movement is too small for this exercise. Repeat the calibration or choose another exercise.',
     recalibrate: 'Repeat calibration',
     loadError: 'Could not load exercise data.',
+    auto: {
+      startHand: 'Hold your hand up to start',
+      startIn: 'The game starts in',
+      replayHand: 'Hold your hand up to play again',
+      replayIn: 'Next series starts in',
+      cancel: 'Cancel',
+      cancelled: 'Automatic start is off. Use the button to start.',
+      unsaved: 'Automatic replay is off because the results are not saved yet.',
+    },
     result: {
       cleared: 'Field cleared!',
       title: 'Series complete!',

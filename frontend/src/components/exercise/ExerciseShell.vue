@@ -3,14 +3,16 @@
  * Common shell of a game exercise: game canvas (slot), camera thumbnail with skeleton,
  * hints, series progress, points, level, sound, pause, result screen.
  */
-import { computed, onMounted, ref, watchEffect } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
+import AutoStartPrompt from './AutoStartPrompt.vue'
 import BigButton from './BigButton.vue'
 import CameraThumbnail from './CameraThumbnail.vue'
 import ConsentReminder from '@/components/privacy/ConsentReminder.vue'
 import HandDevPanel from './HandDevPanel.vue'
 import { useExercise } from '@/composables/useExercise'
 import { useExerciseAudio } from '@/composables/useExerciseAudio'
+import { REPLAY_COUNTDOWN_S, START_COUNTDOWN_S, useHandCountdown } from '@/composables/useHandCountdown'
 import { useHandLandmarks } from '@/composables/useHandLandmarks'
 import { FINGER_NAMES, type ExerciseDefinition } from '@/exercises/definitions'
 import type { Finger } from '@/model/config'
@@ -57,11 +59,18 @@ exercise.on('goalReached', () => {
 exercise.on('success', () => {
   if (props.successSound) audio.success()
 })
+const saving = ref(false)
 async function saveSeries() {
-  const saved = await exercise.save()
-  if (saved) store.addSeries(saved)
+  saving.value = true
+  try {
+    const saved = await exercise.save()
+    if (saved) store.addSeries(saved)
+  } finally {
+    saving.value = false
+  }
 }
 exercise.on('seriesComplete', () => {
+  autoCancelled.value = false
   screen.value = 'result'
   void saveSeries()
 })
@@ -96,6 +105,24 @@ function again() {
   screen.value = 'playing'
   exercise.restart()
 }
+
+// Hands-free start and replay: the countdown runs while the hand is visible.
+// A new series discards the finished one, so replay waits until the results are saved.
+const autoCancelled = ref(false)
+const unsaved = computed(() => screen.value === 'result' && exercise.saveStatus.value?.type === 'error')
+const autoOffered = computed(() => screen.value !== 'playing' && source.running.value && !saving.value)
+const autoActive = computed(() => autoOffered.value && !autoCancelled.value && !unsaved.value)
+const countdown = useHandCountdown(source, {
+  active: autoActive,
+  seconds: () => (screen.value === 'intro' ? START_COUNTDOWN_S : REPLAY_COUNTDOWN_S),
+  onComplete: () => (screen.value === 'intro' ? begin() : again()),
+})
+
+function onKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && autoActive.value) autoCancelled.value = true
+}
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 // the tip of the target finger or the pointing finger is highlighted
 const highlight = computed(() => {
@@ -162,6 +189,16 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         />
       </div>
 
+      <!-- above the panel and not inside it: on small screens the panel content is scrolled -->
+      <AutoStartPrompt
+        v-if="autoOffered"
+        :kind="screen === 'result' ? 'replay' : 'start'"
+        :remaining="countdown.remaining.value"
+        :cancelled="autoCancelled"
+        :unsaved="unsaved"
+        @cancel="autoCancelled = true"
+      />
+
       <div class="game-area relative overflow-hidden rounded-2xl border border-gray-300 bg-white dark:border-gray-700">
         <slot :exercise="exercise" :audio="audio" :active="screen === 'playing'" />
 
@@ -190,11 +227,14 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
         <!-- Series start -->
         <div
           v-if="screen === 'intro'"
-          class="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-white/95 p-6 text-center dark:bg-gray-900/95"
+          class="absolute inset-0 flex flex-col items-center [justify-content:safe_center] gap-5 overflow-y-auto bg-white/95 p-6 text-center dark:bg-gray-900/95"
         >
           <p class="max-w-2xl text-2xl leading-snug text-gray-900 dark:text-white">{{ definition.instruction }}</p>
           <!-- exercise-specific options before the start (e.g. the piano melody) -->
-          <slot name="intro" :audio="audio" />
+          <!-- choosing an option starts the countdown over -->
+          <div class="contents" @pointerdown="countdown.reset" @change="countdown.reset">
+            <slot name="intro" :audio="audio" />
+          </div>
           <p v-if="exercise.target.value" class="text-2xl text-gray-800 dark:text-gray-200">
             {{ $t('exercise.finger') }}: <b>{{ FINGER_NAMES[exercise.target.value] }}</b>
           </p>
@@ -208,6 +248,7 @@ const paused = computed(() => screen.value === 'playing' && exercise.state.value
             {{ source.error.value }}
           </p>
           <div class="flex flex-wrap justify-center gap-3">
+            <!-- fallback for starting without the countdown -->
             <BigButton :disabled="!source.running.value" @click="begin">{{ $t('common.start') }}</BigButton>
             <BigButton v-if="source.error.value && !source.running.value" variant="secondary" @click="source.start()">
               {{ $t('common.tryAgain') }}
