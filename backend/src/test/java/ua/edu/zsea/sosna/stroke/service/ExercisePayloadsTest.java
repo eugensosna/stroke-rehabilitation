@@ -44,6 +44,16 @@ class ExercisePayloadsTest {
 	}
 
 	@Test
+	void balloonPopSeriesIsValid() {
+		final String side = "{\"attempts\":1,\"own\":1,\"assisted\":0,\"meanReachTimeS\":2.4,\"meanPathEfficiency\":null}";
+		final String body = MIN.replace("keypad", "balloonPop").replace("\"repetitions\":[]",
+				"\"sides\":{\"left\":" + side + ",\"right\":" + side + "},"
+						+ "\"repetitions\":[{\"metric\":\"X\",\"side\":\"left\",\"hand\":null,\"failReason\":\"cactus\"},"
+						+ "{\"metric\":\"X\",\"side\":\"right\",\"hand\":\"left\",\"assisted\":true,\"reachTimeS\":2.4,\"pathEfficiency\":0.8}]");
+		assertThatCode(() -> ExercisePayloads.validateSeries(json(body))).doesNotThrowAnyException();
+	}
+
+	@Test
 	void nestedForbiddenFieldsAreRejected() {
 		for (final String field : new String[] { "landmarks", "image", "frames" }) {
 			final String body = MIN.replace("\"repetitions\":[]",

@@ -21,7 +21,7 @@ public final class ExercisePayloads {
 
 	/** Client exercise identifiers */
 	public static final Set<String> EXERCISE_IDS = Set.of("pinch", "opposition", "keypad", "openClose",
-			"isolatedFinger", "arkanoid", "arkade2", "tennis", "fruits");
+			"isolatedFinger", "arkanoid", "arkade2", "tennis", "fruits", "balloonPop");
 
 	/** Control metrics */
 	public static final Set<String> CONTROL_METRICS = Set.of("d2", "d3", "d4", "d5", "O", "Phi1", "Phi2", "Phi3",

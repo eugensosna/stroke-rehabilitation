@@ -6,7 +6,7 @@ import { FINGERS, type Finger } from '@/model/config'
 import { isolationIndex } from '@/model/isolation'
 import { toDegrees } from '@/model/metrics'
 import { amplitude, intervalVariation, mean, repetitionFrequency, repetitionIntervals } from '@/model/temporal'
-import type { CalibrationRanges, ControlMetric, EndReason, PlayingHand, RepetitionReport, SeriesReport } from '@/types/exercise'
+import type { CalibrationRanges, ControlMetric, EndReason, PlayingHand, RepetitionReport, SeriesReport, SideReport } from '@/types/exercise'
 import { metricInfo, type ExerciseDefinition } from './definitions'
 import type { EngineRepetition, FrameStatsSummary } from './engine'
 
@@ -59,6 +59,20 @@ export function seriesIntervals(reps: readonly EngineRepetition[]): number[] {
   return repetitionIntervals(moments)
 }
 
+/** Results of one side in a game played with both hands; the means describe its own hand only */
+export function sideReport(reps: readonly EngineRepetition[], side: PlayingHand): SideReport {
+  const all = reps.filter((r) => r.side === side)
+  const own = all.filter((r) => r.success && r.hand === side)
+  const numbers = (values: (number | null | undefined)[]) => values.filter((v): v is number => typeof v === 'number')
+  return {
+    attempts: all.length,
+    own: own.length,
+    assisted: all.filter((r) => r.success && r.hand !== side).length,
+    meanReachTimeS: round(mean(numbers(own.map((r) => r.reachTimeS))), 3),
+    meanPathEfficiency: round(mean(numbers(own.map((r) => r.pathEfficiency))), 3),
+  }
+}
+
 export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
   const { definition: def, repetitions: reps, frameStats: fs } = input
   const isolated = def.id === 'isolatedFinger'
@@ -97,6 +111,10 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     isolation: round(isolations[i]),
     pausedBefore: r.pausedBefore,
     jointAnglesDeg: r.peakJoints ? FINGERS.map((k) => r.peakJoints![k].map((a) => round(toDegrees(a), 1)!)) : null,
+    ...(r.side ? { side: r.side, hand: r.hand ?? null } : {}),
+    ...(r.failReason ? { failReason: r.failReason } : {}),
+    ...(r.reachTimeS === undefined ? {} : { reachTimeS: round(r.reachTimeS, 3)! }),
+    ...(r.pathEfficiency === undefined ? {} : { pathEfficiency: round(r.pathEfficiency, 3) }),
   }))
 
   const span = fs.firstTs !== null && fs.lastTs !== null ? fs.lastTs - fs.firstTs : 0
@@ -109,6 +127,7 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     successes: Ns,
     ...(reps.some((r) => r.assisted !== undefined) ? { assistedCount: reps.filter((r) => r.assisted).length } : {}),
     ...(input.playingHand ? { playingHand: input.playingHand } : {}),
+    ...(def.hands === 'both' ? { sides: { left: sideReport(reps, 'left'), right: sideReport(reps, 'right') } } : {}),
     ...(def.helper
       ? { endReason: input.endReason, helperShare: fs.activeS > 0 ? round((fs.helperS / fs.activeS) * 100, 1)! : 0 }
       : {}),

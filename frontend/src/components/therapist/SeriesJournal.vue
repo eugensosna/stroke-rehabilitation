@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/user-profile/EmptyState.vue'
 import { EXERCISE_LIST } from '@/exercises/definitions'
 import { localeTag } from '@/i18n'
-import { assistedText, downloadCsv, exerciseTitle, formatAmplitude, groupByDay, lowQuality, metricLabel, MIN_DETECTION_PCT, MIN_FPS, num, unitOf } from '@/utils/journal'
+import { assistedText, downloadCsv, exerciseTitle, formatAmplitude, groupByDay, lowQuality, metricLabel, MIN_DETECTION_PCT, MIN_FPS, num, sideMeansText, sidesText, unitOf } from '@/utils/journal'
 import type { ExerciseId, RepetitionReport, SeriesRecord } from '@/types/exercise'
 
 const props = defineProps<{ series: SeriesRecord[]; patientName: string }>()
@@ -30,6 +30,14 @@ function angles(r: RepetitionReport): string {
   if (!r.jointAnglesDeg) return '—'
   const list = r.target ? [r.target] : [1, 2, 3, 4, 5]
   return list.map((k) => `${t(`fingers.${k}`)}: ${r.jointAnglesDeg![k - 1]!.map((a) => `${num(a)}°`).join(' / ')}`).join('; ')
+}
+
+/** Games played with both hands: "left, 2.4 s, 82 %" */
+function sideOfRepetition(r: RepetitionReport): string {
+  const parts = [t(`therapist.journal.sides.${r.side}`)]
+  if (r.reachTimeS !== undefined) parts.push(`${num(r.reachTimeS, 1)} ${t('therapist.units.sec')}`)
+  if (typeof r.pathEfficiency === 'number') parts.push(pct(r.pathEfficiency * 100))
+  return parts.join(', ')
 }
 
 const control =
@@ -92,6 +100,10 @@ const control =
               </td>
               <td class="px-3 py-2.5">{{ s.successes }} / {{ s.attempts }} ({{ pct(s.successRatePct) }})
                 <span v-if="assistedText(s)" class="block text-xs font-medium" data-testid="assisted">{{ assistedText(s) }}</span>
+                <template v-if="s.sides">
+                  <span class="block text-xs font-medium" data-testid="sides">{{ sidesText(s) }}</span>
+                  <span v-for="side in (['left', 'right'] as const)" :key="side" class="block text-xs" :title="t('therapist.journal.sides.note')">{{ sideMeansText(s, side) }}</span>
+                </template>
                 <span v-if="s.playingHand" class="block text-xs" data-testid="playing-hand">
                   {{ t('therapist.journal.playingHand') }}: {{ t(`therapist.journal.hands.${s.playingHand}`) }}
                 </span>
@@ -128,7 +140,8 @@ const control =
                       <td class="py-1 pr-4">{{ r.index }}</td>
                       <td class="py-1 pr-4">{{ r.target ? t(`fingers.${r.target}`) : '—' }}</td>
                       <td class="py-1 pr-4" :class="r.success ? 'text-success-700 dark:text-success-500' : 'text-error-600 dark:text-error-500'">
-                        {{ r.success ? t(r.assisted ? 'therapist.journal.okAssisted' : 'therapist.journal.ok') : t('therapist.journal.failed') }}
+                        {{ r.success ? t(r.assisted ? 'therapist.journal.okAssisted' : 'therapist.journal.ok') : t(r.failReason === 'cactus' ? 'therapist.journal.cactus' : 'therapist.journal.failed') }}
+                        <span v-if="r.side" class="block text-gray-600 dark:text-gray-400">{{ sideOfRepetition(r) }}</span>
                       </td>
                       <td class="py-1 pr-4">{{ r.level }}</td>
                       <td class="py-1 pr-4">{{ formatAmplitude(r.amplitude, s.amplitudeUnit) }}<span v-if="r.amplitudeY !== undefined" :title="t('therapist.journal.amplitudeXY')"> ↔ / {{ formatAmplitude(r.amplitudeY, s.amplitudeUnit) }} ↕</span></td>

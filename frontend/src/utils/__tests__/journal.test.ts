@@ -3,7 +3,7 @@ import { EXERCISES } from '@/exercises/definitions'
 import { withCurrentDxMin } from '@/exercises/calibration'
 import { settingsFor, withDefaultSettings } from '@/services/exercise_service'
 import type { SeriesRecord } from '@/types/exercise'
-import { assistedText, flexionByFinger, formatAmplitude, groupByDay, isolationByFinger, journalCsv, lowQuality, metricLabel, rangeHistory, trends } from '@/utils/journal'
+import { assistedText, flexionByFinger, formatAmplitude, groupByDay, isolationByFinger, journalCsv, lowQuality, metricLabel, rangeHistory, sideMeansText, sidesText, trends } from '@/utils/journal'
 import { editableSettings, LEVEL_FIELDS, RANGE_FIELDS, readField, validateSettings, writeField } from '@/utils/settingsForm'
 import { currentRole } from '@/utils/role'
 
@@ -50,9 +50,9 @@ describe('журнал фахівця', () => {
     const csv = journalCsv([series({})])
     expect(csv.startsWith('﻿')).toBe(true)
     const [header, row] = csv.slice(1).split('\r\n')
-    expect(header!.split(';')).toHaveLength(23)
+    expect(header!.split(';')).toHaveLength(33)
     const cells = row!.split(';')
-    expect(cells).toHaveLength(23)
+    expect(cells).toHaveLength(33)
     expect(cells[5]).toBe('62,5')
     expect(cells[8]).toBe('')
     expect(cells[18]).toBe('достатня')
@@ -63,7 +63,7 @@ describe('журнал фахівця', () => {
     const tennis = series({ exerciseId: 'tennis', attempts: 10, successes: 8, assistedCount: 3, playingHand: 'left' })
     expect(assistedText(tennis)).toBe('Відбито: 8 з 10, з них з допомогою: 3')
     expect(assistedText(series({}))).toBeNull()
-    expect(journalCsv([tennis]).trimEnd().split(';').slice(-4)).toEqual(['3', 'ліва', '', ''])
+    expect(journalCsv([tennis]).trimEnd().split(';').slice(-14, -10)).toEqual(['3', 'ліва', '', ''])
   })
 
   it('фрукти: помічник і причина закінчення', () => {
@@ -71,7 +71,23 @@ describe('журнал фахівця', () => {
       exerciseId: 'fruits', attempts: 30, successes: 22, assistedCount: 6, playingHand: 'right', endReason: 'bomb', helperShare: 20.5,
     })
     expect(assistedText(fruits)).toBe('Розрізано: 22 з 30, з них з помічником: 6. Закінчено: бомба')
-    expect(journalCsv([fruits]).trimEnd().split(';').slice(-4)).toEqual(['6', 'права', 'бомба', '20,5'])
+    expect(journalCsv([fruits]).trimEnd().split(';').slice(-14, -10)).toEqual(['6', 'права', 'бомба', '20,5'])
+  })
+
+  it('шарики: результат кожної руки в журналі та CSV', () => {
+    const balloons = series({
+      exerciseId: 'balloonPop', attempts: 30, successes: 26, assistedCount: 3,
+      sides: {
+        left: { attempts: 15, own: 9, assisted: 3, meanReachTimeS: 4.25, meanPathEfficiency: 0.61 },
+        right: { attempts: 15, own: 14, assisted: 0, meanReachTimeS: 2.1, meanPathEfficiency: null },
+      },
+    })
+    expect(sidesText(balloons)).toBe('Ліва: 9 з 15 (допомога: 3). Права: 14 з 15')
+    expect(sideMeansText(balloons, 'left')).toBe('Ліва: 4,3 с, прямота руху 61 %')
+    expect(sideMeansText(balloons, 'right')).toBe('Права: 2,1 с, прямота руху —')
+    expect(assistedText(balloons)).toBeNull()
+    expect(sidesText(series({}))).toBeNull()
+    expect(journalCsv([balloons]).trimEnd().split(';').slice(-10)).toEqual(['15', '9', '3', '4,25', '0,61', '15', '14', '0', '2,1', ''])
   })
 
   it('одиниці та позначення показників', () => {

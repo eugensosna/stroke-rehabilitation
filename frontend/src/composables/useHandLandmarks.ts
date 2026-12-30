@@ -9,9 +9,9 @@ import { getCurrentInstance, onUnmounted, readonly, ref, shallowRef, toValue, ty
 import { FilesetResolver, HandLandmarker, type HandLandmarkerResult } from '@mediapipe/tasks-vision'
 import { DEFAULT_TRACKING_CONFIG, type TrackingConfig } from '@/config/tracking'
 import type { HandFrame, Handedness, Landmark, TrackingMode } from '@/types/landmarks'
-import { HandSelector, withoutDuplicates, type DetectedHand } from '@/utils/handSelector'
+import { HandPairTracker, HandSelector, withoutDuplicates, type DetectedHand } from '@/utils/handSelector'
 import { FrameStats } from '@/utils/frameStats'
-import { demoHandedness, demoLandmarks, isDemoMode } from '@/dev/demoHand'
+import { demoHandedness, demoHands, demoLandmarks, isDemoMode } from '@/dev/demoHand'
 import { t } from '@/i18n'
 
 export interface HandLandmarksOptions {
@@ -23,6 +23,8 @@ export interface HandLandmarksOptions {
    * the frame; null — not chosen yet: any hand, `visibleHands` tells which ones are visible.
    */
   hand?: MaybeRefOrGetter<Handedness | null>
+  /** 'both' — the game is played with two hands: the frame has the points of each of them (`hands`) */
+  hands?: 'one' | 'both'
   /** Frames in a row before the label of a followed hand changes */
   handSwitchFrames?: number
 }
@@ -95,8 +97,10 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
   const frameListeners = new Set<FrameListener>()
   const stats = new FrameStats(cfg.fpsWindowS * 1000, cfg.minFps)
 
-  const numHands = options.hand === undefined ? 1 : 2
+  const both = options.hands === 'both'
+  const numHands = both || options.hand !== undefined ? 2 : 1
   const selector = new HandSelector(options.handSwitchFrames ?? 5)
+  const pair = new HandPairTracker(options.handSwitchFrames ?? 5)
 
   let landmarker: HandLandmarker | null = null
   let ownStream: MediaStream | null = null
@@ -127,9 +131,20 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     return frameOf(hands, video.videoWidth, video.videoHeight, t)
   }
 
-  /** Frame with the only hand or, if the hand is set, with that one */
+  /** Frame with the only hand, with both or, if the hand is set, with that one */
   function frameOf(detected: DetectedHand[], width: number, height: number, timestamp: number): HandFrame {
     const frame = { width, height, timestamp, source: 'local' as const }
+    if (both) {
+      const aspect = width / height || 1
+      const hands = withoutDuplicates(detected, aspect)
+      const { left, right } = pair.update(hands, aspect)
+      return {
+        landmarks: hands[0]?.landmarks ?? null,
+        handedness: hands[0]?.handedness ?? null,
+        ...frame,
+        hands: { left: left?.landmarks ?? null, right: right?.landmarks ?? null },
+      }
+    }
     if (options.hand === undefined) {
       return { landmarks: detected[0]?.landmarks ?? null, handedness: detected[0]?.handedness ?? null, ...frame }
     }
@@ -201,7 +216,9 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
       const t0 = performance.now()
       demoTimer = setInterval(() => {
         const t = performance.now()
-        emit(frameOf([{ landmarks: demoLandmarks((t - t0) / 1000, 1280, 720), handedness: demoHandedness() }], 1280, 720, t))
+        const s = (t - t0) / 1000
+        const hands = both ? demoHands(s, 1280, 720) : [{ landmarks: demoLandmarks(s, 1280, 720), handedness: demoHandedness() }]
+        emit(frameOf(hands, 1280, 720, t))
       }, 33)
       running.value = true
       return true
@@ -221,6 +238,7 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
       }
       stats.reset()
       selector.reset()
+      pair.reset()
       lastVideoTime = -1
       running.value = true
       void pump()

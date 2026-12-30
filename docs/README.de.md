@@ -40,6 +40,7 @@ Browser. Die App misst jede Wiederholung und liefert Kennzahlen, mit denen eine 
 | Arkanoid / Arkanoid mit Boni | Handbewegung nach links und rechts | Position der Handfläche |
 | Tennis | Handbewegung nach oben und unten | Höhe der Handfläche |
 | Früchte und Säbel | Weite Handbewegungen in alle Richtungen | Position der Handfläche |
+| Luftballons | Genaues Berühren mit beiden Händen | Zeigefingerspitzen beider Hände; jede Seite des Spielfelds hat ihre eigene Hand, die Hände dürfen einander helfen |
 | Klavier | Isolierte Fingerbewegungen | nur den Finger der leuchtenden Taste beugen; jede Taste spielt ihre Note, einfache gemeinfreie Melodien (Ode an die Freude, Bruder Jakob, Hänschen klein …) zeigen die nächste Taste |
 
 | Kalibrierung | Garten | Ergebnis der Serie |

@@ -3,13 +3,16 @@
  * Only numerical metrics are sent to the server, without landmark coordinates or images.
  */
 import type { Finger, LevelParams, MetricKind } from '@/model/config'
-import type { TrackingMode } from './landmarks'
+import type { BothHands, TrackingMode } from './landmarks'
 
 /** Exercises from table 2.1 of the thesis */
-export type ExerciseId = 'pinch' | 'opposition' | 'keypad' | 'openClose' | 'isolatedFinger' | 'arkanoid' | 'arkade2' | 'tennis' | 'fruits'
+export type ExerciseId = 'pinch' | 'opposition' | 'keypad' | 'openClose' | 'isolatedFinger' | 'arkanoid' | 'arkade2' | 'tennis' | 'fruits' | 'balloonPop'
 
 /** The patient's hand the game is played with */
 export type PlayingHand = 'left' | 'right'
+
+/** Why a balloon was not popped by the patient: it flew away or burst against the cactus */
+export type FailReason = 'missed' | 'cactus'
 
 /** Why a series ended: all repetitions done, a bomb was cut, stopped with the button */
 export type EndReason = 'completed' | 'bomb' | 'stopped'
@@ -109,6 +112,25 @@ export interface RepetitionReport {
    * MCP, PIP, DIP (for the thumb — MCP, IP).
    */
   jointAnglesDeg: number[][] | null
+  /** Only games played with both hands: the side of the target, the hand that hit it (null — none) */
+  side?: PlayingHand
+  hand?: PlayingHand | null
+  failReason?: FailReason
+  /** From the appearance of the target to the hit, s */
+  reachTimeS?: number
+  /** Straight distance divided by the way of the fingertip, 0..1; null — the hand hardly moved */
+  pathEfficiency?: number | null
+}
+
+/** Results of one side in a game played with both hands */
+export interface SideReport {
+  /** Targets on this side, those hit with its own hand and with the help of the other one */
+  attempts: number
+  own: number
+  assisted: number
+  /** Means over the targets hit with the own hand; null — no data */
+  meanReachTimeS: number | null
+  meanPathEfficiency: number | null
 }
 
 /** Calibration range in report units */
@@ -131,6 +153,8 @@ export interface SeriesReport {
   assistedCount?: number
   /** The hand the series was played with (only games with a choice of the hand) */
   playingHand?: PlayingHand
+  /** Only games played with both hands */
+  sides?: BothHands<SideReport>
   /** Only games with a helper: why the series ended and the share of the active time with the helper, % */
   endReason?: EndReason
   helperShare?: number

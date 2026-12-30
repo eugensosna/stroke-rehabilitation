@@ -11,6 +11,7 @@ import { useExerciseStore } from '@/store/exercise_store'
 import type { ExerciseId } from '@/types/exercise'
 import type { Finger } from '@/model/config'
 import BalloonFlight from './BalloonFlight.vue'
+import BalloonPopExercise from './BalloonPopExercise.vue'
 import CodeLock from './CodeLock.vue'
 import ArkanoidExercise from './ArkanoidExercise.vue'
 import Arkade2Exercise from './Arkade2Exercise.vue'
@@ -31,7 +32,7 @@ const id = computed(() => route.params.id as ExerciseId)
 const definition = computed(() => EXERCISES[id.value])
 const settings = computed(() => settingsFor(store.settings!, id.value))
 /** These games play a sound of their own for every repetition */
-const ownSounds = computed(() => isPiano.value || id.value === 'tennis' || id.value === 'fruits')
+const ownSounds = computed(() => isPiano.value || ['tennis', 'fruits', 'balloonPop'].includes(id.value))
 const isPiano = computed(() => id.value === 'isolatedFinger')
 
 /** Fingers with a sufficient calibration range */
@@ -117,6 +118,7 @@ onMounted(async () => {
         <Arkade2Exercise v-else-if="definition.id === 'arkade2'" :exercise="exercise" :sound="audio.enabled.value" />
         <TennisExercise v-else-if="definition.id === 'tennis'" :exercise="exercise" :audio="audio" :hand="hand" />
         <FruitsExercise v-else-if="definition.id === 'fruits'" :exercise="exercise" :audio="audio" />
+        <BalloonPopExercise v-else-if="definition.id === 'balloonPop'" :exercise="exercise" :audio="audio" />
         <PianoExercise
           v-else-if="isPiano"
           :exercise="exercise"

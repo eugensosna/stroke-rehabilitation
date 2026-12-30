@@ -28,13 +28,21 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   const v = video.value
   const rect = (props.contain ? containRect : coverRect)(canvas.width, canvas.height, v?.videoWidth || 640, v?.videoHeight || 480)
-  drawHandSkeleton(ctx, props.frame, {
+  const style = {
     mirrored: true,
     rect,
     highlight: props.highlight,
     lineWidth: Math.max(2, rect.width / 120),
     radius: Math.max(3, rect.width / 110),
-  })
+  }
+  const hands = props.frame?.hands
+  if (!props.frame || !hands) {
+    drawHandSkeleton(ctx, props.frame, style)
+    return
+  }
+  // games played with both hands: each one in the colour of its side
+  drawHandSkeleton(ctx, { ...props.frame, landmarks: hands.left }, { ...style, lineColor: '#60a5fa', highlightColor: '#2563eb' })
+  drawHandSkeleton(ctx, { ...props.frame, landmarks: hands.right }, { ...style, lineColor: '#fb923c', highlightColor: '#ea580c' })
 }
 
 function resize() {

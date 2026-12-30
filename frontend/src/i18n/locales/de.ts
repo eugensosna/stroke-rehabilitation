@@ -178,6 +178,12 @@ const de = {
       gameTitle: 'Früchte und Säbel',
       instruction: 'Bewegen Sie die Hand schnell und weit — der Säbel schneidet die Früchte. Fliegt eine Bombe hoch, halten Sie inne: Sie darf nicht berührt werden.',
     },
+    balloonPop: {
+      title: 'Genaues Berühren mit beiden Händen',
+      gameTitle: 'Luftballons',
+      instruction:
+        'Jede Hand hält eine Nadel an der Spitze des Zeigefingers. Die blauen Ballons links stechen Sie mit der linken Hand auf, die orangefarbenen rechts mit der rechten. Die Hände dürfen einander helfen. Stechen Sie die Ballons auf, bevor sie den Kaktus berühren.',
+    },
     isolatedFinger: {
       title: 'Isolierte Fingerbewegungen',
       gameTitle: 'Klavier',
@@ -396,6 +402,7 @@ const de = {
       arkade2: 'Spiel „Arkanoid mit Boni“',
       tennis: 'Spiel „Tennis“: Handbewegung nach oben und unten',
       fruits: 'Spiel „Früchte und Säbel“: weite Handbewegungen',
+      balloonPop: 'Spiel „Luftballons“: genaues Berühren mit beiden Händen',
       balloon: 'Spiel „Heißluftballon“: Öffnen und Schließen der Hand',
       keypad: 'Spiel „Zahlenschloss“: Zeigen mit gestrecktem Finger',
       garden: 'Spiel „Garten“: Pinzettengriff',
@@ -463,6 +470,16 @@ const de = {
     },
     fruits: {
       helper: 'Helfer: Die Früchte fallen langsamer',
+    },
+    balloonPop: {
+      helped: 'Die andere Hand hat geholfen!',
+      score: 'Punkte: {n}',
+      left: 'Links: {n}',
+      right: 'Rechts: {n}',
+      letter: {
+        left: 'L',
+        right: 'R',
+      },
     },
     balloon: {
       idle: 'Öffnen und schließen Sie die Hand',
@@ -1006,6 +1023,19 @@ const de = {
       },
       playingHand: 'Hand',
       trunkNote: 'Vertikaler Bewegungsumfang der Handmitte, Anteil der Bildhöhe. Enthält auch die Bewegung des Rumpfes',
+      cactus: 'am Kaktus geplatzt',
+      sides: {
+        left: 'Links',
+        right: 'Rechts',
+        help: 'Hilfe: {n}',
+        means: '{side}: {time} s, Geradlinigkeit {path}',
+        note: 'Mittlere Zeit vom Erscheinen eines Ballons bis zum Aufstechen mit der eigenen Hand; Geradlinigkeit ist die kürzeste Strecke geteilt durch den zurückgelegten Weg',
+        attempts: 'Ballons',
+        own: 'eigene Hand',
+        assisted: 'mit Hilfe',
+        meanReachTimeS: 'mittlere Zeit, s',
+        meanPathEfficiency: 'Geradlinigkeit',
+      },
       hands: {
         right: 'rechts',
         left: 'links',

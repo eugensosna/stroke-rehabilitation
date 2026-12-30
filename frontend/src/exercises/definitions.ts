@@ -34,6 +34,8 @@ export interface ExerciseDefinition {
   untilCleared?: boolean
   /** The game is played with a set hand: the patient chooses it or it is recognised before the series */
   playingHand?: PlayingHandOptions
+  /** 'both' — two hands are followed at the same time, each on its own; 'one' by default */
+  hands?: 'one' | 'both'
   /** Repetitions per series until the specialist sets an own value for this exercise */
   defaultRepetitions?: number
   /** The hand moves in all directions: the report also has the vertical amplitude */
@@ -254,6 +256,27 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     allDirections: true,
     helper: true,
   },
+  balloonPop: {
+    id: 'balloonPop',
+    get title() {
+      return t('exerciseDefs.balloonPop.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.balloonPop.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.balloonPop.instruction')
+    },
+    kind: 'position',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'X',
+    control: 'position',
+    hands: 'both',
+    defaultRepetitions: 30,
+    allDirections: true,
+  },
   isolatedFinger: {
     id: 'isolatedFinger',
     get title() {
@@ -284,6 +307,7 @@ export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.arkade2,
   EXERCISES.tennis,
   EXERCISES.fruits,
+  EXERCISES.balloonPop,
 ]
 
 /** Control metrics of the exercise (for all possible fingers) */

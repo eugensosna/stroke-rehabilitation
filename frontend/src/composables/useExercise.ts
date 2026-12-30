@@ -112,12 +112,12 @@ export function useExercise(
   }
 
   /** Points, counters and events for the game; series completion */
-  function applyEvents(events: FsmEvent[], t: number) {
+  function applyEvents(events: FsmEvent[], t: number, points = true) {
     for (const e of events) {
       if (e.type === 'success') {
         successes.value++
         // a failed attempt does not reduce points; points depend on the level at which the attempt was made
-        score.value += (options.scoreBase ?? 10) + (options.scoreLevelBonus ?? 2) * level.value
+        if (points) score.value += (options.scoreBase ?? 10) + (options.scoreLevelBonus ?? 2) * level.value
       }
       if (e.type === 'repetitionEnd') repetitions.value = engine.value.repetitions.length
       emit(e)
@@ -138,10 +138,10 @@ export function useExercise(
   }
 
   /** Position control: the game reports the repetition result (ball hit / missed) */
-  function reportOutcome(success: boolean, options?: GameOutcomeOptions) {
+  function reportOutcome(success: boolean, options: GameOutcomeOptions = {}) {
     if (!running.value || finished.value) return
     const events = engine.value.gameOutcome(success, options)
-    if (events.length) applyEvents(events, events[0].t)
+    if (events.length) applyEvents(events, events[0].t, options.points)
   }
 
   /** The game reports its field; a cleared field completes the series */

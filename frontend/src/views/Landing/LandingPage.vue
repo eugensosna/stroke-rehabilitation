@@ -28,6 +28,7 @@ const GAME_ICONS: Record<ExerciseId, string> = {
   arkade2: '🎁',
   tennis: '🎾',
   fruits: '🍉',
+  balloonPop: '📌',
   isolatedFinger: '🎹',
 }
 const games = computed(() => EXERCISE_LIST.map((e) => ({ id: e.id, icon: GAME_ICONS[e.id], game: e.gameTitle, movement: e.title })))

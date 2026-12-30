@@ -8,6 +8,7 @@ import type {
   CalibrationRecord,
   ControlMetric,
   ExerciseId,
+  PlayingHand,
   SeriesRecord,
   SeriesReport,
 } from '@/types/exercise'
@@ -67,12 +68,35 @@ export const lowQuality = (s: Pick<SeriesReport, 'detectionRatePct' | 'meanFps'>
  * Ended: bomb"; null — the game gives no help
  */
 export function assistedText(
-  s: Pick<SeriesReport, 'exerciseId' | 'successes' | 'attempts' | 'assistedCount' | 'endReason'>,
+  s: Pick<SeriesReport, 'exerciseId' | 'successes' | 'attempts' | 'assistedCount' | 'endReason' | 'sides'>,
 ): string | null {
-  if (s.assistedCount === undefined) return null
+  // with both hands the help is shown for each side (sidesText)
+  if (s.assistedCount === undefined || s.sides) return null
   const params = { x: s.successes, y: s.attempts, n: s.assistedCount }
   const text = t(s.exerciseId === 'fruits' ? 'therapist.journal.cutOf' : 'therapist.journal.assistedOf', params)
   return s.endReason ? `${text}. ${t('therapist.journal.endReason')}: ${t(`therapist.journal.ends.${s.endReason}`)}` : text
+}
+
+/** Result of each side in a game played with both hands: "Left: 9 of 15 (help: 3). Right: 14 of 15" */
+export function sidesText(s: Pick<SeriesReport, 'sides'>): string | null {
+  if (!s.sides) return null
+  const one = (side: PlayingHand) => {
+    const { own, attempts, assisted } = s.sides![side]
+    const text = `${t(`therapist.journal.sides.${side}`)}: ${t('common.xOfY', { x: own, y: attempts })}`
+    return assisted > 0 ? `${text} (${t('therapist.journal.sides.help', { n: assisted })})` : text
+  }
+  return `${one('left')}. ${one('right')}`
+}
+
+/** Means of one side: "2.4 s, straightness of the way 82 %"; the side is named as in sidesText */
+export function sideMeansText(s: Pick<SeriesReport, 'sides'>, side: PlayingHand): string | null {
+  if (!s.sides) return null
+  const { meanReachTimeS, meanPathEfficiency } = s.sides[side]
+  return t('therapist.journal.sides.means', {
+    side: t(`therapist.journal.sides.${side}`),
+    time: num(meanReachTimeS, 1),
+    path: meanPathEfficiency === null ? '—' : `${num(meanPathEfficiency * 100)} %`,
+  })
 }
 
 /** Sessions: series grouped by the local day, in the order of the list */
@@ -206,6 +230,9 @@ function cell(v: string | number | null): string {
   return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+const SIDES = ['left', 'right'] as const
+const SIDE_COLUMNS = ['attempts', 'own', 'assisted', 'meanReachTimeS', 'meanPathEfficiency'] as const
+
 /** Journal as CSV: UTF-8 with BOM and ";" — opens correctly in Excel with the Ukrainian or German locale */
 export function journalCsv(series: readonly SeriesRecord[]): string {
   const col = (key: string) => t(`therapist.journal.${key}`)
@@ -233,6 +260,7 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     col('playingHand'),
     col('endReason'),
     col('helperShare'),
+    ...SIDES.flatMap((side) => SIDE_COLUMNS.map((c) => `${col(`sides.${side}`)}: ${col(`sides.${c}`)}`)),
   ]
   const rows = series.map((s) => [
     new Date(s.startedAt).toLocaleString('sv'),
@@ -258,6 +286,7 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     s.playingHand ? t(`therapist.journal.hands.${s.playingHand}`) : null,
     s.endReason ? t(`therapist.journal.ends.${s.endReason}`) : null,
     s.helperShare ?? null,
+    ...SIDES.flatMap((side) => SIDE_COLUMNS.map((c) => s.sides?.[side][c] ?? null)),
   ])
   return '﻿' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
 }

@@ -50,7 +50,9 @@ const videoRef = computed(() => thumb.value?.video ?? null)
 const playing = props.definition.playingHand ? usePlayingHand(props.definition.playingHand) : null
 const source = useHandLandmarks(
   videoRef,
-  playing ? { hand: playing.handedness, handSwitchFrames: props.definition.playingHand?.switchFrames } : {},
+  playing
+    ? { hand: playing.handedness, handSwitchFrames: props.definition.playingHand?.switchFrames }
+    : { hands: props.definition.hands },
 )
 if (playing) onUnmounted(source.onFrame(playing.handleFrame))
 /** The game knows which hand it is played with */
@@ -109,6 +111,7 @@ if (isDemoMode()) {
       arkade2: 'sweep',
       tennis: 'lift',
       fruits: 'slash',
+      balloonPop: 'reach',
     } as const
     setDemoIntent({ kind: kind[props.definition.id], k })
   })
@@ -151,8 +154,9 @@ function onKeydown(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-// the tip of the target finger or the pointing finger is highlighted
+// the tip of the target finger or the pointing finger is highlighted; with both hands — the tips of the needles
 const highlight = computed(() => {
+  if (props.definition.hands === 'both') return [8]
   const k = exercise.feedback.value.pointer?.finger ?? exercise.target.value
   return k ? [4 * k] : []
 })

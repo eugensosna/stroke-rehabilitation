@@ -170,6 +170,12 @@ const en: Messages = {
       gameTitle: 'Fruit and Sabre',
       instruction: 'Move your hand fast and wide — the sabre cuts the fruits. When a bomb flies up, hold back: it must not be touched.',
     },
+    balloonPop: {
+      title: 'Exact touch with both hands',
+      gameTitle: 'Balloon Pop',
+      instruction:
+        'Each hand holds a needle at the tip of the index finger. Pop the blue balloons on the left with your left hand and the orange ones on the right with your right hand. The hands may help each other. Pop the balloons before they touch the cactus.',
+    },
     isolatedFinger: {
       title: 'Isolated finger movements',
       gameTitle: 'Piano',
@@ -383,6 +389,7 @@ const en: Messages = {
       arkade2: 'Game “Arkanoid with bonuses”',
       tennis: 'Game “Tennis”: moving the hand up and down',
       fruits: 'Game “Fruit and Sabre”: wide hand movements',
+      balloonPop: 'Game “Balloon Pop”: exact touch with both hands',
       balloon: 'Game “Hot-Air Balloon”: opening and closing the hand',
       keypad: 'Game “Code Lock”: pointing with a straight finger',
       garden: 'Game “Garden”: pinch grip',
@@ -450,6 +457,16 @@ const en: Messages = {
     },
     fruits: {
       helper: 'Helper: the fruits fall more slowly',
+    },
+    balloonPop: {
+      helped: 'The other hand helped!',
+      score: 'Points: {n}',
+      left: 'Left: {n}',
+      right: 'Right: {n}',
+      letter: {
+        left: 'L',
+        right: 'R',
+      },
     },
     balloon: {
       idle: 'Open and close your hand',
@@ -988,6 +1005,19 @@ const en: Messages = {
       },
       playingHand: 'Hand',
       trunkNote: 'Vertical range of the palm centre, fraction of the frame height. It also contains the movement of the trunk',
+      cactus: 'burst against the cactus',
+      sides: {
+        left: 'Left',
+        right: 'Right',
+        help: 'help: {n}',
+        means: '{side}: {time} s, straightness {path}',
+        note: 'Mean time from the appearance of a balloon until it was popped with its own hand; straightness is the shortest distance divided by the way travelled',
+        attempts: 'balloons',
+        own: 'own hand',
+        assisted: 'with help',
+        meanReachTimeS: 'mean time, s',
+        meanPathEfficiency: 'straightness',
+      },
       hands: {
         right: 'right',
         left: 'left',
