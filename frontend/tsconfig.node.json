@@ -8,7 +8,10 @@
     "playwright.config.*",
     "eslint.config.*",
     "scripts/**/*.ts",
-    "src/dev/syntheticHand.ts"
+    "src/dev/syntheticHand.ts",
+    "src/dev/rollCheck.ts",
+    "src/model/*.ts",
+    "src/types/landmarks.ts"
   ],
   "compilerOptions": {
     "noEmit": true,
