@@ -6,7 +6,7 @@ import { FINGERS, type Finger } from '@/model/config'
 import { isolationIndex } from '@/model/isolation'
 import { toDegrees } from '@/model/metrics'
 import { amplitude, intervalVariation, mean, repetitionFrequency, repetitionIntervals } from '@/model/temporal'
-import type { CalibrationRanges, ControlMetric, RepetitionReport, SeriesReport } from '@/types/exercise'
+import type { CalibrationRanges, ControlMetric, PlayingHand, RepetitionReport, SeriesReport } from '@/types/exercise'
 import { metricInfo, type ExerciseDefinition } from './definitions'
 import type { EngineRepetition, FrameStatsSummary } from './engine'
 
@@ -23,6 +23,8 @@ export interface SeriesReportInput {
   frameStats: FrameStatsSummary
   /** ε for ΔΦ_k in the isolation formula */
   isolationEps?: number
+  /** The hand the series was played with */
+  playingHand?: PlayingHand | null
 }
 
 /** Metric value in report units: angles — degrees, distances — fractions of s */
@@ -86,6 +88,7 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     goalS: r.tm === null ? null : round(r.tm - input.seriesStartT, 3),
     endS: round(r.te - input.seriesStartT, 3)!,
     success: r.success,
+    ...(r.assisted === undefined ? {} : { assisted: r.assisted }),
     level: r.level,
     amplitude: round(amplitudes[i]),
     holdTimeS: round(r.holdTime, 3)!,
@@ -102,6 +105,8 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     startedAt: input.startedAt.toISOString(),
     attempts: N,
     successes: Ns,
+    ...(reps.some((r) => r.assisted !== undefined) ? { assistedCount: reps.filter((r) => r.assisted).length } : {}),
+    ...(input.playingHand ? { playingHand: input.playingHand } : {}),
     successRatePct: N > 0 ? round((Ns / N) * 100, 1) : null,
     meanAmplitude: round(mean(amps)),
     maxAmplitude: amps.length > 0 ? round(Math.max(...amps)) : null,

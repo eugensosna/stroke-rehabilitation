@@ -62,6 +62,12 @@ export const MIN_FPS = 15
 export const lowQuality = (s: Pick<SeriesReport, 'detectionRatePct' | 'meanFps'>): boolean =>
   s.detectionRatePct < MIN_DETECTION_PCT || s.meanFps < MIN_FPS
 
+/** "Returned: 8 of 10, 3 of them with help" for the games that help the patient; null — the game gives no help */
+export const assistedText = (s: Pick<SeriesReport, 'successes' | 'attempts' | 'assistedCount'>): string | null =>
+  s.assistedCount === undefined
+    ? null
+    : t('therapist.journal.assistedOf', { x: s.successes, y: s.attempts, n: s.assistedCount })
+
 /** Sessions: series grouped by the local day, in the order of the list */
 export function groupByDay(
   series: readonly SeriesRecord[],
@@ -216,6 +222,8 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     col('detection'),
     col('fps'),
     col('quality'),
+    col('assisted'),
+    col('playingHand'),
   ]
   const rows = series.map((s) => [
     new Date(s.startedAt).toLocaleString('sv'),
@@ -237,6 +245,8 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     s.detectionRatePct,
     s.meanFps,
     t(lowQuality(s) ? 'therapist.quality.low' : 'therapist.quality.ok'),
+    s.assistedCount ?? null,
+    s.playingHand ? t(`therapist.journal.hands.${s.playingHand}`) : null,
   ])
   return '﻿' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
 }

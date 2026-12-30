@@ -168,6 +168,11 @@ const de = {
       instruction:
         'Bewegen Sie die Hand nach links und rechts — der Schläger folgt Ihrer Handfläche. Zerstören Sie alle Steine und sammeln Sie Boni: einen großen Ball und mehrere Bälle.',
     },
+    tennis: {
+      title: 'Handbewegung nach oben und unten',
+      gameTitle: 'Tennis',
+      instruction: 'Heben und senken Sie die Hand — der Schläger folgt ihr. Schlagen Sie den Ball zurück, auf der anderen Seite spielt der Computer.',
+    },
     isolatedFinger: {
       title: 'Isolierte Fingerbewegungen',
       gameTitle: 'Klavier',
@@ -181,6 +186,8 @@ const de = {
     unavailable: 'Die Bewegung ist für diese Übung zu klein. Wiederholen Sie die Kalibrierung',
     rest: 'Sie scheinen müde zu sein. Gönnen Sie sich eine Minute Pause',
     straightFinger: 'Strecken Sie einen Finger — den Zeigefinger oder einen anderen',
+    showRight: 'Zeigen Sie die rechte Hand',
+    showLeft: 'Zeigen Sie die linke Hand',
   },
   placement: {
     noHand: 'Hand nicht sichtbar. Halten Sie die Hand vor die Kamera',
@@ -233,6 +240,16 @@ const de = {
       'Laut Kalibrierung ist die Bewegung für diese Übung zu klein. Wiederholen Sie die Kalibrierung oder wählen Sie eine andere Übung.',
     recalibrate: 'Kalibrierung wiederholen',
     loadError: 'Die Übungsdaten konnten nicht geladen werden.',
+    hand: {
+      question: 'Mit welcher Hand spielen Sie?',
+      auto: 'Automatisch',
+      right: 'Rechts',
+      left: 'Links',
+      rightPlaying: 'Sie spielen mit der rechten Hand',
+      leftPlaying: 'Sie spielen mit der linken Hand',
+      show: 'Zeigen Sie die Hand, mit der Sie spielen',
+      both: 'Beide Hände sind zu sehen. Lassen Sie nur eine im Bild oder drücken Sie eine Taste',
+    },
     auto: {
       startHand: 'Halten Sie die Hand hoch, um zu starten',
       startIn: 'Das Spiel startet in',
@@ -371,6 +388,7 @@ const de = {
       safe: 'Spiel „Tresor“: Daumenopposition',
       arkanoid: 'Spiel „Arkanoid“: Handbewegung nach links und rechts',
       arkade2: 'Spiel „Arkanoid mit Boni“',
+      tennis: 'Spiel „Tennis“: Handbewegung nach oben und unten',
       balloon: 'Spiel „Heißluftballon“: Öffnen und Schließen der Hand',
       keypad: 'Spiel „Zahlenschloss“: Zeigen mit gestrecktem Finger',
       garden: 'Spiel „Garten“: Pinzettengriff',
@@ -426,6 +444,15 @@ const de = {
       stats: 'Steine zerstört: {n} von {total}',
       placeHand: 'Halten Sie die Hand vor die Kamera',
       getReady: 'Bereit machen — der Ball fliegt gleich los',
+    },
+    tennis: {
+      start: 'Heben und senken Sie die Hand — der Schläger folgt ihr',
+      you: 'Sie',
+      computer: 'Computer',
+      getReady: 'Bereit machen — der Ball fliegt gleich los',
+      hit: 'Getroffen!',
+      missed: 'Ball verpasst. Strecken Sie die Hand zum Ball',
+      point: 'Punkt für Sie!',
     },
     balloon: {
       idle: 'Öffnen und schließen Sie die Hand',
@@ -955,6 +982,15 @@ const de = {
     journal: {
       all: 'Alle Übungen',
       export: 'CSV herunterladen',
+      assisted: 'Mit Hilfe des Spiels',
+      assistedOf: 'Zurückgeschlagen: {x} von {y}, davon mit Hilfe: {n}',
+      okAssisted: 'erfolgreich, mit Hilfe',
+      playingHand: 'Hand',
+      trunkNote: 'Vertikaler Bewegungsumfang der Handmitte, Anteil der Bildhöhe. Enthält auch die Bewegung des Rumpfes',
+      hands: {
+        right: 'rechts',
+        left: 'links',
+      },
       details: 'Details der Serie',
       noRepetitions: 'Keine Wiederholungen',
       date: 'Datum und Uhrzeit',

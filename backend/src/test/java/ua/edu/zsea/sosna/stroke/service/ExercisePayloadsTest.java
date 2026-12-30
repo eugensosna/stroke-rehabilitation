@@ -27,6 +27,15 @@ class ExercisePayloadsTest {
 	}
 
 	@Test
+	void tennisSeriesIsValid() {
+		final String body = MIN.replace("keypad", "tennis").replace("\"repetitions\":[]",
+				"\"assistedCount\":0,\"playingHand\":\"left\",\"repetitions\":[{\"metric\":\"Y\",\"assisted\":false}]");
+		assertThatCode(() -> ExercisePayloads.validateSeries(json(body))).doesNotThrowAnyException();
+		assertThatCode(() -> ExercisePayloads.validateCalibration(json("""
+				{"kind":"full","ranges":{"Y":{"xr":0.25,"xg":0.75,"unavailable":false}}}"""))).doesNotThrowAnyException();
+	}
+
+	@Test
 	void nestedForbiddenFieldsAreRejected() {
 		for (final String field : new String[] { "landmarks", "image", "frames" }) {
 			final String body = MIN.replace("\"repetitions\":[]",

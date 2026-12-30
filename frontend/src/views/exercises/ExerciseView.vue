@@ -17,6 +17,8 @@ import Arkade2Exercise from './Arkade2Exercise.vue'
 import OppositionSafe from './OppositionSafe.vue'
 import PinchGarden from './PinchGarden.vue'
 import PianoExercise from './PianoExercise.vue'
+import TennisExercise from './TennisExercise.vue'
+import HandPicker from '@/components/exercise/HandPicker.vue'
 import MelodyPicker from '@/components/exercise/MelodyPicker.vue'
 
 const route = useRoute()
@@ -27,6 +29,8 @@ const ready = ref(false)
 const id = computed(() => route.params.id as ExerciseId)
 const definition = computed(() => EXERCISES[id.value])
 const settings = computed(() => settingsFor(store.settings!, id.value))
+/** These games play a sound of their own for every repetition */
+const ownSounds = computed(() => isPiano.value || id.value === 'tennis')
 const isPiano = computed(() => id.value === 'isolatedFinger')
 
 /** Fingers with a sufficient calibration range */
@@ -83,13 +87,19 @@ onMounted(async () => {
       :settings="settings"
       :start-level="store.startLevel(definition.id)"
       :initial-target="availableFingers[0] ?? definition.defaultTarget"
-      :success-sound="!isPiano"
+      :success-sound="!ownSounds"
       :goal-sound="!isPiano"
     >
       <template v-if="isPiano" #intro="{ audio }">
         <MelodyPicker :audio="audio" />
       </template>
-      <template #default="{ exercise, audio, active }">
+      <template v-else-if="definition.playingHand" #intro="{ playing }">
+        <HandPicker v-if="playing" :playing="playing" />
+      </template>
+      <template v-if="definition.playingHand" #result="{ playing }">
+        <HandPicker v-if="playing" :playing="playing" />
+      </template>
+      <template #default="{ exercise, audio, active, hand }">
         <PinchGarden v-if="definition.id === 'pinch'" :exercise="exercise" />
         <OppositionSafe
           v-else-if="definition.id === 'opposition'"
@@ -104,6 +114,7 @@ onMounted(async () => {
         />
         <ArkanoidExercise v-else-if="definition.id === 'arkanoid'" :exercise="exercise" />
         <Arkade2Exercise v-else-if="definition.id === 'arkade2'" :exercise="exercise" :sound="audio.enabled.value" />
+        <TennisExercise v-else-if="definition.id === 'tennis'" :exercise="exercise" :audio="audio" :hand="hand" />
         <PianoExercise
           v-else-if="isPiano"
           :exercise="exercise"

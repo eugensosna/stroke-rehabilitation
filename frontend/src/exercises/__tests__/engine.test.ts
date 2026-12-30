@@ -219,7 +219,7 @@ describe('калібрування', () => {
     expect(O.unavailable).toBe(false)
     const d2 = stepRange('d2', rest, rest, DEFAULT_MODEL_CONFIG.calibration)!
     expect(d2.unavailable).toBe(true)
-    expect(availableExercises({ O, d2 })).toEqual(['keypad', 'openClose', 'arkanoid', 'arkade2']) // pointing and position are not calibrated
+    expect(availableExercises({ O, d2 })).toEqual(['keypad', 'openClose', 'arkanoid', 'arkade2', 'tennis']) // pointing and position are not calibrated
     expect(sampleMetrics(rest, ['O']).O).toHaveLength(rest.length)
     expect(stepRange('O', [], [], DEFAULT_MODEL_CONFIG.calibration)).toBeNull()
   })

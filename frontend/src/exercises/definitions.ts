@@ -5,6 +5,8 @@ import { DEFAULT_MODEL_CONFIG, type DeepPartial, type Finger, type MetricKind, t
 import type { MetricDirection } from '@/model/calibration'
 import type { FrameMetrics } from '@/model/metrics'
 import type { ControlMetric, ExerciseId, ExerciseSettings } from '@/types/exercise'
+import type { PlayingHandOptions } from '@/composables/usePlayingHand'
+import { TENNIS_CONFIG } from '@/games/tennis'
 import { t } from '@/i18n'
 
 export interface ExerciseDefinition {
@@ -30,6 +32,8 @@ export interface ExerciseDefinition {
   control?: 'pointer' | 'position'
   /** The series lasts until the game field is cleared, not for a set number of repetitions */
   untilCleared?: boolean
+  /** The game is played with a set hand: the patient chooses it or it is recognised before the series */
+  playingHand?: PlayingHandOptions
   /** Model parameters that differ for this exercise (take priority over the settings) */
   config?: DeepPartial<ModelConfig>
 }
@@ -41,7 +45,8 @@ export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
       return m.O
     case 'Z':
     case 'X':
-      // Z depends on the base distance s₀ (engine state), X on the frame size; computed by the engine
+    case 'Y':
+      // Z depends on the base distance s₀ (engine state), X and Y on the frame size; computed by the engine
       return 0
     case 'd2':
     case 'd3':
@@ -57,7 +62,7 @@ export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
 export function metricInfo(metric: ControlMetric): { kind: MetricKind; direction: MetricDirection } {
   if (metric === 'O') return { kind: 'openness', direction: 'increasing' }
   if (metric === 'Z') return { kind: 'depth', direction: 'increasing' }
-  if (metric === 'X') return { kind: 'position', direction: 'increasing' }
+  if (metric === 'X' || metric === 'Y') return { kind: 'position', direction: 'increasing' }
   if (metric.startsWith('d')) return { kind: 'distance', direction: 'decreasing' }
   return { kind: 'flexion', direction: 'increasing' }
 }
@@ -196,6 +201,25 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     control: 'position',
     untilCleared: true,
   },
+  tennis: {
+    id: 'tennis',
+    get title() {
+      return t('exerciseDefs.tennis.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.tennis.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.tennis.instruction')
+    },
+    kind: 'position',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'Y',
+    control: 'position',
+    playingHand: { detectFrames: TENNIS_CONFIG.handDetectFrames, switchFrames: TENNIS_CONFIG.handSwitchFrames },
+  },
   isolatedFinger: {
     id: 'isolatedFinger',
     get title() {
@@ -224,6 +248,7 @@ export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.keypad,
   EXERCISES.arkanoid,
   EXERCISES.arkade2,
+  EXERCISES.tennis,
 ]
 
 /** Control metrics of the exercise (for all possible fingers) */

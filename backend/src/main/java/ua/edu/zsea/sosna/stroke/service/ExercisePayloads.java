@@ -21,11 +21,11 @@ public final class ExercisePayloads {
 
 	/** Client exercise identifiers */
 	public static final Set<String> EXERCISE_IDS = Set.of("pinch", "opposition", "keypad", "openClose",
-			"isolatedFinger", "arkanoid", "arkade2");
+			"isolatedFinger", "arkanoid", "arkade2", "tennis");
 
 	/** Control metrics */
 	public static final Set<String> CONTROL_METRICS = Set.of("d2", "d3", "d4", "d5", "O", "Phi1", "Phi2", "Phi3",
-			"Phi4", "Phi5", "Z", "X");
+			"Phi4", "Phi5", "Z", "X", "Y");
 
 	public static final Set<String> CALIBRATION_KINDS = Set.of("full", "short");
 

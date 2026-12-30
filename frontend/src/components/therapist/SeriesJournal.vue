@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/user-profile/EmptyState.vue'
 import { EXERCISE_LIST } from '@/exercises/definitions'
 import { localeTag } from '@/i18n'
-import { downloadCsv, exerciseTitle, formatAmplitude, groupByDay, lowQuality, metricLabel, MIN_DETECTION_PCT, MIN_FPS, num, unitOf } from '@/utils/journal'
+import { assistedText, downloadCsv, exerciseTitle, formatAmplitude, groupByDay, lowQuality, metricLabel, MIN_DETECTION_PCT, MIN_FPS, num, unitOf } from '@/utils/journal'
 import type { ExerciseId, RepetitionReport, SeriesRecord } from '@/types/exercise'
 
 const props = defineProps<{ series: SeriesRecord[]; patientName: string }>()
@@ -90,8 +90,13 @@ const control =
                   ⚠ {{ t('therapist.quality.low') }}
                 </span>
               </td>
-              <td class="px-3 py-2.5">{{ s.successes }} / {{ s.attempts }} ({{ pct(s.successRatePct) }})</td>
-              <td class="px-3 py-2.5">{{ formatAmplitude(s.meanAmplitude, s.amplitudeUnit) }} / {{ formatAmplitude(s.maxAmplitude, s.amplitudeUnit) }}</td>
+              <td class="px-3 py-2.5">{{ s.successes }} / {{ s.attempts }} ({{ pct(s.successRatePct) }})
+                <span v-if="assistedText(s)" class="block text-xs font-medium" data-testid="assisted">{{ assistedText(s) }}</span>
+                <span v-if="s.playingHand" class="block text-xs" data-testid="playing-hand">
+                  {{ t('therapist.journal.playingHand') }}: {{ t(`therapist.journal.hands.${s.playingHand}`) }}
+                </span>
+              </td>
+              <td class="px-3 py-2.5" :title="s.ranges.some((r) => r.metric === 'Y') ? t('therapist.journal.trunkNote') : undefined">{{ formatAmplitude(s.meanAmplitude, s.amplitudeUnit) }} / {{ formatAmplitude(s.maxAmplitude, s.amplitudeUnit) }}</td>
               <td class="px-3 py-2.5">{{ num(s.frequencyHz, 2) }}</td>
               <td class="px-3 py-2.5">{{ pct(s.rhythmCvPct) }}</td>
               <td class="px-3 py-2.5">{{ num(s.meanHoldTimeS, 1) }}</td>
@@ -122,7 +127,7 @@ const control =
                       <td class="py-1 pr-4">{{ r.index }}</td>
                       <td class="py-1 pr-4">{{ r.target ? t(`fingers.${r.target}`) : '—' }}</td>
                       <td class="py-1 pr-4" :class="r.success ? 'text-success-700 dark:text-success-500' : 'text-error-600 dark:text-error-500'">
-                        {{ r.success ? t('therapist.journal.ok') : t('therapist.journal.failed') }}
+                        {{ r.success ? t(r.assisted ? 'therapist.journal.okAssisted' : 'therapist.journal.ok') : t('therapist.journal.failed') }}
                       </td>
                       <td class="py-1 pr-4">{{ r.level }}</td>
                       <td class="py-1 pr-4">{{ formatAmplitude(r.amplitude, s.amplitudeUnit) }}</td>

@@ -16,6 +16,7 @@ import { useCompactGameView } from '@/composables/useCompactGameView'
 import { useExerciseAudio } from '@/composables/useExerciseAudio'
 import { REPLAY_COUNTDOWN_S, START_COUNTDOWN_S, useHandCountdown } from '@/composables/useHandCountdown'
 import { useHandLandmarks } from '@/composables/useHandLandmarks'
+import { usePlayingHand } from '@/composables/usePlayingHand'
 import { FINGER_NAMES, type ExerciseDefinition } from '@/exercises/definitions'
 import type { Finger } from '@/model/config'
 import { useExerciseStore } from '@/store/exercise_store'
@@ -45,7 +46,19 @@ const store = useExerciseStore()
 const thumb = ref<InstanceType<typeof CameraThumbnail> | null>(null)
 const videoRef = computed(() => thumb.value?.video ?? null)
 
-const source = useHandLandmarks(videoRef)
+/** Choice of the hand for the games played with a set one */
+const playing = props.definition.playingHand ? usePlayingHand(props.definition.playingHand) : null
+const source = useHandLandmarks(
+  videoRef,
+  playing ? { hand: playing.handedness, handSwitchFrames: props.definition.playingHand?.switchFrames } : {},
+)
+if (playing) onUnmounted(source.onFrame(playing.handleFrame))
+/** The game knows which hand it is played with */
+const handReady = computed(() => !playing || playing.hand.value !== null)
+/** Only the other hand is in the frame */
+const wrongHand = computed(() =>
+  playing?.otherOnly.value ? (playing.hand.value === 'right' ? 'hints.showRight' : 'hints.showLeft') : null,
+)
 const exercise = useExercise(props.definition, props.calibration, props.settings, source, {
   startLevel: props.startLevel,
   target: props.initialTarget,
@@ -74,6 +87,7 @@ async function saveSeries() {
 exercise.on('seriesComplete', () => {
   autoCancelled.value = false
   screen.value = 'result'
+  playing?.unlock()
   void saveSeries()
 })
 
@@ -93,17 +107,27 @@ if (isDemoMode()) {
       isolatedFinger: 'flex',
       arkanoid: 'sweep',
       arkade2: 'sweep',
+      tennis: 'lift',
     } as const
     setDemoIntent({ kind: kind[props.definition.id], k })
   })
 }
 
+/** The hand stays the same until the end of the series */
+function lockHand() {
+  if (!playing) return
+  playing.lock()
+  exercise.setPlayingHand(playing.hand.value)
+}
+
 function begin() {
+  lockHand()
   screen.value = 'playing'
   exercise.start()
 }
 
 function again() {
+  lockHand()
   screen.value = 'playing'
   exercise.restart()
 }
@@ -113,7 +137,7 @@ function again() {
 const autoCancelled = ref(false)
 const unsaved = computed(() => screen.value === 'result' && exercise.saveStatus.value?.type === 'error')
 const autoOffered = computed(() => screen.value !== 'playing' && source.running.value && !saving.value)
-const autoActive = computed(() => autoOffered.value && !autoCancelled.value && !unsaved.value)
+const autoActive = computed(() => autoOffered.value && !autoCancelled.value && !unsaved.value && handReady.value)
 const countdown = useHandCountdown(source, {
   active: autoActive,
   seconds: () => (screen.value === 'intro' ? START_COUNTDOWN_S : REPLAY_COUNTDOWN_S),
@@ -211,7 +235,7 @@ const gameOpacity = computed(() => {
 
       <div class="game-area relative overflow-hidden rounded-2xl border border-gray-300 bg-white dark:border-gray-700">
         <div class="game-layer" :style="{ opacity: gameOpacity }">
-          <slot :exercise="exercise" :audio="audio" :active="screen === 'playing'" />
+          <slot :exercise="exercise" :audio="audio" :active="screen === 'playing'" :hand="playing?.hand.value ?? null" />
         </div>
 
         <!-- Hint -->
@@ -221,7 +245,7 @@ const gameOpacity = computed(() => {
           role="status"
           data-testid="hint"
         >
-          {{ exercise.hint.value.text }}
+          {{ wrongHand && exercise.hint.value.id === 'handLost' ? $t(wrongHand) : exercise.hint.value.text }}
         </div>
 
         <!-- Pause: hand lost -->
@@ -233,7 +257,7 @@ const gameOpacity = computed(() => {
         >
           <p class="text-4xl font-bold text-gray-900 dark:text-white">{{ $t('exercise.pause') }}</p>
           <p class="max-w-xl text-2xl text-gray-800 dark:text-gray-200">
-            {{ $t('exercise.pauseText') }}
+            {{ $t(wrongHand ?? 'exercise.pauseText') }}
           </p>
         </div>
 
@@ -247,7 +271,7 @@ const gameOpacity = computed(() => {
           <!-- exercise-specific options before the start (e.g. the piano melody) -->
           <!-- choosing an option starts the countdown over -->
           <div class="contents" @pointerdown="countdown.reset" @change="countdown.reset">
-            <slot name="intro" :audio="audio" />
+            <slot name="intro" :audio="audio" :playing="playing" />
           </div>
           <p v-if="exercise.target.value" class="text-2xl text-gray-800 dark:text-gray-200">
             {{ $t('exercise.finger') }}: <b>{{ FINGER_NAMES[exercise.target.value] }}</b>
@@ -263,7 +287,7 @@ const gameOpacity = computed(() => {
           </p>
           <div class="flex flex-wrap justify-center gap-3">
             <!-- fallback for starting without the countdown -->
-            <BigButton :disabled="!source.running.value" @click="begin">{{ $t('common.start') }}</BigButton>
+            <BigButton :disabled="!source.running.value || !handReady" @click="begin">{{ $t('common.start') }}</BigButton>
             <BigButton v-if="source.error.value && !source.running.value" variant="secondary" @click="source.start()">
               {{ $t('common.tryAgain') }}
             </BigButton>
@@ -300,8 +324,12 @@ const gameOpacity = computed(() => {
           <p v-if="exercise.saveStatus.value" :class="['mt-5 rounded-xl border-2 px-4 py-3 text-2xl', statusClass]" role="status">
             {{ exercise.saveStatus.value.text }}
           </p>
+          <!-- options for the next series; choosing one starts the countdown over -->
+          <div v-if="$slots.result" class="mt-6" @pointerdown="countdown.reset">
+            <slot name="result" :playing="playing" />
+          </div>
           <div class="mt-6 flex flex-wrap gap-3">
-            <BigButton variant="success" @click="again">{{ $t('exercise.result.again') }}</BigButton>
+            <BigButton variant="success" :disabled="!handReady" @click="again">{{ $t('exercise.result.again') }}</BigButton>
             <BigButton v-if="exercise.saveStatus.value?.type === 'error' && !exercise.consentRequired.value" variant="secondary" @click="saveSeries">
               {{ $t('exercise.result.saveAgain') }}
             </BigButton>

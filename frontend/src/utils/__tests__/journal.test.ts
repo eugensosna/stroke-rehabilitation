@@ -3,7 +3,7 @@ import { EXERCISES } from '@/exercises/definitions'
 import { withCurrentDxMin } from '@/exercises/calibration'
 import { settingsFor, withDefaultSettings } from '@/services/exercise_service'
 import type { SeriesRecord } from '@/types/exercise'
-import { flexionByFinger, formatAmplitude, groupByDay, isolationByFinger, journalCsv, lowQuality, metricLabel, rangeHistory, trends } from '@/utils/journal'
+import { assistedText, flexionByFinger, formatAmplitude, groupByDay, isolationByFinger, journalCsv, lowQuality, metricLabel, rangeHistory, trends } from '@/utils/journal'
 import { editableSettings, LEVEL_FIELDS, RANGE_FIELDS, readField, validateSettings, writeField } from '@/utils/settingsForm'
 import { currentRole } from '@/utils/role'
 
@@ -50,13 +50,20 @@ describe('журнал фахівця', () => {
     const csv = journalCsv([series({})])
     expect(csv.startsWith('﻿')).toBe(true)
     const [header, row] = csv.slice(1).split('\r\n')
-    expect(header!.split(';')).toHaveLength(19)
+    expect(header!.split(';')).toHaveLength(21)
     const cells = row!.split(';')
-    expect(cells).toHaveLength(19)
+    expect(cells).toHaveLength(21)
     expect(cells[5]).toBe('62,5')
     expect(cells[8]).toBe('')
     expect(cells[18]).toBe('достатня')
     expect(cells[1]).toBe(EXERCISES.isolatedFinger.title)
+  })
+
+  it('теніс: удари з допомогою і рука в журналі та CSV', () => {
+    const tennis = series({ exerciseId: 'tennis', attempts: 10, successes: 8, assistedCount: 3, playingHand: 'left' })
+    expect(assistedText(tennis)).toBe('Відбито: 8 з 10, з них з допомогою: 3')
+    expect(assistedText(series({}))).toBeNull()
+    expect(journalCsv([tennis]).trimEnd().split(';').slice(-2)).toEqual(['3', 'ліва'])
   })
 
   it('одиниці та позначення показників', () => {

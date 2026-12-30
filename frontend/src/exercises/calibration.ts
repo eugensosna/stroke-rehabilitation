@@ -53,7 +53,7 @@ export const CALIBRATION_STEPS: CalibrationStep[] = [
   ...([1, 2, 3, 4, 5] as const).map((k) => step({ id: `flex${k}`, image: 'flex', finger: k, metrics: [`Phi${k}`] })),
 ]
 
-/** Calibration step for a metric (Z and X are not calibrated) */
+/** Calibration step for a metric (Z, X and Y are not calibrated) */
 const STEP_BY_METRIC: Partial<Record<ControlMetric, CalibrationStepId>> = {
   O: 'openClose',
   d2: 'pinch',
@@ -174,6 +174,8 @@ export const DEFAULT_CALIBRATION_RANGES: Readonly<Record<ControlMetric, StoredRa
   Z: { xr: 0, xg: 0.2, unavailable: false },
   // paddle: the palm centre from 25 % to 75 % of the frame width covers the whole field
   X: { xr: 0.25, xg: 0.75, unavailable: false },
+  // the same for the frame height
+  Y: { xr: 0.25, xg: 0.75, unavailable: false },
 }
 
 /** Ranges for an exercise: the patient's own calibration, and default values for metrics without one */

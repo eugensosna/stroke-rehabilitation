@@ -25,6 +25,11 @@ export interface HandFrame {
   /** performance.now() at the moment the frame was captured, ms */
   timestamp: number
   source: TrackingMode
+  /**
+   * Games played with a set hand: labels of all hands in the frame. `landmarks` then belong only to the set hand,
+   * null — it is not in the frame even if the other one is.
+   */
+  visibleHands?: (Handedness | null)[]
 }
 
 /** Session recording for experiments (landmarks only, no images) */

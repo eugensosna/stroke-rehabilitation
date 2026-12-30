@@ -6,14 +6,19 @@ import type { Finger, LevelParams, MetricKind } from '@/model/config'
 import type { TrackingMode } from './landmarks'
 
 /** Exercises from table 2.1 of the thesis */
-export type ExerciseId = 'pinch' | 'opposition' | 'keypad' | 'openClose' | 'isolatedFinger' | 'arkanoid' | 'arkade2'
+export type ExerciseId = 'pinch' | 'opposition' | 'keypad' | 'openClose' | 'isolatedFinger' | 'arkanoid' | 'arkade2' | 'tennis'
+
+/** The patient's hand the game is played with */
+export type PlayingHand = 'left' | 'right'
 
 /**
  * Control metrics: d_2..d_5 (fractions of s), O (fractions of s), Φ_1..Φ_5 (rad in the model, degrees in reports),
  * Z — approach of the hand to the camera, fraction of the initial distance: Z = 1 − s₀/s;
- * X — horizontal position of the palm centre on screen, fraction of the frame width (0 — left).
+ * X — horizontal position of the palm centre on screen, fraction of the frame width (0 — left);
+ * Y — height of the palm centre, fraction of the frame height (0 — bottom). Its amplitude is the vertical range of the
+ * hand in the frame, so it also contains the movement of the trunk.
  */
-export type ControlMetric = 'd2' | 'd3' | 'd4' | 'd5' | 'O' | 'Phi1' | 'Phi2' | 'Phi3' | 'Phi4' | 'Phi5' | 'Z' | 'X'
+export type ControlMetric = 'd2' | 'd3' | 'd4' | 'd5' | 'O' | 'Phi1' | 'Phi2' | 'Phi3' | 'Phi4' | 'Phi5' | 'Z' | 'X' | 'Y'
 
 /** Calibration range in model units (radians for angles, fractions of s for distances) */
 export interface StoredRange {
@@ -83,6 +88,8 @@ export interface RepetitionReport {
   goalS: number | null
   endS: number
   success: boolean
+  /** The game helped to complete the repetition (only games with help) */
+  assisted?: boolean
   level: number
   /** A_m in degrees (angles) or fractions of s (distances) */
   amplitude: number | null
@@ -115,6 +122,10 @@ export interface SeriesReport {
   /** N, N_s */
   attempts: number
   successes: number
+  /** Successful repetitions completed with the help of the game (only games with help) */
+  assistedCount?: number
+  /** The hand the series was played with (only games with a choice of the hand) */
+  playingHand?: PlayingHand
   /** N_s/N, % (null if there were no attempts) */
   successRatePct: number | null
   /** Ā, A_max — degrees or fractions of s */

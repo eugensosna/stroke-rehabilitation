@@ -3,7 +3,7 @@
  * The game receives only u, the state machine state, hints and events — no landmarks.
  */
 import { computed, getCurrentInstance, onUnmounted, readonly, ref, shallowRef } from 'vue'
-import { ExerciseEngine, HINT_TEXTS, type EngineFeedback, type HintId, type PointerJudge } from '@/exercises/engine'
+import { ExerciseEngine, HINT_TEXTS, type EngineFeedback, type GameOutcomeOptions, type HintId, type PointerJudge } from '@/exercises/engine'
 import { buildSeriesReport } from '@/exercises/report'
 import type { ExerciseDefinition } from '@/exercises/definitions'
 import { thetaG } from '@/model/adaptation'
@@ -11,7 +11,7 @@ import type { Finger } from '@/model/config'
 import type { FsmEvent, FsmEventType, FsmState } from '@/model/exerciseFsm'
 import { isConsentRequired } from '@/services/privacy_service'
 import { ExerciseService } from '@/services/exercise_service'
-import type { CalibrationRanges, ExerciseSettings, SeriesRecord, SeriesReport } from '@/types/exercise'
+import type { CalibrationRanges, ExerciseSettings, PlayingHand, SeriesRecord, SeriesReport } from '@/types/exercise'
 import type { SaveStatus } from '@/types/game'
 import type { HandFrame } from '@/types/landmarks'
 import { isGuest } from '@/services/mock_adapter'
@@ -71,6 +71,7 @@ export function useExercise(
 
   const listeners = new Map<ExerciseEventType, Set<(e: ExerciseEvent) => void>>()
   let startedAt = new Date()
+  let playingHand: PlayingHand | null = null
   let pointerJudge: PointerJudge | null = null
   let seriesStartT: number | null = null
   let warshipChecked = false
@@ -136,9 +137,9 @@ export function useExercise(
   }
 
   /** Position control: the game reports the repetition result (ball hit / missed) */
-  function reportOutcome(success: boolean) {
+  function reportOutcome(success: boolean, options?: GameOutcomeOptions) {
     if (!running.value || finished.value) return
-    const events = engine.value.gameOutcome(success)
+    const events = engine.value.gameOutcome(success, options)
     if (events.length) applyEvents(events, events[0].t)
   }
 
@@ -189,6 +190,11 @@ export function useExercise(
     engine.value.setPointerJudge(judge)
   }
 
+  /** The hand the next series is played with (for the report) */
+  function setPlayingHand(hand: PlayingHand | null) {
+    playingHand = hand
+  }
+
   function setTarget(k: Finger | null) {
     engine.value.setTarget(k)
     target.value = engine.value.target
@@ -207,6 +213,7 @@ export function useExercise(
       seriesStartT: seriesStartT ?? 0,
       frameStats: e.frameStats(),
       isolationEps: e.config.isolationEps,
+      playingHand,
     })
   }
 
@@ -267,6 +274,7 @@ export function useExercise(
     restart,
     finish,
     setTarget,
+    setPlayingHand,
     setPointerJudge,
     reportOutcome,
     setField,

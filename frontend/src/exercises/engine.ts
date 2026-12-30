@@ -3,7 +3,7 @@
  * Works the same with a live source and with a recorded session (replay gives the same results).
  */
 import { normalize } from '@/model/calibration'
-import { mergeConfig, OPPOSED_FINGERS, type Finger, type ModelConfig, type OpposedFinger } from '@/model/config'
+import { FINGERS, mergeConfig, OPPOSED_FINGERS, type Finger, type ModelConfig, type OpposedFinger } from '@/model/config'
 import { toIsotropic, type Vec3 } from '@/model/coords'
 import { levelThresholds, Staircase } from '@/model/adaptation'
 import { ExerciseFsm, type FsmEvent, type FsmState, type RepetitionRecord } from '@/model/exerciseFsm'
@@ -12,9 +12,10 @@ import { isolationIndex, movedFingers } from '@/model/isolation'
 import { computeFrameMetrics, type FrameMetrics } from '@/model/metrics'
 import { amplitude, mean } from '@/model/temporal'
 import type { HandFrame, Handedness, TrackingMode } from '@/types/landmarks'
-import type { CalibrationRanges, ControlMetric, ExerciseSettings } from '@/types/exercise'
+import type { CalibrationRanges, ControlMetric, ExerciseSettings, StoredRange } from '@/types/exercise'
 import { metricValue, type ExerciseDefinition } from './definitions'
 import { pointingFinger } from './pointer'
+import { handReach, type Reach } from './reach'
 import { tipIndex } from '@/model/coords'
 import { t } from '@/i18n'
 
@@ -70,6 +71,14 @@ export interface EngineRepetition extends RepetitionRecord {
   metric: ControlMetric
   /** Joint angles (rad) in the frame with maximum u */
   peakJoints: Record<Finger, number[]> | null
+  /** The game helped to complete the repetition; undefined — the game gives no help */
+  assisted?: boolean
+}
+
+/** Result of a repetition determined by the game */
+export interface GameOutcomeOptions {
+  /** Successful with the help of the game: counts as a success but does not raise the level */
+  assisted?: boolean
 }
 
 /** Feedback for the game (without landmarks) */
@@ -95,6 +104,8 @@ export interface EngineFeedback {
    * Only for display in the browser, never included in reports.
    */
   hand?: { x: number; y: number }[] | null
+  /** Vertical position control: the interval occupied by the hand on the scale of u; null — no hand */
+  reach?: Reach | null
 }
 
 export interface EngineUpdate {
@@ -214,9 +225,10 @@ export class ExerciseEngine {
   /**
    * Position control: the game determines the repetition result (ball hit — success, missed — failure).
    * A repetition covers the frames since the previous result; A_m is the range of palm movement during that time.
+   * A success with help leaves the level as it is and does not count towards the two in a row needed to raise it.
    * @returns success/fail and repetitionEnd events
    */
-  gameOutcome(success: boolean): FsmEvent[] {
+  gameOutcome(success: boolean, { assisted }: GameOutcomeOptions = {}): FsmEvent[] {
     if (this.fsm.state === 'Paused') return []
     const t = this.lastT
     const s = this.posSamples
@@ -236,8 +248,8 @@ export class ExerciseEngine {
       pausedBefore: s.paused,
     }
     this.posSamples = { t: [], x: [], u: [], ts: t, paused: false }
-    this.staircase.record(success)
-    this.repetitions.push({ ...record, target: null, metric: this.metric, peakJoints: null })
+    if (!(success && assisted)) this.staircase.record(success)
+    this.repetitions.push({ ...record, target: null, metric: this.metric, peakJoints: null, assisted })
     this.restSuggested = this.checkFatigue()
     return [{ type: success ? 'success' : 'fail', t }, { type: 'repetitionEnd', t, record }]
   }
@@ -293,9 +305,12 @@ export class ExerciseEngine {
     if (this.pointerMode) {
       ;({ x, u, isolationOk } = this.pointerStep(t, P, m, frame, feedback))
     } else if (this.definition.control === 'position') {
-      x = feedback.handPos?.x
+      const vertical = this.metric === 'Y'
+      const pos = feedback.handPos
+      x = pos ? (vertical ? 1 - pos.y : pos.x) : undefined
       u = x !== undefined && range ? normalize(x, range) : 0
-      feedback.hand = P ? this.screenPoints(P, frame.width, frame.height) : null
+      if (vertical) feedback.reach = P && x !== undefined && range ? this.reach(P, x, frame.height, range) : null
+      else feedback.hand = P ? this.screenPoints(P, frame.width, frame.height) : null
       if (x !== undefined) {
         const s = this.posSamples
         s.ts ??= t
@@ -455,6 +470,12 @@ export class ExerciseEngine {
   private screenPoints(P: Vec3[], W: number, H: number): { x: number; y: number }[] {
     const mirrored = this.options.mirrored !== false
     return P.map((p) => ({ x: mirrored ? 1 - p.x / W : p.x / W, y: p.y / H }))
+  }
+
+  /** Interval from the lowest to the highest fingertip including the palm centre, on the scale of u */
+  private reach(P: Vec3[], center: number, H: number, range: StoredRange): Reach {
+    const { top, bottom } = handReach(center, FINGERS.map((k) => 1 - P[tipIndex(k)].y / H))
+    return { top: normalize(top, range), bottom: normalize(bottom, range) }
   }
 
   private thumbSide(P: Vec3[]): 'left' | 'right' | null {

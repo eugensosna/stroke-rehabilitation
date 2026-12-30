@@ -160,6 +160,11 @@ const en: Messages = {
       instruction:
         'Move your hand left and right — the paddle follows your palm. Break all bricks and catch bonuses: a big ball and multiple balls.',
     },
+    tennis: {
+      title: 'Moving the hand up and down',
+      gameTitle: 'Tennis',
+      instruction: 'Raise and lower your hand — the paddle follows it. Return the ball while the computer plays on the other side.',
+    },
     isolatedFinger: {
       title: 'Isolated finger movements',
       gameTitle: 'Piano',
@@ -173,6 +178,8 @@ const en: Messages = {
     unavailable: 'The movement is too small for this exercise. Repeat the calibration',
     rest: 'Looks like you are tired. Take a minute to rest',
     straightFinger: 'Straighten one finger — the index or another one',
+    showRight: 'Show your right hand',
+    showLeft: 'Show your left hand',
   },
   placement: {
     noHand: 'Hand not visible. Place your hand in front of the camera',
@@ -225,6 +232,16 @@ const en: Messages = {
       'According to the calibration, the movement is too small for this exercise. Repeat the calibration or choose another exercise.',
     recalibrate: 'Repeat calibration',
     loadError: 'Could not load exercise data.',
+    hand: {
+      question: 'Which hand do you play with?',
+      auto: 'Automatic',
+      right: 'Right',
+      left: 'Left',
+      rightPlaying: 'You play with your right hand',
+      leftPlaying: 'You play with your left hand',
+      show: 'Show the hand you will play with',
+      both: 'Both hands are visible. Leave one in view or press a button',
+    },
     auto: {
       startHand: 'Hold your hand up to start',
       startIn: 'The game starts in',
@@ -358,6 +375,7 @@ const en: Messages = {
       safe: 'Game “Safe”: thumb opposition',
       arkanoid: 'Game “Arkanoid”: moving the hand left and right',
       arkade2: 'Game “Arkanoid with bonuses”',
+      tennis: 'Game “Tennis”: moving the hand up and down',
       balloon: 'Game “Hot-Air Balloon”: opening and closing the hand',
       keypad: 'Game “Code Lock”: pointing with a straight finger',
       garden: 'Game “Garden”: pinch grip',
@@ -413,6 +431,15 @@ const en: Messages = {
       stats: 'Bricks broken: {n} of {total}',
       placeHand: 'Place your hand in front of the camera',
       getReady: 'Get ready — the ball is about to fly',
+    },
+    tennis: {
+      start: 'Raise and lower your hand — the paddle follows it',
+      you: 'You',
+      computer: 'Computer',
+      getReady: 'Get ready — the ball is about to fly',
+      hit: 'Nice hit!',
+      missed: 'Ball missed. Reach for the ball with your hand',
+      point: 'Your point!',
     },
     balloon: {
       idle: 'Open and close your hand',
@@ -937,6 +964,15 @@ const en: Messages = {
     journal: {
       all: 'All exercises',
       export: 'Download CSV',
+      assisted: 'With help of the game',
+      assistedOf: 'Returned: {x} of {y}, with help: {n}',
+      okAssisted: 'successful, with help',
+      playingHand: 'Hand',
+      trunkNote: 'Vertical range of the palm centre, fraction of the frame height. It also contains the movement of the trunk',
+      hands: {
+        right: 'right',
+        left: 'left',
+      },
       details: 'Series details',
       noRepetitions: 'No repetitions',
       date: 'Date and time',
