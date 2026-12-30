@@ -40,6 +40,7 @@ with.
 | Hot-Air Balloon | Opening and closing the hand | hand openness |
 | Arkanoid / Arkanoid with bonuses | Moving the hand left and right | palm position |
 | Tennis | Moving the hand up and down | palm height |
+| Fruit and Sabre | Wide hand movements in all directions | palm position |
 | Piano | Isolated finger movements | bending only the finger of the glowing key; every key plays its note, and simple public-domain melodies (Ode to Joy, Frère Jacques, Jingle Bells …) show which key comes next |
 
 | Calibration | Garden | Series result |

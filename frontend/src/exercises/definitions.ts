@@ -34,6 +34,12 @@ export interface ExerciseDefinition {
   untilCleared?: boolean
   /** The game is played with a set hand: the patient chooses it or it is recognised before the series */
   playingHand?: PlayingHandOptions
+  /** Repetitions per series until the specialist sets an own value for this exercise */
+  defaultRepetitions?: number
+  /** The hand moves in all directions: the report also has the vertical amplitude */
+  allDirections?: boolean
+  /** A helper may be switched on during the series: the report has its share of the time and the reason of the end */
+  helper?: boolean
   /** Model parameters that differ for this exercise (take priority over the settings) */
   config?: DeepPartial<ModelConfig>
 }
@@ -84,6 +90,11 @@ export const FINGER_NAMES: Record<Finger, string> = {
   get 5() {
     return t('fingers.5')
   },
+}
+
+const HAND_FRAMES: PlayingHandOptions = {
+  detectFrames: TENNIS_CONFIG.handDetectFrames,
+  switchFrames: TENNIS_CONFIG.handSwitchFrames,
 }
 
 export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
@@ -218,7 +229,30 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     defaultTarget: null,
     metric: () => 'Y',
     control: 'position',
-    playingHand: { detectFrames: TENNIS_CONFIG.handDetectFrames, switchFrames: TENNIS_CONFIG.handSwitchFrames },
+    playingHand: HAND_FRAMES,
+  },
+  fruits: {
+    id: 'fruits',
+    get title() {
+      return t('exerciseDefs.fruits.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.fruits.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.fruits.instruction')
+    },
+    kind: 'position',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'X',
+    control: 'position',
+    playingHand: HAND_FRAMES,
+    // ten fruits pass too quickly
+    defaultRepetitions: 30,
+    allDirections: true,
+    helper: true,
   },
   isolatedFinger: {
     id: 'isolatedFinger',
@@ -249,6 +283,7 @@ export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.arkanoid,
   EXERCISES.arkade2,
   EXERCISES.tennis,
+  EXERCISES.fruits,
 ]
 
 /** Control metrics of the exercise (for all possible fingers) */

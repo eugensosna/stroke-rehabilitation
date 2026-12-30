@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 import { api } from './api'
-import { DEFAULT_EXERCISE_SETTINGS } from '@/exercises/definitions'
+import { DEFAULT_EXERCISE_SETTINGS, EXERCISES } from '@/exercises/definitions'
 import type {
   ExerciseConfig,
   ExerciseId,
@@ -27,7 +27,8 @@ export function withDefaultSettings(s: Partial<ExerciseSettings>): ExerciseSetti
 /** Settings for one exercise: its own series length, pace and levels instead of the common ones */
 export function settingsFor(s: ExerciseSettings, id: ExerciseId): ExerciseSettings {
   const own: Partial<ExerciseConfig> = s.perExercise?.[id] ?? {}
-  return { ...s, ...own, levels: { ...s.levels, ...own.levels } }
+  const repetitionsPerSeries = EXERCISES[id]?.defaultRepetitions ?? s.repetitionsPerSeries
+  return { ...s, repetitionsPerSeries, ...own, levels: { ...s.levels, ...own.levels } }
 }
 
 /** Series reports and exercise settings. Contract — docs/api-exercise.md */

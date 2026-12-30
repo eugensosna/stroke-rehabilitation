@@ -23,7 +23,7 @@ const scene = new TennisScene({
   },
   onMiss: () => {
     tone(220, 0.2, 0, 0.1)
-    props.exercise.reportOutcome(false)
+    props.exercise.reportOutcome(false, { assisted: false })
   },
   onComputerHit: () => tone(440, 0.1),
   onWall: () => tone(300, 0.05, 0, 0.05),

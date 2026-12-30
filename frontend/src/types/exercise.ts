@@ -6,10 +6,13 @@ import type { Finger, LevelParams, MetricKind } from '@/model/config'
 import type { TrackingMode } from './landmarks'
 
 /** Exercises from table 2.1 of the thesis */
-export type ExerciseId = 'pinch' | 'opposition' | 'keypad' | 'openClose' | 'isolatedFinger' | 'arkanoid' | 'arkade2' | 'tennis'
+export type ExerciseId = 'pinch' | 'opposition' | 'keypad' | 'openClose' | 'isolatedFinger' | 'arkanoid' | 'arkade2' | 'tennis' | 'fruits'
 
 /** The patient's hand the game is played with */
 export type PlayingHand = 'left' | 'right'
+
+/** Why a series ended: all repetitions done, a bomb was cut, stopped with the button */
+export type EndReason = 'completed' | 'bomb' | 'stopped'
 
 /**
  * Control metrics: d_2..d_5 (fractions of s), O (fractions of s), Φ_1..Φ_5 (rad in the model, degrees in reports),
@@ -93,6 +96,8 @@ export interface RepetitionReport {
   level: number
   /** A_m in degrees (angles) or fractions of s (distances) */
   amplitude: number | null
+  /** Vertical range of the palm centre, fraction of the frame height (only games with movements in all directions) */
+  amplitudeY?: number | null
   /** Hold time, s */
   holdTimeS: number
   /** I_k for isolated movements */
@@ -126,6 +131,9 @@ export interface SeriesReport {
   assistedCount?: number
   /** The hand the series was played with (only games with a choice of the hand) */
   playingHand?: PlayingHand
+  /** Only games with a helper: why the series ended and the share of the active time with the helper, % */
+  endReason?: EndReason
+  helperShare?: number
   /** N_s/N, % (null if there were no attempts) */
   successRatePct: number | null
   /** Ā, A_max — degrees or fractions of s */

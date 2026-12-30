@@ -19,6 +19,7 @@ import PinchGarden from './PinchGarden.vue'
 import PianoExercise from './PianoExercise.vue'
 import TennisExercise from './TennisExercise.vue'
 import HandPicker from '@/components/exercise/HandPicker.vue'
+import FruitsExercise from './FruitsExercise.vue'
 import MelodyPicker from '@/components/exercise/MelodyPicker.vue'
 
 const route = useRoute()
@@ -30,7 +31,7 @@ const id = computed(() => route.params.id as ExerciseId)
 const definition = computed(() => EXERCISES[id.value])
 const settings = computed(() => settingsFor(store.settings!, id.value))
 /** These games play a sound of their own for every repetition */
-const ownSounds = computed(() => isPiano.value || id.value === 'tennis')
+const ownSounds = computed(() => isPiano.value || id.value === 'tennis' || id.value === 'fruits')
 const isPiano = computed(() => id.value === 'isolatedFinger')
 
 /** Fingers with a sufficient calibration range */
@@ -115,6 +116,7 @@ onMounted(async () => {
         <ArkanoidExercise v-else-if="definition.id === 'arkanoid'" :exercise="exercise" />
         <Arkade2Exercise v-else-if="definition.id === 'arkade2'" :exercise="exercise" :sound="audio.enabled.value" />
         <TennisExercise v-else-if="definition.id === 'tennis'" :exercise="exercise" :audio="audio" :hand="hand" />
+        <FruitsExercise v-else-if="definition.id === 'fruits'" :exercise="exercise" :audio="audio" />
         <PianoExercise
           v-else-if="isPiano"
           :exercise="exercise"

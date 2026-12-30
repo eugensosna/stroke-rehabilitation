@@ -50,9 +50,9 @@ describe('журнал фахівця', () => {
     const csv = journalCsv([series({})])
     expect(csv.startsWith('﻿')).toBe(true)
     const [header, row] = csv.slice(1).split('\r\n')
-    expect(header!.split(';')).toHaveLength(21)
+    expect(header!.split(';')).toHaveLength(23)
     const cells = row!.split(';')
-    expect(cells).toHaveLength(21)
+    expect(cells).toHaveLength(23)
     expect(cells[5]).toBe('62,5')
     expect(cells[8]).toBe('')
     expect(cells[18]).toBe('достатня')
@@ -63,7 +63,15 @@ describe('журнал фахівця', () => {
     const tennis = series({ exerciseId: 'tennis', attempts: 10, successes: 8, assistedCount: 3, playingHand: 'left' })
     expect(assistedText(tennis)).toBe('Відбито: 8 з 10, з них з допомогою: 3')
     expect(assistedText(series({}))).toBeNull()
-    expect(journalCsv([tennis]).trimEnd().split(';').slice(-2)).toEqual(['3', 'ліва'])
+    expect(journalCsv([tennis]).trimEnd().split(';').slice(-4)).toEqual(['3', 'ліва', '', ''])
+  })
+
+  it('фрукти: помічник і причина закінчення', () => {
+    const fruits = series({
+      exerciseId: 'fruits', attempts: 30, successes: 22, assistedCount: 6, playingHand: 'right', endReason: 'bomb', helperShare: 20.5,
+    })
+    expect(assistedText(fruits)).toBe('Розрізано: 22 з 30, з них з помічником: 6. Закінчено: бомба')
+    expect(journalCsv([fruits]).trimEnd().split(';').slice(-4)).toEqual(['6', 'права', 'бомба', '20,5'])
   })
 
   it('одиниці та позначення показників', () => {
@@ -131,6 +139,14 @@ describe('форма налаштувань', () => {
 
   it('типові налаштування допустимі', () => {
     expect(validateSettings(defaults())).toEqual([])
+  })
+
+  it('«Фрукти і шабля»: типово 30 повторень, решта — спільні значення; фахівець може змінити', () => {
+    const s = withDefaultSettings({ repetitionsPerSeries: 8 })
+    expect(settingsFor(s, 'fruits')).toMatchObject({ repetitionsPerSeries: 30, levels: s.levels })
+    expect(settingsFor(s, 'tennis').repetitionsPerSeries).toBe(8)
+    s.perExercise = { fruits: { repetitionsPerSeries: 12, targetFrequencyHz: 0.2, levels: s.levels } }
+    expect(settingsFor(s, 'fruits').repetitionsPerSeries).toBe(12)
   })
 
   it('перерахунок одиниць туди й назад', () => {

@@ -36,6 +36,14 @@ class ExercisePayloadsTest {
 	}
 
 	@Test
+	void fruitsSeriesIsValid() {
+		final String body = MIN.replace("keypad", "fruits").replace("\"repetitions\":[]",
+				"\"assistedCount\":0,\"endReason\":\"bomb\",\"helperShare\":12.5,"
+						+ "\"repetitions\":[{\"metric\":\"X\",\"amplitude\":0.4,\"amplitudeY\":0.3}]");
+		assertThatCode(() -> ExercisePayloads.validateSeries(json(body))).doesNotThrowAnyException();
+	}
+
+	@Test
 	void nestedForbiddenFieldsAreRejected() {
 		for (final String field : new String[] { "landmarks", "image", "frames" }) {
 			final String body = MIN.replace("\"repetitions\":[]",

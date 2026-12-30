@@ -11,7 +11,7 @@ import type { Finger } from '@/model/config'
 import type { FsmEvent, FsmEventType, FsmState } from '@/model/exerciseFsm'
 import { isConsentRequired } from '@/services/privacy_service'
 import { ExerciseService } from '@/services/exercise_service'
-import type { CalibrationRanges, ExerciseSettings, PlayingHand, SeriesRecord, SeriesReport } from '@/types/exercise'
+import type { CalibrationRanges, EndReason, ExerciseSettings, PlayingHand, SeriesRecord, SeriesReport } from '@/types/exercise'
 import type { SaveStatus } from '@/types/game'
 import type { HandFrame } from '@/types/landmarks'
 import { isGuest } from '@/services/mock_adapter'
@@ -72,6 +72,7 @@ export function useExercise(
   const listeners = new Map<ExerciseEventType, Set<(e: ExerciseEvent) => void>>()
   let startedAt = new Date()
   let playingHand: PlayingHand | null = null
+  let endReason: EndReason = 'completed'
   let pointerJudge: PointerJudge | null = null
   let seriesStartT: number | null = null
   let warshipChecked = false
@@ -146,13 +147,14 @@ export function useExercise(
   /** The game reports its field; a cleared field completes the series */
   function setField(cleared: number, fieldTotal: number) {
     field.value = { cleared, total: fieldTotal }
-    if (running.value && cleared >= fieldTotal) finish()
+    if (running.value && cleared >= fieldTotal) finish('completed')
   }
 
   const off = source.onFrame(handleFrame)
 
   function start() {
     startedAt = new Date()
+    endReason = 'completed'
     running.value = true
   }
 
@@ -175,9 +177,10 @@ export function useExercise(
     start()
   }
 
-  /** Finish the series early (the "Finish" button) */
-  function finish() {
+  /** Finish the series early (the "Finish" button or the game itself) */
+  function finish(reason: EndReason = 'stopped') {
     if (finished.value) return
+    endReason = reason
     engine.value.fsm.cancelAttempt()
     finished.value = true
     running.value = false
@@ -188,6 +191,11 @@ export function useExercise(
   function setPointerJudge(judge: PointerJudge | null) {
     pointerJudge = judge
     engine.value.setPointerJudge(judge)
+  }
+
+  /** The game switched its helper on or off */
+  function setHelper(on: boolean) {
+    engine.value.setHelper(on)
   }
 
   /** The hand the next series is played with (for the report) */
@@ -214,6 +222,7 @@ export function useExercise(
       frameStats: e.frameStats(),
       isolationEps: e.config.isolationEps,
       playingHand,
+      endReason,
     })
   }
 
@@ -275,6 +284,7 @@ export function useExercise(
     finish,
     setTarget,
     setPlayingHand,
+    setHelper,
     setPointerJudge,
     reportOutcome,
     setField,

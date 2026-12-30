@@ -8,7 +8,7 @@ import type { Handedness, Landmark } from '@/types/landmarks'
 import { syntheticHand, type SyntheticHandParams } from './syntheticHand'
 
 export interface DemoIntent {
-  kind: 'rest' | 'open' | 'pinch' | 'touch' | 'flex' | 'point' | 'sweep' | 'lift'
+  kind: 'rest' | 'open' | 'pinch' | 'touch' | 'flex' | 'point' | 'sweep' | 'lift' | 'slash'
   /** Finger for touch/flex */
   k?: number
 }
@@ -75,6 +75,12 @@ export function demoLandmarks(t: number, W: number, H: number): Landmark[] {
       // a relaxed hand moves up and down through the whole working range
       p.flex = { 1: 0.1, 2: 0.1, 3: 0.1, 4: 0.1, 5: 0.1 }
       p.cy = 0.68 + 0.27 * Math.sin(t * 1.1)
+      break
+    case 'slash':
+      // fast wide movements over the whole working range
+      p.flex = { 1: 0.1, 2: 0.1, 3: 0.1, 4: 0.1, 5: 0.1 }
+      p.cx = 0.5 + 0.26 * Math.sin(t * 2.6)
+      p.cy = 0.68 + 0.22 * Math.sin(t * 1.7)
       break
     case 'point':
       // straight index finger, the others bent; the hand moves the finger and "presses" by approaching (+35 % size)

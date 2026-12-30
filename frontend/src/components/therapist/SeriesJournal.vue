@@ -95,6 +95,7 @@ const control =
                 <span v-if="s.playingHand" class="block text-xs" data-testid="playing-hand">
                   {{ t('therapist.journal.playingHand') }}: {{ t(`therapist.journal.hands.${s.playingHand}`) }}
                 </span>
+                <span v-if="s.helperShare !== undefined" class="block text-xs">{{ t('therapist.journal.helperShare') }}: {{ num(s.helperShare) }}</span>
               </td>
               <td class="px-3 py-2.5" :title="s.ranges.some((r) => r.metric === 'Y') ? t('therapist.journal.trunkNote') : undefined">{{ formatAmplitude(s.meanAmplitude, s.amplitudeUnit) }} / {{ formatAmplitude(s.maxAmplitude, s.amplitudeUnit) }}</td>
               <td class="px-3 py-2.5">{{ num(s.frequencyHz, 2) }}</td>
@@ -130,7 +131,7 @@ const control =
                         {{ r.success ? t(r.assisted ? 'therapist.journal.okAssisted' : 'therapist.journal.ok') : t('therapist.journal.failed') }}
                       </td>
                       <td class="py-1 pr-4">{{ r.level }}</td>
-                      <td class="py-1 pr-4">{{ formatAmplitude(r.amplitude, s.amplitudeUnit) }}</td>
+                      <td class="py-1 pr-4">{{ formatAmplitude(r.amplitude, s.amplitudeUnit) }}<span v-if="r.amplitudeY !== undefined" :title="t('therapist.journal.amplitudeXY')"> ↔ / {{ formatAmplitude(r.amplitudeY, s.amplitudeUnit) }} ↕</span></td>
                       <td class="py-1 pr-4">{{ num(r.holdTimeS, 1) }}</td>
                       <td class="py-1 pr-4">{{ pct(r.isolation === null ? null : r.isolation * 100) }}</td>
                       <td class="py-1 whitespace-normal">{{ angles(r) }}</td>

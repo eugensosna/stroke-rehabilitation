@@ -165,6 +165,11 @@ const en: Messages = {
       gameTitle: 'Tennis',
       instruction: 'Raise and lower your hand — the paddle follows it. Return the ball while the computer plays on the other side.',
     },
+    fruits: {
+      title: 'Wide hand movements',
+      gameTitle: 'Fruit and Sabre',
+      instruction: 'Move your hand fast and wide — the sabre cuts the fruits. When a bomb flies up, hold back: it must not be touched.',
+    },
     isolatedFinger: {
       title: 'Isolated finger movements',
       gameTitle: 'Piano',
@@ -253,6 +258,7 @@ const en: Messages = {
     },
     result: {
       cleared: 'Field cleared!',
+      bomb: 'Oh, that was a bomb! Fruits cut: {n}. Shall we try again?',
       title: 'Series complete!',
       successful: 'Successful repetitions',
       pace: 'Pace',
@@ -376,6 +382,7 @@ const en: Messages = {
       arkanoid: 'Game “Arkanoid”: moving the hand left and right',
       arkade2: 'Game “Arkanoid with bonuses”',
       tennis: 'Game “Tennis”: moving the hand up and down',
+      fruits: 'Game “Fruit and Sabre”: wide hand movements',
       balloon: 'Game “Hot-Air Balloon”: opening and closing the hand',
       keypad: 'Game “Code Lock”: pointing with a straight finger',
       garden: 'Game “Garden”: pinch grip',
@@ -440,6 +447,9 @@ const en: Messages = {
       hit: 'Nice hit!',
       missed: 'Ball missed. Reach for the ball with your hand',
       point: 'Your point!',
+    },
+    fruits: {
+      helper: 'Helper: the fruits fall more slowly',
     },
     balloon: {
       idle: 'Open and close your hand',
@@ -967,6 +977,15 @@ const en: Messages = {
       assisted: 'With help of the game',
       assistedOf: 'Returned: {x} of {y}, with help: {n}',
       okAssisted: 'successful, with help',
+      cutOf: 'Cut: {x} of {y}, with the helper: {n}',
+      endReason: 'Ended',
+      helperShare: 'Time with the helper, %',
+      amplitudeXY: 'Horizontal and vertical range, fraction of the frame',
+      ends: {
+        completed: 'all fruits',
+        bomb: 'bomb',
+        stopped: 'stopped early',
+      },
       playingHand: 'Hand',
       trunkNote: 'Vertical range of the palm centre, fraction of the frame height. It also contains the movement of the trunk',
       hands: {

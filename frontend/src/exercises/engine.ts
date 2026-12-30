@@ -73,6 +73,8 @@ export interface EngineRepetition extends RepetitionRecord {
   peakJoints: Record<Finger, number[]> | null
   /** The game helped to complete the repetition; undefined — the game gives no help */
   assisted?: boolean
+  /** Palm height per frame, fraction of the frame height (only games with movements in all directions) */
+  y?: number[]
 }
 
 /** Result of a repetition determined by the game */
@@ -137,6 +139,8 @@ export interface FrameStatsSummary {
   mode: TrackingMode
   /** Active working time (without pauses), s */
   activeS: number
+  /** Part of it with the helper switched on, s */
+  helperS: number
 }
 
 export class ExerciseEngine {
@@ -163,14 +167,16 @@ export class ExerciseEngine {
   private lockedFinger: OpposedFinger | null = null
   private noPointer = false
   // position control: frames since the previous game result
-  private posSamples: { t: number[]; x: number[]; u: number[]; ts: number | null; paused: boolean } = {
+  private posSamples: { t: number[]; x: number[]; y: number[]; u: number[]; ts: number | null; paused: boolean } = {
     t: [],
     x: [],
+    y: [],
     u: [],
     ts: null,
     paused: false,
   }
   private lastT = 0
+  private helper = false
   private readonly stats: FrameStatsSummary = {
     frames: 0,
     handFrames: 0,
@@ -178,6 +184,7 @@ export class ExerciseEngine {
     lastTs: null,
     mode: 'local',
     activeS: 0,
+    helperS: 0,
   }
 
   constructor(
@@ -231,7 +238,12 @@ export class ExerciseEngine {
   gameOutcome(success: boolean, { assisted }: GameOutcomeOptions = {}): FsmEvent[] {
     if (this.fsm.state === 'Paused') return []
     const t = this.lastT
-    const s = this.posSamples
+    const last: EngineRepetition | undefined = this.repetitions[this.repetitions.length - 1]
+    // several results of one movement (between two camera frames) share its samples
+    const s =
+      this.definition.allDirections && this.posSamples.t.length === 0 && last?.te === t
+        ? { ...this.posSamples, ts: last.ts, t: last.t, x: last.x, u: last.u, y: last.y ?? [] }
+        : this.posSamples
     const level = this.staircase.level
     const record: RepetitionRecord = {
       ts: s.ts ?? t,
@@ -247,11 +259,16 @@ export class ExerciseEngine {
       Phi: null,
       pausedBefore: s.paused,
     }
-    this.posSamples = { t: [], x: [], u: [], ts: t, paused: false }
+    this.posSamples = { t: [], x: [], y: [], u: [], ts: t, paused: false }
     if (!(success && assisted)) this.staircase.record(success)
-    this.repetitions.push({ ...record, target: null, metric: this.metric, peakJoints: null, assisted })
+    this.repetitions.push({ ...record, target: null, metric: this.metric, peakJoints: null, assisted, ...(this.definition.allDirections ? { y: s.y } : {}) })
     this.restSuggested = this.checkFatigue()
     return [{ type: success ? 'success' : 'fail', t }, { type: 'repetitionEnd', t, record }]
+  }
+
+  /** The game switched its helper on or off */
+  setHelper(on: boolean): void {
+    this.helper = on
   }
 
   /** Pointing game: which key is under the finger and whether it is correct */
@@ -316,6 +333,7 @@ export class ExerciseEngine {
         s.ts ??= t
         s.t.push(t)
         s.x.push(x)
+        s.y.push(1 - pos!.y)
         s.u.push(u)
       }
     } else {
@@ -324,7 +342,11 @@ export class ExerciseEngine {
       if (m) isolationOk = this.extraCondition(m, feedback)
     }
 
-    if (this.prevT !== null && this.fsm.state !== 'Paused') this.stats.activeS += Math.min(0.5, Math.max(0, t - this.prevT))
+    if (this.prevT !== null && this.fsm.state !== 'Paused') {
+      const dt = Math.min(0.5, Math.max(0, t - this.prevT))
+      this.stats.activeS += dt
+      if (this.helper) this.stats.helperS += dt
+    }
     this.prevT = t
 
     this.lastT = t

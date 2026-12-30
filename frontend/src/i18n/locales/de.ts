@@ -173,6 +173,11 @@ const de = {
       gameTitle: 'Tennis',
       instruction: 'Heben und senken Sie die Hand — der Schläger folgt ihr. Schlagen Sie den Ball zurück, auf der anderen Seite spielt der Computer.',
     },
+    fruits: {
+      title: 'Weite Handbewegungen',
+      gameTitle: 'Früchte und Säbel',
+      instruction: 'Bewegen Sie die Hand schnell und weit — der Säbel schneidet die Früchte. Fliegt eine Bombe hoch, halten Sie inne: Sie darf nicht berührt werden.',
+    },
     isolatedFinger: {
       title: 'Isolierte Fingerbewegungen',
       gameTitle: 'Klavier',
@@ -261,6 +266,7 @@ const de = {
     },
     result: {
       cleared: 'Feld abgeräumt!',
+      bomb: 'Oh, das war eine Bombe! Geschnittene Früchte: {n}. Versuchen wir es noch einmal?',
       title: 'Serie abgeschlossen!',
       successful: 'Erfolgreiche Wiederholungen',
       pace: 'Tempo',
@@ -389,6 +395,7 @@ const de = {
       arkanoid: 'Spiel „Arkanoid“: Handbewegung nach links und rechts',
       arkade2: 'Spiel „Arkanoid mit Boni“',
       tennis: 'Spiel „Tennis“: Handbewegung nach oben und unten',
+      fruits: 'Spiel „Früchte und Säbel“: weite Handbewegungen',
       balloon: 'Spiel „Heißluftballon“: Öffnen und Schließen der Hand',
       keypad: 'Spiel „Zahlenschloss“: Zeigen mit gestrecktem Finger',
       garden: 'Spiel „Garten“: Pinzettengriff',
@@ -453,6 +460,9 @@ const de = {
       hit: 'Getroffen!',
       missed: 'Ball verpasst. Strecken Sie die Hand zum Ball',
       point: 'Punkt für Sie!',
+    },
+    fruits: {
+      helper: 'Helfer: Die Früchte fallen langsamer',
     },
     balloon: {
       idle: 'Öffnen und schließen Sie die Hand',
@@ -985,6 +995,15 @@ const de = {
       assisted: 'Mit Hilfe des Spiels',
       assistedOf: 'Zurückgeschlagen: {x} von {y}, davon mit Hilfe: {n}',
       okAssisted: 'erfolgreich, mit Hilfe',
+      cutOf: 'Geschnitten: {x} von {y}, davon mit Helfer: {n}',
+      endReason: 'Beendet',
+      helperShare: 'Zeit mit Helfer, %',
+      amplitudeXY: 'Horizontaler und vertikaler Bewegungsumfang, Anteil des Bildes',
+      ends: {
+        completed: 'alle Früchte',
+        bomb: 'Bombe',
+        stopped: 'vorzeitig',
+      },
       playingHand: 'Hand',
       trunkNote: 'Vertikaler Bewegungsumfang der Handmitte, Anteil der Bildhöhe. Enthält auch die Bewegung des Rumpfes',
       hands: {

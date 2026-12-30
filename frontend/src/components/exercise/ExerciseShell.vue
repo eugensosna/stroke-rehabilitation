@@ -108,6 +108,7 @@ if (isDemoMode()) {
       arkanoid: 'sweep',
       arkade2: 'sweep',
       tennis: 'lift',
+      fruits: 'slash',
     } as const
     setDemoIntent({ kind: kind[props.definition.id], k })
   })
@@ -307,7 +308,13 @@ const gameOpacity = computed(() => {
           class="absolute inset-0 overflow-y-auto bg-white p-6 text-gray-900 dark:bg-gray-900 dark:text-white"
           data-testid="result"
         >
-          <h2 class="mb-4 text-3xl font-bold">{{ $t(cleared ? 'exercise.result.cleared' : 'exercise.result.title') }}</h2>
+          <h2 class="mb-4 text-3xl font-bold">
+            {{
+              report.endReason === 'bomb'
+                ? $t('exercise.result.bomb', { n: report.successes })
+                : $t(cleared ? 'exercise.result.cleared' : 'exercise.result.title')
+            }}
+          </h2>
           <dl class="grid gap-x-8 gap-y-2 text-2xl sm:grid-cols-2">
             <div><dt class="inline">{{ $t('exercise.result.successful') }}:</dt> <dd class="inline font-bold">{{ $t('common.xOfY', { x: report.successes, y: report.attempts }) }}</dd></div>
             <div><dt class="inline">{{ $t('exercise.points') }}:</dt> <dd class="inline font-bold">{{ exercise.score.value }}</dd></div>

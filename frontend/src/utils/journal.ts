@@ -62,11 +62,18 @@ export const MIN_FPS = 15
 export const lowQuality = (s: Pick<SeriesReport, 'detectionRatePct' | 'meanFps'>): boolean =>
   s.detectionRatePct < MIN_DETECTION_PCT || s.meanFps < MIN_FPS
 
-/** "Returned: 8 of 10, 3 of them with help" for the games that help the patient; null — the game gives no help */
-export const assistedText = (s: Pick<SeriesReport, 'successes' | 'attempts' | 'assistedCount'>): string | null =>
-  s.assistedCount === undefined
-    ? null
-    : t('therapist.journal.assistedOf', { x: s.successes, y: s.attempts, n: s.assistedCount })
+/**
+ * Result line of the games that help the patient: "Returned: 8 of 10, with help: 3", "Cut: 22 of 30, with the helper: 6.
+ * Ended: bomb"; null — the game gives no help
+ */
+export function assistedText(
+  s: Pick<SeriesReport, 'exerciseId' | 'successes' | 'attempts' | 'assistedCount' | 'endReason'>,
+): string | null {
+  if (s.assistedCount === undefined) return null
+  const params = { x: s.successes, y: s.attempts, n: s.assistedCount }
+  const text = t(s.exerciseId === 'fruits' ? 'therapist.journal.cutOf' : 'therapist.journal.assistedOf', params)
+  return s.endReason ? `${text}. ${t('therapist.journal.endReason')}: ${t(`therapist.journal.ends.${s.endReason}`)}` : text
+}
 
 /** Sessions: series grouped by the local day, in the order of the list */
 export function groupByDay(
@@ -224,6 +231,8 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     col('quality'),
     col('assisted'),
     col('playingHand'),
+    col('endReason'),
+    col('helperShare'),
   ]
   const rows = series.map((s) => [
     new Date(s.startedAt).toLocaleString('sv'),
@@ -247,6 +256,8 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     t(lowQuality(s) ? 'therapist.quality.low' : 'therapist.quality.ok'),
     s.assistedCount ?? null,
     s.playingHand ? t(`therapist.journal.hands.${s.playingHand}`) : null,
+    s.endReason ? t(`therapist.journal.ends.${s.endReason}`) : null,
+    s.helperShare ?? null,
   ])
   return '﻿' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
 }
