@@ -40,6 +40,8 @@ function sideOfRepetition(r: RepetitionReport): string {
   return parts.join(', ')
 }
 
+const signed = (v: number) => (Math.round(v) > 0 ? `+${num(v)}` : num(v))
+
 const control =
   'h-11 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90'
 </script>
@@ -104,6 +106,7 @@ const control =
                   <span class="block text-xs font-medium" data-testid="sides">{{ sidesText(s) }}</span>
                   <span v-for="side in (['left', 'right'] as const)" :key="side" class="block text-xs" :title="t('therapist.journal.sides.note')">{{ sideMeansText(s, side) }}</span>
                 </template>
+                <span v-if="typeof s.meanFillError === 'number'" class="block text-xs">{{ t('therapist.journal.fillErrorMean', { n: num(s.meanFillError * 100) }) }}</span>
                 <span v-if="s.playingHand" class="block text-xs" data-testid="playing-hand">
                   {{ t('therapist.journal.playingHand') }}: {{ t(`therapist.journal.hands.${s.playingHand}`) }}
                 </span>
@@ -142,6 +145,7 @@ const control =
                       <td class="py-1 pr-4" :class="r.success ? 'text-success-700 dark:text-success-500' : 'text-error-600 dark:text-error-500'">
                         {{ r.success ? t(r.assisted ? 'therapist.journal.okAssisted' : 'therapist.journal.ok') : t(r.failReason === 'cactus' ? 'therapist.journal.cactus' : 'therapist.journal.failed') }}
                         <span v-if="r.side" class="block text-gray-600 dark:text-gray-400">{{ sideOfRepetition(r) }}</span>
+                        <span v-if="r.fillError !== undefined" class="block text-gray-600 dark:text-gray-400">{{ t('therapist.journal.fillOfRep', { e: signed(r.fillError * 100), n: r.pourCount }) }}</span>
                       </td>
                       <td class="py-1 pr-4">{{ r.level }}</td>
                       <td class="py-1 pr-4">{{ formatAmplitude(r.amplitude, s.amplitudeUnit) }}<span v-if="r.amplitudeY !== undefined" :title="t('therapist.journal.amplitudeXY')"> ↔ / {{ formatAmplitude(r.amplitudeY, s.amplitudeUnit) }} ↕</span></td>

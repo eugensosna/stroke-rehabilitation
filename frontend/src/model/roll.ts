@@ -40,11 +40,14 @@ export interface Roll {
 /** Continuous angle over the frames: it does not jump between −π and π */
 export class RollTracker {
   private last: number | null = null
+  private near = 0
 
   constructor(private readonly minProjection = ROLL_MIN_PROJECTION) {}
 
-  reset(): void {
+  /** @param near the next angle is the one of its full turns that is closest to this value, rad */
+  reset(near = 0): void {
     this.last = null
+    this.near = near
   }
 
   /** @param P isotropic filtered coordinates of a frame with a hand */
@@ -52,7 +55,8 @@ export class RollTracker {
     const reliable = knuckleProjection(P) >= this.minProjection
     if (reliable) {
       const raw = knuckleAngle(P)
-      this.last = this.last === null ? raw : this.last + wrapAngle(raw - this.last)
+      const from = this.last ?? this.near
+      this.last = from + wrapAngle(raw - from)
     }
     return { angle: this.last, reliable }
   }

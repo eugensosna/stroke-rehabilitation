@@ -6,6 +6,7 @@ import { computed, getCurrentInstance, onUnmounted, readonly, ref, shallowRef } 
 import { ExerciseEngine, HINT_TEXTS, type EngineFeedback, type GameOutcomeOptions, type HintId, type PointerJudge } from '@/exercises/engine'
 import { buildSeriesReport } from '@/exercises/report'
 import type { ExerciseDefinition } from '@/exercises/definitions'
+import { rollRange, rollSign } from '@/exercises/calibration'
 import { thetaG } from '@/model/adaptation'
 import type { Finger } from '@/model/config'
 import type { FsmEvent, FsmEventType, FsmState } from '@/model/exerciseFsm'
@@ -40,12 +41,14 @@ export interface UseExerciseOptions {
 
 export function useExercise(
   definition: ExerciseDefinition,
-  calibration: CalibrationRanges,
+  ranges: CalibrationRanges,
   settings: ExerciseSettings,
   source: ExerciseSource,
   options: UseExerciseOptions,
 ) {
-  const engine = shallowRef(createEngine())
+  let calibration = ranges
+  let sign: 1 | -1 = 1
+  const engine = shallowRef(createEngine(options.startLevel, options.target))
   const u = ref(0)
   /** Time (performance.now(), ms) of the latest u value — for interpolation in the game */
   const uTime = ref(0)
@@ -79,12 +82,8 @@ export function useExercise(
   let warshipTimer: ReturnType<typeof setTimeout> | null = null
   let unmounted = false
 
-  function createEngine() {
-    return new ExerciseEngine(definition, calibration, {
-      settings,
-      startLevel: options.startLevel,
-      target: options.target,
-    })
+  function createEngine(startLevel: number, target: Finger | null | undefined) {
+    return new ExerciseEngine(definition, calibration, { settings, startLevel, target, rollSign: sign })
   }
 
   /** Subscribe to an event; returns an unsubscribe function */
@@ -144,6 +143,11 @@ export function useExercise(
     if (events.length) applyEvents(events, events[0].t, options.points)
   }
 
+  /** Game control: the next repetition begins */
+  function beginRepetition() {
+    if (running.value) engine.value.beginRepetition()
+  }
+
   /** The game reports its field; a cleared field completes the series */
   function setField(cleared: number, fieldTotal: number) {
     field.value = { cleared, total: fieldTotal }
@@ -161,7 +165,7 @@ export function useExercise(
   /** New series from the current level */
   function restart() {
     const lastLevel = engine.value.level
-    engine.value = new ExerciseEngine(definition, calibration, { settings, startLevel: lastLevel, target: target.value })
+    engine.value = createEngine(lastLevel, target.value)
     engine.value.setPointerJudge(pointerJudge)
     u.value = 0
     state.value = 'Waiting'
@@ -201,6 +205,12 @@ export function useExercise(
   /** The hand the next series is played with (for the report) */
   function setPlayingHand(hand: PlayingHand | null) {
     playingHand = hand
+    if (definition.kind !== 'roll' || !hand || running.value) return
+    // the rotation has a range for each hand
+    const direction = settings.rollDirection ?? 'inward'
+    calibration = { ...ranges, R: rollRange(ranges, hand, direction) }
+    sign = rollSign(hand, direction)
+    engine.value = createEngine(engine.value.level, target.value)
   }
 
   function setTarget(k: Finger | null) {
@@ -287,6 +297,7 @@ export function useExercise(
     setHelper,
     setPointerJudge,
     reportOutcome,
+    beginRepetition,
     setField,
     report,
     save,

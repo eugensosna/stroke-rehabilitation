@@ -203,7 +203,7 @@ describe('калібрування', () => {
   it('скорочене калібрування — вихідне положення і рухи обраних вправ', () => {
     // full — steps for all exercises of the app
     expect(calibrationSteps('full').map((s) => s.id)).toEqual(CALIBRATION_STEPS.map((s) => s.id))
-    expect(CALIBRATION_STEPS).toHaveLength(11)
+    expect(CALIBRATION_STEPS).toHaveLength(12)
     expect(calibrationSteps('short', ['keypad']).map((s) => s.id)).toEqual(['rest'])
     expect(calibrationSteps('short', ['pinch']).map((s) => s.id)).toEqual(['rest', 'pinch'])
     expect(calibrationSteps('short', ['opposition']).map((s) => s.id)).toEqual(['rest', 'pinch', 'touch3', 'touch4', 'touch5'])
@@ -219,7 +219,7 @@ describe('калібрування', () => {
     expect(O.unavailable).toBe(false)
     const d2 = stepRange('d2', rest, rest, DEFAULT_MODEL_CONFIG.calibration)!
     expect(d2.unavailable).toBe(true)
-    expect(availableExercises({ O, d2 })).toEqual(['keypad', 'openClose', 'arkanoid', 'arkade2', 'tennis', 'fruits', 'balloonPop']) // pointing and position are not calibrated
+    expect(availableExercises({ O, d2 })).toEqual(['keypad', 'openClose', 'arkanoid', 'arkade2', 'tennis', 'fruits', 'balloonPop', 'water']) // pointing and position are not calibrated
     expect(sampleMetrics(rest, ['O']).O).toHaveLength(rest.length)
     expect(stepRange('O', [], [], DEFAULT_MODEL_CONFIG.calibration)).toBeNull()
   })

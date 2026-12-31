@@ -184,6 +184,12 @@ const de = {
       instruction:
         'Jede Hand hält eine Nadel an der Spitze des Zeigefingers. Die blauen Ballons links stechen Sie mit der linken Hand auf, die orangefarbenen rechts mit der rechten. Die Hände dürfen einander helfen. Stechen Sie die Ballons auf, bevor sie den Kaktus berühren.',
     },
+    water: {
+      title: 'Drehen der Hand',
+      gameTitle: 'Glas füllen',
+      instruction:
+        'Richten Sie den Unterarm zur Kamera, als hielten Sie einen Krug am Henkel, Daumen nach oben. Drehen Sie die Hand, um Wasser bis zur Markierung einzugießen, und drehen Sie sie dann zurück.',
+    },
     isolatedFinger: {
       title: 'Isolierte Fingerbewegungen',
       gameTitle: 'Klavier',
@@ -197,6 +203,7 @@ const de = {
     unavailable: 'Die Bewegung ist für diese Übung zu klein. Wiederholen Sie die Kalibrierung',
     rest: 'Sie scheinen müde zu sein. Gönnen Sie sich eine Minute Pause',
     straightFinger: 'Strecken Sie einen Finger — den Zeigefinger oder einen anderen',
+    turnHand: 'Drehen Sie die Hand zur Kamera',
     showRight: 'Zeigen Sie die rechte Hand',
     showLeft: 'Zeigen Sie die linke Hand',
   },
@@ -249,6 +256,10 @@ const de = {
     toList: 'Zur Übungsliste',
     tooSmall:
       'Laut Kalibrierung ist die Bewegung für diese Übung zu klein. Wiederholen Sie die Kalibrierung oder wählen Sie eine andere Übung.',
+    rollMissing:
+      'Die Drehung dieser Hand wurde noch nicht gemessen, daher werden Durchschnittswerte verwendet. Die Kalibrierung ist ein kurzer Schritt und passt das Spiel an Ihre Hand an.',
+    rollSmall:
+      'Laut Kalibrierung ist die Drehung dieser Hand für das Spiel noch zu klein. Wiederholen Sie die Kalibrierung oder wählen Sie die andere Hand.',
     recalibrate: 'Kalibrierung wiederholen',
     loadError: 'Die Übungsdaten konnten nicht geladen werden.',
     hand: {
@@ -325,6 +336,10 @@ const de = {
       small:
         'Die Bewegung ist zu klein. Versuchen Sie es erneut oder überspringen Sie diesen Schritt.',
     },
+    rotate: {
+      still: 'Halten Sie die Hand still',
+      turn: 'Drehen Sie die Hand',
+    },
     log: {
       title: 'Protokoll',
       started: 'Kalibrierung gestartet',
@@ -389,6 +404,13 @@ const de = {
         instruction:
           'Beugen Sie nur den kleinen Finger so weit wie möglich und strecken Sie ihn dann. Wiederholen Sie dies bis zum Ende der Aufnahme.',
       },
+      rotate: {
+        title: 'Drehen der Hand',
+        inward:
+          'Richten Sie den Unterarm zur Kamera, als hielten Sie einen Krug am Henkel, Daumen nach oben. Halten Sie die Hand zuerst still, drehen Sie sie dann langsam so weit wie angenehm zur anderen Hand, halten Sie kurz inne und drehen Sie sie zurück.',
+        outward:
+          'Richten Sie den Unterarm zur Kamera, als hielten Sie einen Krug am Henkel, Daumen nach oben. Halten Sie die Hand zuerst still, drehen Sie sie dann langsam so weit wie angenehm nach außen, weg von der anderen Hand, halten Sie kurz inne und drehen Sie sie zurück.',
+      },
     },
   },
   games: {
@@ -403,6 +425,7 @@ const de = {
       tennis: 'Spiel „Tennis“: Handbewegung nach oben und unten',
       fruits: 'Spiel „Früchte und Säbel“: weite Handbewegungen',
       balloonPop: 'Spiel „Luftballons“: genaues Berühren mit beiden Händen',
+      water: 'Spiel „Glas füllen“: Drehen der Hand',
       balloon: 'Spiel „Heißluftballon“: Öffnen und Schließen der Hand',
       keypad: 'Spiel „Zahlenschloss“: Zeigen mit gestrecktem Finger',
       garden: 'Spiel „Garten“: Pinzettengriff',
@@ -480,6 +503,16 @@ const de = {
         left: 'L',
         right: 'R',
       },
+    },
+    water: {
+      rest: 'Drehen Sie die Hand in die Ausgangsposition zurück',
+      pour: 'Gießen Sie Wasser bis zur Markierung ein',
+      more: 'Gießen Sie bis zur Markierung nach',
+      back: 'Genug! Drehen Sie die Hand zurück',
+      hold: 'Gut! Halten Sie den Krug gerade',
+      filled: 'Richtig gefüllt!',
+      overfilled: 'Etwas zu viel. Hier ist ein neues Glas',
+      help: 'Hilfe: Nahe der Markierung fließt das Wasser langsamer',
     },
     balloon: {
       idle: 'Öffnen und schließen Sie die Hand',
@@ -1011,6 +1044,14 @@ const de = {
       export: 'CSV herunterladen',
       assisted: 'Mit Hilfe des Spiels',
       assistedOf: 'Zurückgeschlagen: {x} von {y}, davon mit Hilfe: {n}',
+      filledOf: 'Richtig gefüllt: {x} von {y}, davon mit Hilfe: {n}. Drehung: im Mittel {a}',
+      fillError: 'Mittlere Abweichung von der Markierung, Anteil des Glases',
+      fillErrorMean: 'Abweichung von der Markierung: im Mittel {n} % des Glases',
+      fillOfRep: 'Füllstand {e} % von der Markierung, Wasser gestartet: {n}',
+      directions: {
+        inward: 'zur anderen Hand',
+        outward: 'von der anderen Hand weg',
+      },
       okAssisted: 'erfolgreich, mit Hilfe',
       cutOf: 'Geschnitten: {x} von {y}, davon mit Helfer: {n}',
       endReason: 'Beendet',
@@ -1111,6 +1152,12 @@ const de = {
       reset: 'Standardwerte wiederherstellen',
       isDefault: 'Es wurden noch keine Einstellungen festgelegt — es gelten die Standardwerte.',
       preview: 'Stufe {level}: Ziel {pct} % des Bereichs, Halten {s} s, Zeit pro Versuch {time} s',
+      direction: {
+        title: 'Richtung der Handdrehung',
+        help: 'Die Kalibrierung wird für jede Richtung und Hand getrennt gespeichert: Nach einer Änderung wird ein Kalibrierungsschritt angeboten.',
+        inward: 'zur anderen Hand',
+        outward: 'nach außen, von der anderen Hand weg',
+      },
       groups: {
         exercises: 'Zugewiesene Übungen',
         series: 'Serie',
@@ -1141,6 +1188,7 @@ const de = {
         dTMax: 'Zeitverkürzung pro Stufe',
         tMaxMin: 'Kürzeste Zeit pro Versuch',
         distance: 'Abstand des Daumens zur Fingerspitze: {name}',
+        rotation: 'Drehen der Hand',
         openness: 'Öffnung der Hand',
         flexion: 'Gesamtbeugung des Fingers: {name}',
       },

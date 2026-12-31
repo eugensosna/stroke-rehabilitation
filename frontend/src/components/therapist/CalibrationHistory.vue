@@ -3,19 +3,25 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/user-profile/EmptyState.vue'
-import { EXERCISE_LIST, exerciseMetrics } from '@/exercises/definitions'
+import { rangeKeys } from '@/exercises/calibration'
+import { EXERCISE_LIST } from '@/exercises/definitions'
 import { toReportUnits } from '@/exercises/report'
 import { formatAmplitude, metricLabel, unitOf } from '@/utils/journal'
 import { formatDate } from '@/utils/profileFormat'
-import type { CalibrationRecord, ControlMetric } from '@/types/exercise'
+import type { CalibrationRecord, RangeKey } from '@/types/exercise'
 
 const props = defineProps<{ calibrations: CalibrationRecord[] }>()
 const { t } = useI18n()
 
 /** Exercises with a calibrated metric (the pointing and position games have none) */
-const exercises = EXERCISE_LIST.filter((e) => !e.control).map((e) => ({ def: e, metrics: exerciseMetrics(e) }))
+const exercises = computed(() =>
+  EXERCISE_LIST.filter((e) => !e.control || e.control === 'game')
+    // the rotation has a column for each hand and direction that has been calibrated
+    .map((e) => ({ def: e, metrics: rangeKeys(e).filter((m) => e.kind !== 'roll' || props.calibrations.some((c) => c.ranges[m])) }))
+    .filter((e) => e.metrics.length > 0),
+)
 const rows = computed(() => [...props.calibrations].reverse())
-const range = (c: CalibrationRecord, m: ControlMetric) => {
+const range = (c: CalibrationRecord, m: RangeKey) => {
   const r = c.ranges[m]
   return r ? `${formatAmplitude(toReportUnits(m, r.xr), unitOf(m))} → ${formatAmplitude(toReportUnits(m, r.xg), unitOf(m))}` : '—'
 }

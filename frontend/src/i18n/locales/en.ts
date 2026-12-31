@@ -176,6 +176,12 @@ const en: Messages = {
       instruction:
         'Each hand holds a needle at the tip of the index finger. Pop the blue balloons on the left with your left hand and the orange ones on the right with your right hand. The hands may help each other. Pop the balloons before they touch the cactus.',
     },
+    water: {
+      title: 'Hand rotation',
+      gameTitle: 'Fill the Glass',
+      instruction:
+        'Point your forearm at the camera as if you were holding a jug by its handle, thumb up. Turn your hand to pour water up to the mark, then turn it back.',
+    },
     isolatedFinger: {
       title: 'Isolated finger movements',
       gameTitle: 'Piano',
@@ -189,6 +195,7 @@ const en: Messages = {
     unavailable: 'The movement is too small for this exercise. Repeat the calibration',
     rest: 'Looks like you are tired. Take a minute to rest',
     straightFinger: 'Straighten one finger — the index or another one',
+    turnHand: 'Turn your hand towards the camera',
     showRight: 'Show your right hand',
     showLeft: 'Show your left hand',
   },
@@ -241,6 +248,10 @@ const en: Messages = {
     toList: 'Back to exercises',
     tooSmall:
       'According to the calibration, the movement is too small for this exercise. Repeat the calibration or choose another exercise.',
+    rollMissing:
+      'The rotation of this hand has not been measured yet, so average values are being used. The calibration is one short step that adapts the game to your hand.',
+    rollSmall:
+      'According to the calibration, the rotation of this hand is still too small for the game. Repeat the calibration or choose the other hand.',
     recalibrate: 'Repeat calibration',
     loadError: 'Could not load exercise data.',
     hand: {
@@ -313,6 +324,10 @@ const en: Messages = {
       noHand: 'Your hand was hard to see. Place your hand in front of the camera and try again.',
       small: 'The movement is too small. Try again or skip this step.',
     },
+    rotate: {
+      still: 'Keep your hand still',
+      turn: 'Turn your hand',
+    },
     log: {
       title: 'Log',
       started: 'Calibration started',
@@ -376,6 +391,13 @@ const en: Messages = {
         instruction:
           'Bend only your little finger as far as you can, then straighten it. Repeat until the recording ends.',
       },
+      rotate: {
+        title: 'Hand rotation',
+        inward:
+          'Point your forearm at the camera as if you were holding a jug by its handle, thumb up. First keep your hand still, then slowly turn it towards the other hand as far as is comfortable, hold it for a moment and turn it back.',
+        outward:
+          'Point your forearm at the camera as if you were holding a jug by its handle, thumb up. First keep your hand still, then slowly turn it outwards, away from the other hand, as far as is comfortable, hold it for a moment and turn it back.',
+      },
     },
   },
   games: {
@@ -390,6 +412,7 @@ const en: Messages = {
       tennis: 'Game “Tennis”: moving the hand up and down',
       fruits: 'Game “Fruit and Sabre”: wide hand movements',
       balloonPop: 'Game “Balloon Pop”: exact touch with both hands',
+      water: 'Game “Fill the Glass”: hand rotation',
       balloon: 'Game “Hot-Air Balloon”: opening and closing the hand',
       keypad: 'Game “Code Lock”: pointing with a straight finger',
       garden: 'Game “Garden”: pinch grip',
@@ -467,6 +490,16 @@ const en: Messages = {
         left: 'L',
         right: 'R',
       },
+    },
+    water: {
+      rest: 'Turn your hand back to the starting position',
+      pour: 'Turn your hand to pour water up to the mark',
+      more: 'Add water up to the mark',
+      back: 'Enough! Turn your hand back',
+      hold: 'Good! Keep the jug upright',
+      filled: 'Filled correctly!',
+      overfilled: 'A little too much. Here is a new glass',
+      help: 'Help: the water flows more slowly near the mark',
     },
     balloon: {
       idle: 'Open and close your hand',
@@ -993,6 +1026,14 @@ const en: Messages = {
       export: 'Download CSV',
       assisted: 'With help of the game',
       assistedOf: 'Returned: {x} of {y}, with help: {n}',
+      filledOf: 'Filled correctly: {x} of {y}, with help: {n}. Rotation: {a} on average',
+      fillError: 'Mean deviation from the mark, fraction of the glass',
+      fillErrorMean: 'Deviation from the mark: {n} % of the glass on average',
+      fillOfRep: 'level {e} % from the mark, water started: {n}',
+      directions: {
+        inward: 'towards the other hand',
+        outward: 'away from the other hand',
+      },
       okAssisted: 'successful, with help',
       cutOf: 'Cut: {x} of {y}, with the helper: {n}',
       endReason: 'Ended',
@@ -1093,6 +1134,12 @@ const en: Messages = {
       reset: 'Restore defaults',
       isDefault: 'The settings have not been set yet — the patient trains with the default values.',
       preview: 'Level {level}: goal {pct} % of the range, hold {s} s, time per attempt {time} s',
+      direction: {
+        title: 'Direction of the hand rotation',
+        help: 'The calibration is stored for each direction and hand: after a change the patient is offered one calibration step.',
+        inward: 'towards the other hand',
+        outward: 'outwards, away from the other hand',
+      },
       groups: {
         exercises: 'Assigned exercises',
         series: 'Series',
@@ -1123,6 +1170,7 @@ const en: Messages = {
         dTMax: 'Time decrease per level',
         tMaxMin: 'Shortest time per attempt',
         distance: 'distance from the thumb to the fingertip: {name}',
+        rotation: 'hand rotation',
         openness: 'hand opening',
         flexion: 'total flexion of the finger: {name}',
       },

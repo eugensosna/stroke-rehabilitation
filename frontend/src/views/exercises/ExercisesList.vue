@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
 import BigButton from '@/components/exercise/BigButton.vue'
 import { EXERCISE_LIST, exerciseMetrics, type ExerciseDefinition } from '@/exercises/definitions'
+import { exerciseAvailable } from '@/exercises/calibration'
 import { useExerciseStore } from '@/store/exercise_store'
 import { settingsFor } from '@/services/exercise_service'
 import { localDay } from '@/utils/profileFormat'
@@ -33,6 +34,7 @@ function planned(def: ExerciseDefinition): { done: number; total: number; reps: 
 
 function status(def: ExerciseDefinition): 'ok' | 'small' {
   const ranges = store.ranges
+  if (def.kind === 'roll') return exerciseAvailable(def, ranges) ? 'ok' : 'small'
   return exerciseMetrics(def).some((m) => ranges[m] && !ranges[m]!.unavailable) ? 'ok' : 'small'
 }
 

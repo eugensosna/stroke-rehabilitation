@@ -44,9 +44,9 @@ export const ISOLATION_FIELDS: SettingsField[] = [1, 2, 3, 4, 5].map((k) => ({
 }))
 /** Δx_min of every calibrated control metric */
 export const RANGE_FIELDS: SettingsField[] = (
-  ['d2', 'd3', 'd4', 'd5', 'O', 'Phi1', 'Phi2', 'Phi3', 'Phi4', 'Phi5'] as const
+  ['d2', 'd3', 'd4', 'd5', 'O', 'Phi1', 'Phi2', 'Phi3', 'Phi4', 'Phi5', 'R'] as const
 ).map((m) =>
-  m.startsWith('Phi')
+  m.startsWith('Phi') || m === 'R'
     ? { path: `dxMinByMetric.${m}`, min: 1, max: 170, step: 1, scale: DEG, unit: '°' as const }
     : { path: `dxMinByMetric.${m}`, min: 0.01, max: 3, step: 0.01 },
 )

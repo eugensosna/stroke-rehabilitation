@@ -1,14 +1,14 @@
 /** Specialist dashboard helpers without Vue: journal grouping, CSV export, data for the charts */
 import { EXERCISE_LIST, EXERCISES, metricInfo } from '@/exercises/definitions'
-import { toReportUnits } from '@/exercises/report'
+import { isAngle, toReportUnits } from '@/exercises/report'
 import { localeTag, t } from '@/i18n'
 import { FINGERS, type Finger } from '@/model/config'
 import { localDay } from '@/utils/profileFormat'
 import type {
   CalibrationRecord,
-  ControlMetric,
   ExerciseId,
   PlayingHand,
+  RangeKey,
   SeriesRecord,
   SeriesReport,
 } from '@/types/exercise'
@@ -31,9 +31,9 @@ export function formatAmplitude(v: number | null, unit: AmplitudeUnit): string {
   return unit === 'deg' ? `${num(v)}°` : unit === 's' ? num(v, 2) : `${num(v * 100)} %`
 }
 
-export const unitOf = (metric: ControlMetric): AmplitudeUnit => {
+export const unitOf = (metric: RangeKey): AmplitudeUnit => {
   const { kind } = metricInfo(metric)
-  return kind === 'flexion'
+  return isAngle(kind)
     ? 'deg'
     : kind === 'depth'
       ? 'depth'
@@ -42,8 +42,10 @@ export const unitOf = (metric: ControlMetric): AmplitudeUnit => {
         : 's'
 }
 
-/** Metric symbol as in the thesis: d₂, O, Φ₃ */
-export function metricLabel(metric: ControlMetric): string {
+/** Metric symbol as in the thesis: d₂, O, Φ₃; the rotation is named together with the hand and direction */
+export function metricLabel(metric: RangeKey): string {
+  const [r, hand, direction] = metric.split('_')
+  if (hand) return `${r}: ${t(`therapist.journal.hands.${hand}`)}, ${t(`therapist.journal.directions.${direction}`)}`
   return metric.replace('Phi', 'Φ').replace(/\d/, (d) => '₀₁₂₃₄₅'[Number(d)]!)
 }
 
@@ -65,14 +67,15 @@ export const lowQuality = (s: Pick<SeriesReport, 'detectionRatePct' | 'meanFps'>
 
 /**
  * Result line of the games that help the patient: "Returned: 8 of 10, with help: 3", "Cut: 22 of 30, with the helper: 6.
- * Ended: bomb"; null — the game gives no help
+ * Ended: bomb", "Filled: 7 of 10, with help: 2. Rotation: 48° on average"; null — the game gives no help
  */
 export function assistedText(
-  s: Pick<SeriesReport, 'exerciseId' | 'successes' | 'attempts' | 'assistedCount' | 'endReason' | 'sides'>,
+  s: Pick<SeriesReport, 'exerciseId' | 'successes' | 'attempts' | 'assistedCount' | 'endReason' | 'sides' | 'meanAmplitude'>,
 ): string | null {
   // with both hands the help is shown for each side (sidesText)
   if (s.assistedCount === undefined || s.sides) return null
   const params = { x: s.successes, y: s.attempts, n: s.assistedCount }
+  if (s.exerciseId === 'water') return t('therapist.journal.filledOf', { ...params, a: formatAmplitude(s.meanAmplitude, 'deg') })
   const text = t(s.exerciseId === 'fruits' ? 'therapist.journal.cutOf' : 'therapist.journal.assistedOf', params)
   return s.endReason ? `${text}. ${t('therapist.journal.endReason')}: ${t(`therapist.journal.ends.${s.endReason}`)}` : text
 }
@@ -204,7 +207,7 @@ export function downloadCsv(series: readonly SeriesRecord[], patientName: string
 /** Calibration history of a metric in report units (degrees, fractions of s) */
 export function rangeHistory(
   calibrations: readonly CalibrationRecord[],
-  metric: ControlMetric,
+  metric: RangeKey,
 ): { t: number; xr: number; xg: number }[] {
   return calibrations.flatMap((c) => {
     const r = c.ranges[metric]
@@ -256,6 +259,7 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     col('detection'),
     col('fps'),
     col('quality'),
+    col('fillError'),
     col('assisted'),
     col('playingHand'),
     col('endReason'),
@@ -282,6 +286,7 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     s.detectionRatePct,
     s.meanFps,
     t(lowQuality(s) ? 'therapist.quality.low' : 'therapist.quality.ok'),
+    s.meanFillError ?? null,
     s.assistedCount ?? null,
     s.playingHand ? t(`therapist.journal.hands.${s.playingHand}`) : null,
     s.endReason ? t(`therapist.journal.ends.${s.endReason}`) : null,

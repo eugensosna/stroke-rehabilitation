@@ -21,6 +21,7 @@ import { FINGER_NAMES, type ExerciseDefinition } from '@/exercises/definitions'
 import type { Finger } from '@/model/config'
 import { useExerciseStore } from '@/store/exercise_store'
 import { isDemoMode, setDemoIntent } from '@/dev/demoHand'
+import { rollKey } from '@/exercises/calibration'
 import type { CalibrationRanges, ExerciseSettings } from '@/types/exercise'
 import { localeTag } from '@/i18n'
 
@@ -55,8 +56,22 @@ const source = useHandLandmarks(
     : { hands: props.definition.hands },
 )
 if (playing) onUnmounted(source.onFrame(playing.handleFrame))
-/** The game knows which hand it is played with */
-const handReady = computed(() => !playing || playing.hand.value !== null)
+/** The rotation is calibrated for each hand and direction; null — another exercise or the hand is not known yet */
+const rollState = computed(() => {
+  const hand = playing?.hand.value
+  if (props.definition.kind !== 'roll' || !hand) return null
+  const range = props.calibration[rollKey(hand, props.settings.rollDirection ?? 'inward')]
+  return !range ? 'missing' : range.unavailable ? 'small' : 'ok'
+})
+/** The game would run on default ranges */
+const onDefaults = computed(() => (props.definition.kind === 'roll' ? rollState.value === 'missing' : props.defaultRanges))
+function calibrate() {
+  const { id } = props.definition
+  const hand = rollState.value ? { hand: playing!.hand.value } : {}
+  void router.push({ path: '/calibration', query: { exercise: id, next: `/exercises/${id}`, ...hand } })
+}
+/** The game knows which hand it is played with, and the hand can play it */
+const handReady = computed(() => (!playing || playing.hand.value !== null) && rollState.value !== 'small')
 /** Only the other hand is in the frame */
 const wrongHand = computed(() =>
   playing?.otherOnly.value ? (playing.hand.value === 'right' ? 'hints.showRight' : 'hints.showLeft') : null,
@@ -112,8 +127,11 @@ if (isDemoMode()) {
       tennis: 'lift',
       fruits: 'slash',
       balloonPop: 'reach',
+      water: 'rotate',
     } as const
-    setDemoIntent({ kind: kind[props.definition.id], k })
+    const id = props.definition.id
+    // the rotation has a direction instead of a finger
+    setDemoIntent({ kind: kind[id], k: id === 'water' ? (props.settings.rollDirection === 'outward' ? -1 : 1) : k })
   })
 }
 
@@ -281,9 +299,10 @@ const gameOpacity = computed(() => {
           <p v-if="exercise.target.value" class="text-2xl text-gray-800 dark:text-gray-200">
             {{ $t('exercise.finger') }}: <b>{{ FINGER_NAMES[exercise.target.value] }}</b>
           </p>
-          <p v-if="defaultRanges" class="max-w-2xl text-xl text-gray-700 dark:text-gray-300" data-testid="default-ranges">
-            {{ $t('exercise.defaultRanges') }}
+          <p v-if="onDefaults" class="max-w-2xl text-xl text-gray-700 dark:text-gray-300" data-testid="default-ranges">
+            {{ $t(rollState ? 'exercise.rollMissing' : 'exercise.defaultRanges') }}
           </p>
+          <p v-if="rollState === 'small'" class="max-w-2xl text-2xl text-gray-900 dark:text-white" role="alert">{{ $t('exercise.rollSmall') }}</p>
           <p v-if="source.loading.value" class="text-2xl text-gray-700 dark:text-gray-300">
             {{ $t('exercise.loadingModel') }}
           </p>
@@ -297,9 +316,9 @@ const gameOpacity = computed(() => {
               {{ $t('common.tryAgain') }}
             </BigButton>
             <BigButton
-              v-if="defaultRanges"
+              v-if="onDefaults || rollState === 'small'"
               variant="secondary"
-              @click="router.push({ path: '/calibration', query: { exercise: definition.id, next: `/exercises/${definition.id}` } })"
+              @click="calibrate"
             >
               {{ $t('nav.calibration') }}
             </BigButton>
@@ -338,6 +357,7 @@ const gameOpacity = computed(() => {
           <!-- options for the next series; choosing one starts the countdown over -->
           <div v-if="$slots.result" class="mt-6" @pointerdown="countdown.reset">
             <slot name="result" :playing="playing" />
+            <p v-if="rollState === 'small'" class="mt-3 text-center text-2xl" role="alert">{{ $t('exercise.rollSmall') }}</p>
           </div>
           <div class="mt-6 flex flex-wrap gap-3">
             <BigButton variant="success" :disabled="!handReady" @click="again">{{ $t('exercise.result.again') }}</BigButton>

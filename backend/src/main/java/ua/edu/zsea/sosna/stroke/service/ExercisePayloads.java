@@ -3,6 +3,7 @@ package ua.edu.zsea.sosna.stroke.service;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
@@ -21,11 +22,16 @@ public final class ExercisePayloads {
 
 	/** Client exercise identifiers */
 	public static final Set<String> EXERCISE_IDS = Set.of("pinch", "opposition", "keypad", "openClose",
-			"isolatedFinger", "arkanoid", "arkade2", "tennis", "fruits", "balloonPop");
+			"isolatedFinger", "arkanoid", "arkade2", "tennis", "fruits", "balloonPop", "water");
 
 	/** Control metrics */
 	public static final Set<String> CONTROL_METRICS = Set.of("d2", "d3", "d4", "d5", "O", "Phi1", "Phi2", "Phi3",
-			"Phi4", "Phi5", "Z", "X", "Y");
+			"Phi4", "Phi5", "Z", "X", "Y", "R");
+
+	/** The rotation R is calibrated for each hand and direction */
+	static final List<String> ROLL_RANGES = List.of("R_right_inward", "R_left_inward", "R_right_outward",
+			"R_left_outward");
+	private static final Set<String> ROLL_DIRECTIONS = Set.of("inward", "outward");
 
 	public static final Set<String> CALIBRATION_KINDS = Set.of("full", "short");
 
@@ -34,12 +40,14 @@ public final class ExercisePayloads {
 			"frames", "video");
 
 	private static final Set<String> SETTINGS_FIELDS = Set.of("exercises", "repetitionsPerSeries", "levels",
-			"isolationMin", "dxMin", "dxMinByMetric", "targetFrequencyHz", "perExercise");
+			"isolationMin", "dxMin", "dxMinByMetric", "targetFrequencyHz", "perExercise", "rollDirection");
 	private static final Set<String> CONFIG_FIELDS = Set.of("repetitionsPerSeries", "levels", "targetFrequencyHz");
 	private static final Set<String> LEVEL_FIELDS = Set.of("Lmin", "Lmax", "thetaG1", "dTheta", "tHold1", "dTHold",
 			"tMax1", "dTMax", "tMaxMin");
-	private static final Set<String> UNCALIBRATED_KINDS = Set.of("depth", "position");
-	private static final Set<String> DX_FIELDS = Set.of("distance", "openness", "flexion", "depth", "position");
+	/** depth and position are not calibrated; roll is absent from the settings saved before the rotation appeared */
+	private static final Set<String> OPTIONAL_KINDS = Set.of("depth", "position", "roll");
+	private static final Set<String> DX_FIELDS = Set.of("distance", "openness", "flexion", "depth", "position",
+			"roll");
 
 	/** Size limits */
 	static final int MAX_REPETITIONS = 1000;
@@ -86,7 +94,7 @@ public final class ExercisePayloads {
 			throw bad("payload.fieldRequired", "ranges");
 		}
 		for (final String metric : ranges.propertyNames()) {
-			if (!CONTROL_METRICS.contains(metric)) {
+			if (!CONTROL_METRICS.contains(metric) && !ROLL_RANGES.contains(metric)) {
 				throw bad("payload.unknownMetric", metric);
 			}
 			final JsonNode r = ranges.get(metric);
@@ -126,10 +134,12 @@ public final class ExercisePayloads {
 		}
 		final JsonNode dxMin = requiredObject(body, "dxMin", DX_FIELDS);
 		for (final String kind : DX_FIELDS) {
-			// depth and position are not calibrated, so they may be omitted
-			if (dxMin.has(kind) || !UNCALIBRATED_KINDS.contains(kind)) {
+			if (dxMin.has(kind) || !OPTIONAL_KINDS.contains(kind)) {
 				requiredNumber(dxMin, kind, 0.01, 3);
 			}
+		}
+		if (body.has("rollDirection") && !ROLL_DIRECTIONS.contains(requiredString(body, "rollDirection"))) {
+			throw bad("payload.unknownField", "rollDirection");
 		}
 		if (body.has("dxMinByMetric")) {
 			final JsonNode byMetric = requiredObject(body, "dxMinByMetric", CONTROL_METRICS);

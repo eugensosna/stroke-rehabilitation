@@ -90,7 +90,7 @@ const { enabled: handControl, saveStatus } = wrist
         <canvas ref="canvas" class="game-canvas" :width="W" :height="H" @pointermove="input.onPointerMove"
           @pointerdown="input.onPointerDown" @pointerleave="input.onPointerLeave" />
 
-        <CameraFloatWindow v-if="cameraMode === 'float'" :stream="camStream" :bounds-width="W" :bounds-height="H"
+        <CameraFloatWindow v-if="cameraMode === 'float'" :stream="camStream"
           @close="camera.setMode('off')" />
       </div>
     </div>

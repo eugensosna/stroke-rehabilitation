@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { sessionStartLevel } from '@/model/adaptation'
 import { metricInfo } from '@/exercises/definitions'
+import { isAngle } from '@/exercises/report'
 import { effectiveRanges, withCurrentDxMin } from '@/exercises/calibration'
 import { CalibrationService } from '@/services/calibration_service'
 import { ExerciseService, settingsFor } from '@/services/exercise_service'
@@ -122,7 +123,7 @@ export const useExerciseStore = defineStore('exercise', () => {
       if (s.startedAt?.slice(0, 10) !== lastDay) continue
       for (const r of s.repetitions ?? []) {
         if (r.amplitude === null) continue
-        const a = metricInfo(r.metric).kind === 'flexion' ? (r.amplitude * Math.PI) / 180 : r.amplitude
+        const a = isAngle(metricInfo(r.metric).kind) ? (r.amplitude * Math.PI) / 180 : r.amplitude
         out[r.metric] = Math.max(out[r.metric] ?? 0, a)
       }
     }

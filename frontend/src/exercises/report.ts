@@ -2,11 +2,11 @@
  * Series aggregation (section "Session metrics for the specialist", table 2.2 of the thesis).
  * The report contains only numerical metrics — no landmark coordinates or images.
  */
-import { FINGERS, type Finger } from '@/model/config'
+import { FINGERS, type Finger, type MetricKind } from '@/model/config'
 import { isolationIndex } from '@/model/isolation'
 import { toDegrees } from '@/model/metrics'
 import { amplitude, intervalVariation, mean, repetitionFrequency, repetitionIntervals } from '@/model/temporal'
-import type { CalibrationRanges, ControlMetric, EndReason, PlayingHand, RepetitionReport, SeriesReport, SideReport } from '@/types/exercise'
+import type { CalibrationRanges, EndReason, PlayingHand, RangeKey, RepetitionReport, SeriesReport, SideReport } from '@/types/exercise'
 import { metricInfo, type ExerciseDefinition } from './definitions'
 import type { EngineRepetition, FrameStatsSummary } from './engine'
 
@@ -28,9 +28,11 @@ export interface SeriesReportInput {
   endReason?: EndReason
 }
 
+export const isAngle = (kind: MetricKind): boolean => kind === 'flexion' || kind === 'roll'
+
 /** Metric value in report units: angles — degrees, distances — fractions of s */
-export function toReportUnits(metric: ControlMetric, value: number): number {
-  return metricInfo(metric).kind === 'flexion' ? toDegrees(value) : value
+export function toReportUnits(metric: RangeKey, value: number): number {
+  return isAngle(metricInfo(metric).kind) ? toDegrees(value) : value
 }
 
 const round = (v: number | null, digits = 4): number | null =>
@@ -115,9 +117,11 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     ...(r.failReason ? { failReason: r.failReason } : {}),
     ...(r.reachTimeS === undefined ? {} : { reachTimeS: round(r.reachTimeS, 3)! }),
     ...(r.pathEfficiency === undefined ? {} : { pathEfficiency: round(r.pathEfficiency, 3) }),
+    ...(r.fillError === undefined ? {} : { fillError: round(r.fillError, 3)!, pourCount: r.pourCount }),
   }))
 
   const span = fs.firstTs !== null && fs.lastTs !== null ? fs.lastTs - fs.firstTs : 0
+  const fills = reps.flatMap((r) => (r.fillError === undefined ? [] : [Math.abs(r.fillError)]))
   const isoValues = isolations.filter((v): v is number => v !== null)
 
   return {
@@ -131,10 +135,11 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     ...(def.helper
       ? { endReason: input.endReason, helperShare: fs.activeS > 0 ? round((fs.helperS / fs.activeS) * 100, 1)! : 0 }
       : {}),
+    ...(fills.length > 0 ? { meanFillError: round(mean(fills), 3) } : {}),
     successRatePct: N > 0 ? round((Ns / N) * 100, 1) : null,
     meanAmplitude: round(mean(amps)),
     maxAmplitude: amps.length > 0 ? round(Math.max(...amps)) : null,
-    amplitudeUnit: def.kind === 'flexion' ? 'deg' : def.kind === 'depth' ? 'depth' : def.kind === 'position' ? 'frame' : 's',
+    amplitudeUnit: isAngle(def.kind) ? 'deg' : def.kind === 'depth' ? 'depth' : def.kind === 'position' ? 'frame' : 's',
     frequencyHz: round(repetitionFrequency(T)),
     rhythmCvPct: round(intervalVariation(T), 2),
     meanHoldTimeS: round(mean(holds), 3),

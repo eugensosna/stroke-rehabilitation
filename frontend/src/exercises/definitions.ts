@@ -4,7 +4,7 @@
 import { DEFAULT_MODEL_CONFIG, type DeepPartial, type Finger, type MetricKind, type ModelConfig, type OpposedFinger } from '@/model/config'
 import type { MetricDirection } from '@/model/calibration'
 import type { FrameMetrics } from '@/model/metrics'
-import type { ControlMetric, ExerciseId, ExerciseSettings } from '@/types/exercise'
+import type { ControlMetric, ExerciseId, ExerciseSettings, RangeKey } from '@/types/exercise'
 import type { PlayingHandOptions } from '@/composables/usePlayingHand'
 import { TENNIS_CONFIG } from '@/games/tennis'
 import { t } from '@/i18n'
@@ -27,9 +27,10 @@ export interface ExerciseDefinition {
   metric(target: Finger | null): ControlMetric
   /**
    * Control mode: 'pointer' — pointing with a straight finger and pressing by approaching the camera;
-   * 'position' — palm position, and the game counts the repetition (ball hit / missed)
+   * 'position' — palm position, and the game counts the repetition (ball hit / missed);
+   * 'game' — a calibrated metric, but the game counts the repetition
    */
-  control?: 'pointer' | 'position'
+  control?: 'pointer' | 'position' | 'game'
   /** The series lasts until the game field is cleared, not for a set number of repetitions */
   untilCleared?: boolean
   /** The game is played with a set hand: the patient chooses it or it is recognised before the series */
@@ -54,7 +55,9 @@ export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
     case 'Z':
     case 'X':
     case 'Y':
-      // Z depends on the base distance s₀ (engine state), X and Y on the frame size; computed by the engine
+    case 'R':
+      // Z depends on the base distance s₀ and R on the previous angle (engine state), X and Y on the frame size;
+      // computed by the engine
       return 0
     case 'd2':
     case 'd3':
@@ -67,7 +70,8 @@ export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
 }
 
 /** Kind and direction of the metric */
-export function metricInfo(metric: ControlMetric): { kind: MetricKind; direction: MetricDirection } {
+export function metricInfo(metric: RangeKey): { kind: MetricKind; direction: MetricDirection } {
+  if (metric.startsWith('R')) return { kind: 'roll', direction: 'increasing' }
   if (metric === 'O') return { kind: 'openness', direction: 'increasing' }
   if (metric === 'Z') return { kind: 'depth', direction: 'increasing' }
   if (metric === 'X' || metric === 'Y') return { kind: 'position', direction: 'increasing' }
@@ -277,6 +281,25 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     defaultRepetitions: 30,
     allDirections: true,
   },
+  water: {
+    id: 'water',
+    get title() {
+      return t('exerciseDefs.water.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.water.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.water.instruction')
+    },
+    kind: 'roll',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'R',
+    control: 'game',
+    playingHand: HAND_FRAMES,
+  },
   isolatedFinger: {
     id: 'isolatedFinger',
     get title() {
@@ -308,6 +331,7 @@ export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.tennis,
   EXERCISES.fruits,
   EXERCISES.balloonPop,
+  EXERCISES.water,
 ]
 
 /** Control metrics of the exercise (for all possible fingers) */

@@ -9,12 +9,14 @@ import type { DetectedHand } from '@/utils/handSelector'
 import { syntheticHand, type SyntheticHandParams } from './syntheticHand'
 
 export interface DemoIntent {
-  kind: 'rest' | 'open' | 'pinch' | 'touch' | 'flex' | 'point' | 'sweep' | 'lift' | 'slash' | 'reach'
-  /** Finger for touch/flex */
+  kind: 'rest' | 'open' | 'pinch' | 'touch' | 'flex' | 'point' | 'sweep' | 'lift' | 'slash' | 'reach' | 'rotate'
+  /** Finger for touch/flex; for rotate — 1 towards the other hand, −1 away from it, 0 — the hand is still */
   k?: number
 }
 
 const intent: DemoIntent = { kind: 'rest' }
+/** Start of the current rotation; null — the next frame */
+let rotateT0: number | null = null
 
 export function isDemoMode(): boolean {
   if (!import.meta.env.DEV) return false
@@ -27,6 +29,7 @@ export function demoHandedness(): Handedness {
 }
 
 export function setDemoIntent(next: DemoIntent): void {
+  if (next.kind !== intent.kind || next.k !== intent.k) rotateT0 = null
   intent.kind = next.kind
   intent.k = next.k
 }
@@ -46,6 +49,15 @@ function phase(t: number): number {
   if (c < 1.4) return (c - 0.8) / 0.6
   if (c < 2.6) return 1
   return 1 - (c - 2.6) / 0.6
+}
+
+/** Rotation: 0 — thumb up, 1 — turned (4.6 s cycle); the start is still, as the calibration asks */
+function rotatePhase(t: number): number {
+  const c = t % 4.6
+  if (c < 2) return 0
+  if (c < 2.6) return (c - 2) / 0.6
+  if (c < 3.7) return 1
+  return Math.max(0, 1 - (c - 3.7) / 0.6)
 }
 
 export function demoLandmarks(t: number, W: number, H: number, side: Handedness = demoHandedness()): Landmark[] {
@@ -97,6 +109,14 @@ export function demoLandmarks(t: number, W: number, H: number, side: Handedness 
       p.size = H * 0.2
       p.cx = 0.42 + 0.11 * Math.sin(t * 1.9)
       p.cy = 0.88 + 0.22 * Math.sin(t * 1.1)
+      break
+    case 'rotate':
+      // a loose fist with the thumb up; the knuckle line of the synthetic palm is not vertical at 90°
+      rotateT0 ??= t
+      p.flex = { 1: 0.2, 2: 0.7, 3: 0.7, 4: 0.7, 5: 0.7 }
+      p.cx = 0.42
+      p.cy = 0.55
+      p.rotation = Math.PI / 2 - 0.185 + 0.62 * (intent.k ?? 1) * rotatePhase(t - rotateT0)
       break
     case 'point':
       // straight index finger, the others bent; the hand moves the finger and "presses" by approaching (+35 % size)

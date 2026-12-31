@@ -6,22 +6,28 @@ import { computed, getCurrentInstance, onUnmounted, ref, shallowRef } from 'vue'
 import {
   availableExercises,
   calibrationSteps,
+  keepRollRanges,
   mergeShortCalibration,
+  rollKey,
+  ROTATE_REST_S,
+  rotateRange,
   stepRange,
   type CalibrationStep,
+  type RollSample,
 } from '@/exercises/calibration'
 import { mergeConfig, type DeepPartial, type ModelConfig } from '@/model/config'
 import { toIsotropic } from '@/model/coords'
 import { HandFilter } from '@/model/handFilter'
 import { computeFrameMetrics, type FrameMetrics } from '@/model/metrics'
-import type { CalibrationRanges, CalibrationRecord, ControlMetric, ExerciseId, StoredRange } from '@/types/exercise'
+import { RollTracker } from '@/model/roll'
+import type { CalibrationRanges, CalibrationRecord, ControlMetric, ExerciseId, PlayingHand, RangeKey, RollDirection, StoredRange } from '@/types/exercise'
 import type { HandFrame } from '@/types/landmarks'
 
 export type CalibrationPhase = 'ready' | 'prep' | 'record' | 'result' | 'done'
 
 export interface StepResult {
   status: 'ok' | 'small' | 'noHand' | 'skipped'
-  ranges: Partial<Record<ControlMetric, StoredRange>>
+  ranges: Partial<Record<RangeKey, StoredRange>>
 }
 
 export interface UseCalibrationOptions {
@@ -32,6 +38,8 @@ export interface UseCalibrationOptions {
   previous?: CalibrationRecord | null
   /** Largest amplitudes of the previous session (model units) */
   previousAmplitudes?: Partial<Record<ControlMetric, number>>
+  /** Direction of the rotation chosen by the specialist */
+  rollDirection?: RollDirection
   config?: DeepPartial<ModelConfig>
 }
 
@@ -44,7 +52,8 @@ export function useCalibration(
 ) {
   const config = mergeConfig(options.config)
   const params = config.calibration
-  const steps = calibrationSteps(options.kind, options.exercises)
+  const direction = options.rollDirection ?? 'inward'
+  const steps = calibrationSteps(options.kind, options.exercises, direction)
 
   const index = ref(0)
   const phase = ref<CalibrationPhase>('ready')
@@ -56,10 +65,18 @@ export function useCalibration(
   const record = shallowRef<CalibrationRecord | null>(null)
 
   const step = computed<CalibrationStep>(() => steps[Math.min(index.value, steps.length - 1)])
+  /** The first part of the rotation recording: the hand has to be still */
+  const holdStill = computed(
+    () => step.value.id === 'rotate' && phase.value === 'record' && progress.value * step.value.recordS! < ROTATE_REST_S,
+  )
   const lastResult = computed(() => results.value[step.value.id] ?? null)
 
   const filter = new HandFilter(config.filter, config.fsm.tLost)
   const recorded = new Map<string, FrameMetrics[]>()
+  // rotation of the hand; the hand itself is known from the labels of the frames
+  const tracker = new RollTracker()
+  let rolls: (RollSample & { hand: PlayingHand })[] = []
+  let recordStart: number | null = null
   let frames = 0
   let handFrames = 0
   let timer: ReturnType<typeof setInterval> | null = null
@@ -71,11 +88,15 @@ export function useCalibration(
         ? filter.update(toIsotropic(frame.landmarks, frame.width, frame.height), t)
         : filter.update(null, t)
     if (phase.value !== 'record') return
+    recordStart ??= t
     frames++
     const m = P ? computeFrameMetrics(P, config.eps) : null
     if (!m) return
     handFrames++
     recorded.get(step.value.id)?.push(m)
+    if (step.value.id !== 'rotate') return
+    const roll = tracker.update(P!)
+    if (roll.reliable) rolls.push({ t: t - recordStart, angle: roll.angle!, hand: frame.handedness === 'Left' ? 'left' : 'right' })
   })
 
   function clearTimer() {
@@ -107,7 +128,10 @@ export function useCalibration(
       recorded.set(id, [])
       frames = 0
       handFrames = 0
-      runPhase('record', params.recordS, finishStep)
+      rolls = []
+      tracker.reset()
+      recordStart = null
+      runPhase('record', step.value.recordS ?? params.recordS, finishStep)
     })
   }
 
@@ -119,6 +143,11 @@ export function useCalibration(
     let status: StepResult['status'] = 'ok'
     if (frames === 0 || handFrames / frames < MIN_HAND_SHARE) {
       status = 'noHand'
+    } else if (s.id === 'rotate') {
+      const hand = rolls.filter((r) => r.hand === 'left').length * 2 > rolls.length ? 'left' : 'right'
+      const r = rolls.length / frames < MIN_HAND_SHARE ? null : rotateRange(rolls.filter((x) => x.hand === hand), hand, direction, params)
+      if (r) ranges[rollKey(hand, direction)] = r
+      status = !r ? 'noHand' : r.unavailable ? 'small' : 'ok'
     } else {
       for (const metric of s.metrics) {
         const r = stepRange(metric, rest, stepFrames, params)
@@ -161,7 +190,7 @@ export function useCalibration(
     const ranges =
       options.kind === 'short'
         ? mergeShortCalibration(fresh, options.previous?.ranges ?? null, options.previousAmplitudes ?? {}, params)
-        : fresh
+        : keepRollRanges(fresh, options.previous?.ranges ?? null)
     record.value = { createdAt: new Date().toISOString(), kind: options.kind, ranges }
     phase.value = 'done'
   }
@@ -182,6 +211,7 @@ export function useCalibration(
     phase,
     remaining,
     progress,
+    holdStill,
     results,
     lastResult,
     record,

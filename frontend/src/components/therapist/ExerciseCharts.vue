@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import MetricChart from './MetricChart.vue'
 import { FINGERS } from '@/model/config'
 import { flexionByFinger, isolationByFinger, lowQuality, metricLabel, rangeHistory, unitOf } from '@/utils/journal'
-import type { CalibrationRecord, ControlMetric, SeriesRecord } from '@/types/exercise'
+import type { CalibrationRecord, RangeKey, SeriesRecord } from '@/types/exercise'
 
 const props = defineProps<{
   /** Series of the exercise, from oldest to newest */
@@ -13,7 +13,7 @@ const props = defineProps<{
   /** Calibrations of the period */
   calibrations: CalibrationRecord[]
   /** Metrics whose calibration range is shown */
-  metrics: ControlMetric[]
+  metrics: readonly RangeKey[]
   paper?: boolean
 }>()
 const { t } = useI18n()

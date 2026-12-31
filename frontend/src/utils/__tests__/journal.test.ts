@@ -50,9 +50,9 @@ describe('журнал фахівця', () => {
     const csv = journalCsv([series({})])
     expect(csv.startsWith('﻿')).toBe(true)
     const [header, row] = csv.slice(1).split('\r\n')
-    expect(header!.split(';')).toHaveLength(33)
+    expect(header!.split(';')).toHaveLength(34)
     const cells = row!.split(';')
-    expect(cells).toHaveLength(33)
+    expect(cells).toHaveLength(34)
     expect(cells[5]).toBe('62,5')
     expect(cells[8]).toBe('')
     expect(cells[18]).toBe('достатня')
@@ -88,6 +88,14 @@ describe('журнал фахівця', () => {
     expect(assistedText(balloons)).toBeNull()
     expect(sidesText(series({}))).toBeNull()
     expect(journalCsv([balloons]).trimEnd().split(';').slice(-10)).toEqual(['15', '9', '3', '4,25', '0,61', '15', '14', '0', '2,1', ''])
+  })
+
+  it('склянка: рядок підсумку, відхилення і назви діапазонів', () => {
+    const water = series({ exerciseId: 'water', attempts: 10, successes: 7, assistedCount: 2, playingHand: 'right', meanAmplitude: 48.2, meanFillError: 0.053 })
+    expect(assistedText(water)).toBe('Налито правильно: 7 з 10, з допомогою: 2. Поворот: у середньому 48°')
+    expect(journalCsv([water]).trimEnd().split(';').slice(-15, -12)).toEqual(['0,053', '2', 'права'])
+    expect(metricLabel('R')).toBe('R')
+    expect(metricLabel('R_left_inward')).toBe('R: ліва, до іншої руки')
   })
 
   it('одиниці та позначення показників', () => {

@@ -54,6 +54,19 @@ class ExercisePayloadsTest {
 	}
 
 	@Test
+	void waterSeriesAndRotationRangesAreValid() {
+		final String body = MIN.replace("keypad", "water").replace("\"repetitions\":[]",
+				"\"assistedCount\":0,\"playingHand\":\"right\",\"meanFillError\":0.05,"
+						+ "\"repetitions\":[{\"metric\":\"R\",\"fillError\":-0.03,\"pourCount\":2}]");
+		assertThatCode(() -> ExercisePayloads.validateSeries(json(body))).doesNotThrowAnyException();
+		final String ranges = """
+				{"kind":"short","ranges":{"R_left_inward":{"xr":0.1,"xg":0.7,"unavailable":false}}}""";
+		assertThatCode(() -> ExercisePayloads.validateCalibration(json(ranges))).doesNotThrowAnyException();
+		assertThatThrownBy(() -> ExercisePayloads.validateCalibration(json(ranges.replace("left", "third"))))
+				.isInstanceOf(ResponseStatusException.class);
+	}
+
+	@Test
 	void nestedForbiddenFieldsAreRejected() {
 		for (final String field : new String[] { "landmarks", "image", "frames" }) {
 			final String body = MIN.replace("\"repetitions\":[]",
@@ -95,6 +108,12 @@ class ExercisePayloadsTest {
 				 "isolationMin":{"1":0.6,"2":0.6,"3":0.4,"4":0.4,"5":0.5},
 				 "dxMin":{"distance":0.15,"openness":0.15,"flexion":0.35},"targetFrequencyHz":0.25}""";
 		assertThatCode(() -> ExercisePayloads.validateSettings(json(ok))).doesNotThrowAnyException();
+		// saved before the rotation appeared (above) and after it
+		final String roll = ok.replace("\"flexion\":0.35", "\"flexion\":0.35,\"roll\":0.35")
+				.replace("\"exercises\"", "\"rollDirection\":\"outward\",\"dxMinByMetric\":{\"R\":0.4},\"exercises\"");
+		assertThatCode(() -> ExercisePayloads.validateSettings(json(roll))).doesNotThrowAnyException();
+		assertThatThrownBy(() -> ExercisePayloads.validateSettings(json(roll.replace("outward", "up"))))
+				.isInstanceOf(ResponseStatusException.class);
 		final String[][] wrong = { { "\"pinch\",", "\"opposition\"," }, { "\"pinch\"", "\"juggling\"" },
 				{ "[\"pinch\",\"opposition\"]", "[]" }, { "\"Lmin\":1", "\"Lmin\":11" },
 				{ "\"thetaG1\":0.5", "\"thetaG1\":1.5" }, { "\"thetaG1\":0.5", "\"thetaG1\":\"a\"" },

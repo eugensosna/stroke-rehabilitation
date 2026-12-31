@@ -12,6 +12,7 @@ import { useCalibration } from '@/composables/useCalibration'
 import { useCompactGameView } from '@/composables/useCompactGameView'
 import { useHandLandmarks } from '@/composables/useHandLandmarks'
 import { usePlacementGuide } from '@/composables/usePlacementGuide'
+import { rollSign } from '@/exercises/calibration'
 import { EXERCISE_LIST } from '@/exercises/definitions'
 import { useExerciseStore } from '@/store/exercise_store'
 import { isDemoMode, setDemoIntent } from '@/dev/demoHand'
@@ -32,7 +33,11 @@ const store = useExerciseStore()
 
 const thumb = ref<InstanceType<typeof CameraThumbnail> | null>(null)
 const videoRef = computed(() => thumb.value?.video ?? null)
-const source = useHandLandmarks(videoRef)
+/** The hand whose rotation is calibrated (from the exercise); null — the one in front of the camera */
+const hand = computed(() => (route.query.hand === 'left' || route.query.hand === 'right' ? route.query.hand : null))
+const source = useHandLandmarks(videoRef, {
+  hand: computed(() => (hand.value ? (hand.value === 'left' ? 'Left' : 'Right') : null)),
+})
 const placement = usePlacementGuide(source)
 
 // small screens: the camera is behind the semi-transparent instructions, as in the exercises
@@ -45,6 +50,7 @@ const saving = ref(false)
 const saveError = ref<string | null>(null)
 const consentRequired = ref(false)
 const kind = ref<'full' | 'short'>('full')
+const direction = computed(() => store.settings?.rollDirection ?? 'inward')
 
 const nextPath = computed(() => (typeof route.query.next === 'string' ? route.query.next : null))
 const exerciseQuery = computed(() =>
@@ -61,6 +67,7 @@ onMounted(async () => {
     exercises,
     previous: store.calibration,
     previousAmplitudes: store.previousAmplitudes(),
+    rollDirection: direction.value,
     config: store.settings ? { calibration: { dxMin: store.settings.dxMin, dxMinByMetric: store.settings.dxMinByMetric } } : undefined,
   })
 })
@@ -75,6 +82,12 @@ const stepImage = computed(() => {
   if (s.image === 'flex') return imageUrl(`flex-${s.finger}`)
   return imageUrl(s.image)
 })
+
+const rotating = computed(() => c.value?.step.value.id === 'rotate')
+/** The diagram shows a turn to the left of the screen */
+const mirrorImage = computed(
+  () => rotating.value && rollSign(hand.value ?? 'right', direction.value) === -1,
+)
 
 const resultText = computed(() => {
   const r = c.value?.lastResult.value
@@ -127,9 +140,11 @@ watch(started, (v) => {
 // dev (?demo=1): a synthetic hand performs the movement of the current step
 if (isDemoMode()) {
   watch(
-    () => c.value?.step.value,
-    (s) => {
+    () => [c.value?.step.value, c.value?.phase.value] as const,
+    ([s, phase]) => {
       if (!s) return
+      // the turn begins together with the recording
+      if (s.image === 'rotate') return setDemoIntent({ kind: 'rotate', k: phase === 'record' ? (direction.value === 'inward' ? 1 : -1) : 0 })
       const kind = { rest: 'rest', openClose: 'open', pinch: 'pinch', touch: 'touch', flex: 'flex' } as const
       setDemoIntent({ kind: kind[s.image], k: s.finger })
     },
@@ -212,14 +227,16 @@ function restartFull() {
         <div v-else class="calib-card space-y-5 rounded-2xl border border-gray-300 bg-white p-6 dark:border-gray-700 dark:bg-gray-900">
           <p class="text-xl text-gray-700 dark:text-gray-300">{{ t('calibration.stepOf', { n: c.index.value + 1, total: c.steps.length }) }}</p>
           <h2 class="text-3xl font-bold">{{ c.step.value.title }}</h2>
-          <div class="flex flex-col gap-6 sm:flex-row sm:items-center">
+          <!-- the text of the rotation is long; during its recording only the short cue below is needed -->
+          <div class="flex flex-col gap-6" :class="{ 'sm:flex-row sm:items-center': !rotating }">
             <img
               v-if="stepImage"
               :src="stepImage"
               :alt="c.step.value.title"
-              class="calib-image h-56 w-auto rounded-xl bg-sky-50 p-2"
+              class="calib-image w-auto rounded-xl bg-sky-50 p-2"
+              :class="[rotating ? 'h-36 self-start' : 'h-56', { '-scale-x-100': mirrorImage }]"
             />
-            <p class="text-2xl leading-snug">{{ c.step.value.instruction }}</p>
+            <p v-if="!rotating || c.phase.value !== 'record'" class="text-2xl leading-snug">{{ c.step.value.instruction }}</p>
           </div>
 
           <!-- on small screens the same text is right below, under the camera -->
@@ -241,6 +258,9 @@ function restartFull() {
             <p class="flex items-center gap-3 text-2xl font-semibold text-red-800 dark:text-red-300">
               <span class="inline-block h-5 w-5 animate-pulse rounded-full bg-red-700" aria-hidden="true" />
               {{ t('calibration.recording', { s: c.remaining.value }) }}
+            </p>
+            <p v-if="rotating" class="text-3xl font-bold" data-testid="rotate-cue">
+              {{ t(c.holdStill.value ? 'calibration.rotate.still' : 'calibration.rotate.turn') }}
             </p>
             <div class="h-4 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
               <div class="h-full bg-red-700" :style="{ width: `${c.progress.value * 100}%` }" />

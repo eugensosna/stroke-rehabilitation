@@ -10,6 +10,7 @@ import { ExerciseFsm, type FsmEvent, type FsmState, type RepetitionRecord } from
 import { HandFilter } from '@/model/handFilter'
 import { isolationIndex, movedFingers } from '@/model/isolation'
 import { computeFrameMetrics, type FrameMetrics } from '@/model/metrics'
+import { RollTracker } from '@/model/roll'
 import { amplitude, mean } from '@/model/temporal'
 import type { BothHands, HandFrame, Handedness, Landmark, TrackingMode } from '@/types/landmarks'
 import type { CalibrationRanges, ControlMetric, ExerciseSettings, FailReason, PlayingHand, StoredRange } from '@/types/exercise'
@@ -20,7 +21,7 @@ import { tipIndex } from '@/model/coords'
 import { t } from '@/i18n'
 
 /** Hint for the patient */
-export type HintId = 'handLost' | 'edgeOn' | 'unavailable' | 'rest' | 'straightFinger'
+export type HintId = 'handLost' | 'edgeOn' | 'unavailable' | 'rest' | 'straightFinger' | 'turnHand'
 
 /** Hint texts in the UI language (evaluated on access) */
 export const HINT_TEXTS: Record<HintId, string> = {
@@ -38,6 +39,9 @@ export const HINT_TEXTS: Record<HintId, string> = {
   },
   get straightFinger() {
     return t('hints.straightFinger')
+  },
+  get turnHand() {
+    return t('hints.turnHand')
   },
 }
 
@@ -65,15 +69,18 @@ export interface PointerFeedback {
   wrong: string | null
 }
 
-/** What a game played with both hands tells about a repetition */
+/** What a game tells about a repetition besides its result */
 export interface TargetOutcome {
-  /** Side of the target */
+  /** Games played with both hands: side of the target */
   side?: PlayingHand
   /** The hand that hit it; null — none */
   hand?: PlayingHand | null
   failReason?: FailReason
   reachTimeS?: number
   pathEfficiency?: number | null
+  /** "Fill the glass": level minus the mark, fraction of the glass, and how many times the water was started */
+  fillError?: number
+  pourCount?: number
 }
 
 /** Repetition together with the target finger and joint angles at the moment of maximum u */
@@ -152,6 +159,8 @@ export interface EngineFeedback {
   hands?: BothHands<HandFeedback | null>
   /** Vertical position control: the interval occupied by the hand on the scale of u; null — no hand */
   reach?: Reach | null
+  /** Rotation control; null — no hand or its angle has not been recognised yet. The value itself is u */
+  roll?: { reliable: boolean } | null
 }
 
 export interface EngineUpdate {
@@ -172,6 +181,8 @@ export interface EngineOptions {
   target?: Finger | null
   /** Mirroring on screen (for handPos) */
   mirrored?: boolean
+  /** Rotation control: sign of the angle in the frame that makes the chosen direction positive */
+  rollSign?: 1 | -1
 }
 
 /** Frame statistics of the series */
@@ -214,6 +225,10 @@ export class ExerciseEngine {
   private posSamples = noSamples()
   /** Games played with both hands */
   private readonly tracks: BothHands<HandTrack> | null
+  // rotation control
+  private readonly roll = new RollTracker()
+  private rollLost = true
+  private unreliableSince: number | null = null
   private lastT = 0
   private helper = false
   private readonly stats: FrameStatsSummary = {
@@ -275,13 +290,13 @@ export class ExerciseEngine {
   }
 
   /**
-   * Position control: the game determines the repetition result (ball hit — success, missed — failure).
+   * Position and game control: the game determines the repetition result (ball hit — success, missed — failure).
    * A repetition covers the frames since the previous result; A_m is the range of palm movement during that time.
    * In a game played with both hands it is the movement of the hand that hit the target or should have done so.
    * A success with help leaves the level as it is and does not count towards the two in a row needed to raise it.
    * @returns success/fail and repetitionEnd events
    */
-  gameOutcome(success: boolean, { assisted, side, hand, failReason, reachTimeS, pathEfficiency }: GameOutcomeOptions = {}): FsmEvent[] {
+  gameOutcome(success: boolean, { assisted, side, hand, failReason, reachTimeS, pathEfficiency, fillError, pourCount }: GameOutcomeOptions = {}): FsmEvent[] {
     if (this.fsm.state === 'Paused') return []
     const t = this.lastT
     const mover = hand ?? side
@@ -317,6 +332,7 @@ export class ExerciseEngine {
       assisted,
       ...(this.definition.allDirections ? { y: s.y } : {}),
       ...(side ? { side, hand: hand ?? null, failReason, reachTimeS, pathEfficiency } : {}),
+      ...(fillError === undefined ? {} : { fillError, pourCount }),
     }
     this.repetitions.push(repetition)
     if (track) {
@@ -327,6 +343,11 @@ export class ExerciseEngine {
     }
     this.restSuggested = this.checkFatigue()
     return [{ type: success ? 'success' : 'fail', t }, { type: 'repetitionEnd', t, record }]
+  }
+
+  /** Game control: a repetition begins now, the way back after the previous one is not a part of it */
+  beginRepetition(): void {
+    this.posSamples = { ...noSamples(), paused: this.posSamples.paused }
   }
 
   /** The game switched its helper on or off */
@@ -403,6 +424,16 @@ export class ExerciseEngine {
         s.y.push(1 - pos!.y)
         s.u.push(u)
       }
+    } else if (this.definition.control === 'game') {
+      x = this.rollStep(t, P, range, feedback)
+      u = x !== undefined && range && !range.unavailable ? normalize(x, range) : 0
+      if (x !== undefined) {
+        const s = this.posSamples
+        s.ts ??= t
+        s.t.push(t)
+        s.x.push(x)
+        s.u.push(u)
+      }
     } else {
       x = m ? metricValue(m, this.metric) : undefined
       u = m && range && !range.unavailable && x !== undefined ? normalize(x, range) : 0
@@ -417,8 +448,8 @@ export class ExerciseEngine {
     this.prevT = t
 
     this.lastT = t
-    // position control: the state machine only watches for pauses (u = 0 — it does not start attempts)
-    const fsmU = this.definition.control === 'position' ? 0 : u
+    // the game counts repetitions: the state machine only watches for pauses (u = 0 — it does not start attempts)
+    const fsmU = this.definition.control === 'position' || this.definition.control === 'game' ? 0 : u
     let events = [...this.fsm.step({ t, u: fsmU, handPresent, isolationOk, x, Phi: m?.Phi })]
     if (this.pointerMode) events = this.afterPointerEvents(events, feedback)
 
@@ -452,6 +483,25 @@ export class ExerciseEngine {
       hint: this.hint(t, m),
       feedback,
     }
+  }
+
+  /** Rotation of the hand from the thumb up in the chosen direction, rad; undefined — not known */
+  private rollStep(t: number, P: Vec3[] | null, range: StoredRange | undefined, fb: EngineFeedback): number | undefined {
+    const sign = this.options.rollSign ?? 1
+    fb.roll = null
+    if (!P) {
+      this.rollLost = true
+      this.unreliableSince = null
+      return undefined
+    }
+    // the hand may come back turned: the angle is counted from the starting position anew
+    if (this.rollLost) this.roll.reset(sign * (range?.xr ?? 0))
+    this.rollLost = false
+    const { angle, reliable } = this.roll.update(P)
+    this.unreliableSince = reliable ? null : (this.unreliableSince ?? t)
+    if (angle === null) return undefined
+    fb.roll = { reliable }
+    return sign * angle
   }
 
   /**
@@ -625,7 +675,9 @@ export class ExerciseEngine {
     if (!m) {
       if (this.lastHandT === null || t - this.lastHandT > h.handLostHintS) return 'handLost'
     }
-    if (m && m.palmWidthRatio < h.palmWidthRatioMin) {
+    if (this.definition.control === 'game') {
+      if (this.unreliableSince !== null && t - this.unreliableSince >= h.edgeOnHoldS) return 'turnHand'
+    } else if (m && m.palmWidthRatio < h.palmWidthRatioMin) {
       this.edgeOnSince ??= t
       if (t - this.edgeOnSince >= h.edgeOnHoldS) return 'edgeOn'
     } else if (m) {

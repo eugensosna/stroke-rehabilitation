@@ -21,6 +21,7 @@ import PianoExercise from './PianoExercise.vue'
 import TennisExercise from './TennisExercise.vue'
 import HandPicker from '@/components/exercise/HandPicker.vue'
 import FruitsExercise from './FruitsExercise.vue'
+import WaterExercise from './WaterExercise.vue'
 import MelodyPicker from '@/components/exercise/MelodyPicker.vue'
 
 const route = useRoute()
@@ -47,6 +48,8 @@ const availableFingers = computed<Finger[]>(() => {
 const available = computed(() => {
   const def = definition.value
   if (!def) return false
+  // the shell checks the range of the chosen hand
+  if (def.kind === 'roll') return true
   if (def.targets) return availableFingers.value.length > 0
   const r = store.ranges[def.metric(null)]
   return !!r && !r.unavailable
@@ -119,6 +122,13 @@ onMounted(async () => {
         <TennisExercise v-else-if="definition.id === 'tennis'" :exercise="exercise" :audio="audio" :hand="hand" />
         <FruitsExercise v-else-if="definition.id === 'fruits'" :exercise="exercise" :audio="audio" />
         <BalloonPopExercise v-else-if="definition.id === 'balloonPop'" :exercise="exercise" :audio="audio" />
+        <WaterExercise
+          v-else-if="definition.id === 'water'"
+          :exercise="exercise"
+          :audio="audio"
+          :hand="hand"
+          :direction="settings.rollDirection ?? 'inward'"
+        />
         <PianoExercise
           v-else-if="isPiano"
           :exercise="exercise"

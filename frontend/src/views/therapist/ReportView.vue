@@ -3,7 +3,8 @@
 import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExerciseCharts from '@/components/therapist/ExerciseCharts.vue'
-import { EXERCISES, exerciseMetrics } from '@/exercises/definitions'
+import { rangeKeys } from '@/exercises/calibration'
+import { EXERCISES } from '@/exercises/definitions'
 import { localeTag } from '@/i18n'
 import { apiErrorMessage } from '@/services/profile_service'
 import { MAX_SERIES, TherapistService } from '@/services/therapist_service'
@@ -170,7 +171,7 @@ const print = () => window.print()
 
           <section v-for="r in rows" :key="r.exercise" class="break-before-page">
             <h2 class="mb-2 text-lg font-semibold">{{ exerciseTitle(r.exercise) }}</h2>
-            <ExerciseCharts paper :rows="ofExercise(r.exercise)" :calibrations="calibrations" :metrics="exerciseMetrics(EXERCISES[r.exercise])" />
+            <ExerciseCharts paper :rows="ofExercise(r.exercise)" :calibrations="calibrations" :metrics="rangeKeys(EXERCISES[r.exercise])" />
           </section>
           <p v-if="lowCount" class="text-xs text-gray-600">■ {{ t('therapist.quality.legend') }}</p>
         </template>
