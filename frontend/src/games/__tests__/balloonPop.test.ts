@@ -222,17 +222,23 @@ describe('кактус', () => {
 describe('політ', () => {
   it('свій бік, не більше трьох поспіль, порівну, обмежена кількість одночасно', () => {
     const g = game({ quiet: false, total: 200, level: 6 })
-    const seen: Balloon[] = []
-    while (g.results.length < 200) {
+    // Checked once after the loop: an expect() per balloon and frame is slow enough to time out on CI
+    const seen = new Set<Balloon>()
+    const outside: Balloon[] = []
+    let maxCount = 0
+    for (let i = 0; i < 30 * 1000 && g.results.length < 200; i++) {
       g.step()
-      expect(g.s.balloons.length).toBeLessThanOrEqual(C.maxBalloons(6))
+      maxCount = Math.max(maxCount, g.s.balloons.length)
       for (const b of g.s.balloons) {
-        if (!seen.includes(b)) seen.push(b)
+        seen.add(b)
         const inside = b.side === 'left' ? b.x - b.r >= 0 && b.x + b.r <= FIELD_W / 2 : b.x - b.r >= FIELD_W / 2 && b.x + b.r <= FIELD_W
-        expect(inside).toBe(true)
+        if (!inside) outside.push({ ...b })
       }
     }
-    const sides = seen.map((b) => b.side[0]).join('')
+    expect(g.results).toHaveLength(200)
+    expect(maxCount).toBeLessThanOrEqual(C.maxBalloons(6))
+    expect(outside).toEqual([])
+    const sides = [...seen].map((b) => b.side[0]).join('')
     expect(sides).toHaveLength(200)
     expect(sides).not.toMatch(/l{4}|r{4}/)
     expect(Math.abs(g.s.sideCount.left - g.s.sideCount.right)).toBeLessThanOrEqual(2)
