@@ -2,11 +2,11 @@
  * Series aggregation (section "Session metrics for the specialist", table 2.2 of the thesis).
  * The report contains only numerical metrics — no landmark coordinates or images.
  */
-import { FINGERS, type Finger } from '@/model/config'
+import { FINGERS, type Finger, type MetricKind } from '@/model/config'
 import { isolationIndex } from '@/model/isolation'
 import { toDegrees } from '@/model/metrics'
 import { amplitude, intervalVariation, mean, repetitionFrequency, repetitionIntervals } from '@/model/temporal'
-import type { CalibrationRanges, ControlMetric, RepetitionReport, SeriesReport } from '@/types/exercise'
+import type { CalibrationRanges, EndReason, PlayingHand, RangeKey, RepetitionReport, SeriesReport, SideReport } from '@/types/exercise'
 import { metricInfo, type ExerciseDefinition } from './definitions'
 import type { EngineRepetition, FrameStatsSummary } from './engine'
 
@@ -23,11 +23,16 @@ export interface SeriesReportInput {
   frameStats: FrameStatsSummary
   /** ε for ΔΦ_k in the isolation formula */
   isolationEps?: number
+  /** The hand the series was played with */
+  playingHand?: PlayingHand | null
+  endReason?: EndReason
 }
 
+export const isAngle = (kind: MetricKind): boolean => kind === 'flexion' || kind === 'roll'
+
 /** Metric value in report units: angles — degrees, distances — fractions of s */
-export function toReportUnits(metric: ControlMetric, value: number): number {
-  return metricInfo(metric).kind === 'flexion' ? toDegrees(value) : value
+export function toReportUnits(metric: RangeKey, value: number): number {
+  return isAngle(metricInfo(metric).kind) ? toDegrees(value) : value
 }
 
 const round = (v: number | null, digits = 4): number | null =>
@@ -54,6 +59,20 @@ export function seriesIntervals(reps: readonly EngineRepetition[]): number[] {
   })
   // the first moment has no predecessor — its flag is not used
   return repetitionIntervals(moments)
+}
+
+/** Results of one side in a game played with both hands; the means describe its own hand only */
+export function sideReport(reps: readonly EngineRepetition[], side: PlayingHand): SideReport {
+  const all = reps.filter((r) => r.side === side)
+  const own = all.filter((r) => r.success && r.hand === side)
+  const numbers = (values: (number | null | undefined)[]) => values.filter((v): v is number => typeof v === 'number')
+  return {
+    attempts: all.length,
+    own: own.length,
+    assisted: all.filter((r) => r.success && r.hand !== side).length,
+    meanReachTimeS: round(mean(numbers(own.map((r) => r.reachTimeS))), 3),
+    meanPathEfficiency: round(mean(numbers(own.map((r) => r.pathEfficiency))), 3),
+  }
 }
 
 export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
@@ -86,15 +105,23 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     goalS: r.tm === null ? null : round(r.tm - input.seriesStartT, 3),
     endS: round(r.te - input.seriesStartT, 3)!,
     success: r.success,
+    ...(r.assisted === undefined ? {} : { assisted: r.assisted }),
     level: r.level,
     amplitude: round(amplitudes[i]),
+    ...(r.y ? { amplitudeY: round(amplitude(r.y)) } : {}),
     holdTimeS: round(r.holdTime, 3)!,
     isolation: round(isolations[i]),
     pausedBefore: r.pausedBefore,
     jointAnglesDeg: r.peakJoints ? FINGERS.map((k) => r.peakJoints![k].map((a) => round(toDegrees(a), 1)!)) : null,
+    ...(r.side ? { side: r.side, hand: r.hand ?? null } : {}),
+    ...(r.failReason ? { failReason: r.failReason } : {}),
+    ...(r.reachTimeS === undefined ? {} : { reachTimeS: round(r.reachTimeS, 3)! }),
+    ...(r.pathEfficiency === undefined ? {} : { pathEfficiency: round(r.pathEfficiency, 3) }),
+    ...(r.fillError === undefined ? {} : { fillError: round(r.fillError, 3)!, pourCount: r.pourCount }),
   }))
 
   const span = fs.firstTs !== null && fs.lastTs !== null ? fs.lastTs - fs.firstTs : 0
+  const fills = reps.flatMap((r) => (r.fillError === undefined ? [] : [Math.abs(r.fillError)]))
   const isoValues = isolations.filter((v): v is number => v !== null)
 
   return {
@@ -102,10 +129,17 @@ export function buildSeriesReport(input: SeriesReportInput): SeriesReport {
     startedAt: input.startedAt.toISOString(),
     attempts: N,
     successes: Ns,
+    ...(reps.some((r) => r.assisted !== undefined) ? { assistedCount: reps.filter((r) => r.assisted).length } : {}),
+    ...(input.playingHand ? { playingHand: input.playingHand } : {}),
+    ...(def.hands === 'both' ? { sides: { left: sideReport(reps, 'left'), right: sideReport(reps, 'right') } } : {}),
+    ...(def.helper
+      ? { endReason: input.endReason, helperShare: fs.activeS > 0 ? round((fs.helperS / fs.activeS) * 100, 1)! : 0 }
+      : {}),
+    ...(fills.length > 0 ? { meanFillError: round(mean(fills), 3) } : {}),
     successRatePct: N > 0 ? round((Ns / N) * 100, 1) : null,
     meanAmplitude: round(mean(amps)),
     maxAmplitude: amps.length > 0 ? round(Math.max(...amps)) : null,
-    amplitudeUnit: def.kind === 'flexion' ? 'deg' : def.kind === 'depth' ? 'depth' : def.kind === 'position' ? 'frame' : 's',
+    amplitudeUnit: isAngle(def.kind) ? 'deg' : def.kind === 'depth' ? 'depth' : def.kind === 'position' ? 'frame' : 's',
     frequencyHz: round(repetitionFrequency(T)),
     rhythmCvPct: round(intervalVariation(T), 2),
     meanHoldTimeS: round(mean(holds), 3),

@@ -14,7 +14,8 @@
     "format": "prettier --write src/",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "mock:ws": "node scripts/mock-landmarks-ws.ts"
+    "mock:ws": "node scripts/mock-landmarks-ws.ts",
+    "check:roll": "vite-node scripts/check-roll.ts"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.15",

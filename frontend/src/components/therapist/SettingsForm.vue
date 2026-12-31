@@ -13,7 +13,7 @@ import { exerciseTitle, metricLabel, num } from '@/utils/journal'
 import {
   editableSettings, ISOLATION_FIELDS, levelFields, RANGE_FIELDS, readField, seriesFields, validateSettings, writeField, type SettingsField,
 } from '@/utils/settingsForm'
-import type { ControlMetric, ExerciseConfig, ExerciseId, ExerciseSettings } from '@/types/exercise'
+import type { ControlMetric, ExerciseConfig, ExerciseId, ExerciseSettings, RollDirection } from '@/types/exercise'
 
 const props = defineProps<{ patientId: number; unavailable: ExerciseId[] }>()
 const emit = defineEmits<{ saved: [] }>()
@@ -59,7 +59,7 @@ const groups = computed<{ id: string; fields: SettingsField[]; target: ExerciseS
   { id: 'ranges', fields: RANGE_FIELDS, target: settings.value! },
 ].filter((g) => g.fields.length > 0))
 const metricName = (m: string) =>
-  m === 'O' ? t('therapist.settings.fields.openness') : t(m.startsWith('d') ? 'therapist.settings.fields.distance' : 'therapist.settings.fields.flexion', { name: t(`fingers.${m.slice(-1)}`) })
+  m === 'R' ? t('therapist.settings.fields.rotation') : m === 'O' ? t('therapist.settings.fields.openness') : t(m.startsWith('d') ? 'therapist.settings.fields.distance' : 'therapist.settings.fields.flexion', { name: t(`fingers.${m.slice(-1)}`) })
 const label = (f: SettingsField) =>
   f.path.startsWith('isolationMin.')
     ? t(`fingers.${f.path.split('.')[1]}`)
@@ -77,6 +77,14 @@ const preview = computed(() => {
     const th = levelThresholds(level, s.levels)
     return { level, goal: num(th.thetaG * 100), hold: num(th.tHold, 2), time: num(th.tMax, 1) }
   })
+})
+
+const DIRECTIONS: readonly RollDirection[] = ['inward', 'outward']
+const direction = computed({
+  get: () => settings.value?.rollDirection ?? 'inward',
+  set: (d) => {
+    if (settings.value) settings.value.rollDirection = d
+  },
 })
 
 function onInput(target: ExerciseSettings | ExerciseConfig, f: SettingsField, e: Event) {
@@ -145,6 +153,19 @@ const input =
         </button>
       </div>
     </div>
+
+    <fieldset
+      v-if="exercise === 'water'"
+      class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]"
+      data-testid="roll-direction"
+    >
+      <legend class="px-1 font-semibold text-gray-800 dark:text-white/90">{{ t('therapist.settings.direction.title') }}</legend>
+      <p class="mb-3 text-sm text-gray-500 dark:text-gray-400">{{ t('therapist.settings.direction.help') }}</p>
+      <label v-for="d in DIRECTIONS" :key="d" class="mr-6 inline-flex min-h-11 items-center gap-3 text-sm text-gray-700 dark:text-gray-300">
+        <input v-model="direction" type="radio" name="rollDirection" :value="d" class="h-5 w-5 accent-brand-500" />
+        {{ t(`therapist.settings.direction.${d}`) }}
+      </label>
+    </fieldset>
 
     <fieldset
       v-for="g in groups"

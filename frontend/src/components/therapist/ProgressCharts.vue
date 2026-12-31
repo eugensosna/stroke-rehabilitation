@@ -4,9 +4,10 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExerciseCharts from './ExerciseCharts.vue'
 import EmptyState from '@/components/user-profile/EmptyState.vue'
-import { EXERCISE_LIST, EXERCISES, exerciseMetrics } from '@/exercises/definitions'
+import { rangeKeys } from '@/exercises/calibration'
+import { EXERCISE_LIST, EXERCISES } from '@/exercises/definitions'
 import { exerciseTitle, lowQuality, metricLabel } from '@/utils/journal'
-import type { CalibrationRecord, ControlMetric, ExerciseId, SeriesRecord } from '@/types/exercise'
+import type { CalibrationRecord, ExerciseId, RangeKey, SeriesRecord } from '@/types/exercise'
 
 const props = defineProps<{ series: SeriesRecord[]; calibrations: CalibrationRecord[]; from: Date | null }>()
 const { t } = useI18n()
@@ -29,12 +30,12 @@ const inPeriod = computed(() =>
 )
 
 // calibration range of one control metric of the exercise
-const metrics = computed<ControlMetric[]>(() =>
+const metrics = computed<RangeKey[]>(() =>
   exercise.value
-    ? exerciseMetrics(EXERCISES[exercise.value]).filter((m) => props.calibrations.some((c) => c.ranges[m]))
+    ? rangeKeys(EXERCISES[exercise.value]).filter((m) => props.calibrations.some((c) => c.ranges[m]))
     : [],
 )
-const metric = ref<ControlMetric | null>(null)
+const metric = ref<RangeKey | null>(null)
 watch(metrics, (list) => {
   if (!metric.value || !list.includes(metric.value)) metric.value = list[0] ?? null
 }, { immediate: true })

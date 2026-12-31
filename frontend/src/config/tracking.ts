@@ -18,8 +18,8 @@ export interface TrackingConfig {
   minTrackingConfidence: number
   minPresenceConfidence: number
   /**
-   * MediaPipe determines handedness assuming the input frame is mirrored (front camera).
-   * We pass the frame unmirrored, so the label must be swapped for the patient's right hand to be `Right`.
+   * Swap the Left/Right labels of the model. Not needed: since tasks-vision 1.x the label is the hand of the person in
+   * an unmirrored frame, and that is what we pass (0.10.x expected a mirrored one). Checked on recordings of both hands.
    */
   invertHandedness: boolean
   /** Averaging interval of the processing rate and the share of frames with a hand, s */
@@ -39,7 +39,7 @@ export const DEFAULT_TRACKING_CONFIG: TrackingConfig = {
   minDetectionConfidence: 0.5,
   minTrackingConfidence: 0.5,
   minPresenceConfidence: 0.5,
-  invertHandedness: true,
+  invertHandedness: false,
   fpsWindowS: 2,
   minFps: 12,
   cameraWidth: 1280,

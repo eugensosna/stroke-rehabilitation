@@ -1,13 +1,14 @@
 /** Specialist dashboard helpers without Vue: journal grouping, CSV export, data for the charts */
 import { EXERCISE_LIST, EXERCISES, metricInfo } from '@/exercises/definitions'
-import { toReportUnits } from '@/exercises/report'
+import { isAngle, toReportUnits } from '@/exercises/report'
 import { localeTag, t } from '@/i18n'
 import { FINGERS, type Finger } from '@/model/config'
 import { localDay } from '@/utils/profileFormat'
 import type {
   CalibrationRecord,
-  ControlMetric,
   ExerciseId,
+  PlayingHand,
+  RangeKey,
   SeriesRecord,
   SeriesReport,
 } from '@/types/exercise'
@@ -30,9 +31,9 @@ export function formatAmplitude(v: number | null, unit: AmplitudeUnit): string {
   return unit === 'deg' ? `${num(v)}°` : unit === 's' ? num(v, 2) : `${num(v * 100)} %`
 }
 
-export const unitOf = (metric: ControlMetric): AmplitudeUnit => {
+export const unitOf = (metric: RangeKey): AmplitudeUnit => {
   const { kind } = metricInfo(metric)
-  return kind === 'flexion'
+  return isAngle(kind)
     ? 'deg'
     : kind === 'depth'
       ? 'depth'
@@ -41,8 +42,10 @@ export const unitOf = (metric: ControlMetric): AmplitudeUnit => {
         : 's'
 }
 
-/** Metric symbol as in the thesis: d₂, O, Φ₃ */
-export function metricLabel(metric: ControlMetric): string {
+/** Metric symbol as in the thesis: d₂, O, Φ₃; the rotation is named together with the hand and direction */
+export function metricLabel(metric: RangeKey): string {
+  const [r, hand, direction] = metric.split('_')
+  if (hand) return `${r}: ${t(`therapist.journal.hands.${hand}`)}, ${t(`therapist.journal.directions.${direction}`)}`
   return metric.replace('Phi', 'Φ').replace(/\d/, (d) => '₀₁₂₃₄₅'[Number(d)]!)
 }
 
@@ -61,6 +64,43 @@ export const MIN_FPS = 15
 /** Low tracking quality: the hand was often not recognised or the frames were processed too rarely */
 export const lowQuality = (s: Pick<SeriesReport, 'detectionRatePct' | 'meanFps'>): boolean =>
   s.detectionRatePct < MIN_DETECTION_PCT || s.meanFps < MIN_FPS
+
+/**
+ * Result line of the games that help the patient: "Returned: 8 of 10, with help: 3", "Cut: 22 of 30, with the helper: 6.
+ * Ended: bomb", "Filled: 7 of 10, with help: 2. Rotation: 48° on average"; null — the game gives no help
+ */
+export function assistedText(
+  s: Pick<SeriesReport, 'exerciseId' | 'successes' | 'attempts' | 'assistedCount' | 'endReason' | 'sides' | 'meanAmplitude'>,
+): string | null {
+  // with both hands the help is shown for each side (sidesText)
+  if (s.assistedCount === undefined || s.sides) return null
+  const params = { x: s.successes, y: s.attempts, n: s.assistedCount }
+  if (s.exerciseId === 'water') return t('therapist.journal.filledOf', { ...params, a: formatAmplitude(s.meanAmplitude, 'deg') })
+  const text = t(s.exerciseId === 'fruits' ? 'therapist.journal.cutOf' : 'therapist.journal.assistedOf', params)
+  return s.endReason ? `${text}. ${t('therapist.journal.endReason')}: ${t(`therapist.journal.ends.${s.endReason}`)}` : text
+}
+
+/** Result of each side in a game played with both hands: "Left: 9 of 15 (help: 3). Right: 14 of 15" */
+export function sidesText(s: Pick<SeriesReport, 'sides'>): string | null {
+  if (!s.sides) return null
+  const one = (side: PlayingHand) => {
+    const { own, attempts, assisted } = s.sides![side]
+    const text = `${t(`therapist.journal.sides.${side}`)}: ${t('common.xOfY', { x: own, y: attempts })}`
+    return assisted > 0 ? `${text} (${t('therapist.journal.sides.help', { n: assisted })})` : text
+  }
+  return `${one('left')}. ${one('right')}`
+}
+
+/** Means of one side: "2.4 s, straightness of the way 82 %"; the side is named as in sidesText */
+export function sideMeansText(s: Pick<SeriesReport, 'sides'>, side: PlayingHand): string | null {
+  if (!s.sides) return null
+  const { meanReachTimeS, meanPathEfficiency } = s.sides[side]
+  return t('therapist.journal.sides.means', {
+    side: t(`therapist.journal.sides.${side}`),
+    time: num(meanReachTimeS, 1),
+    path: meanPathEfficiency === null ? '—' : `${num(meanPathEfficiency * 100)} %`,
+  })
+}
 
 /** Sessions: series grouped by the local day, in the order of the list */
 export function groupByDay(
@@ -167,7 +207,7 @@ export function downloadCsv(series: readonly SeriesRecord[], patientName: string
 /** Calibration history of a metric in report units (degrees, fractions of s) */
 export function rangeHistory(
   calibrations: readonly CalibrationRecord[],
-  metric: ControlMetric,
+  metric: RangeKey,
 ): { t: number; xr: number; xg: number }[] {
   return calibrations.flatMap((c) => {
     const r = c.ranges[metric]
@@ -193,6 +233,9 @@ function cell(v: string | number | null): string {
   return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+const SIDES = ['left', 'right'] as const
+const SIDE_COLUMNS = ['attempts', 'own', 'assisted', 'meanReachTimeS', 'meanPathEfficiency'] as const
+
 /** Journal as CSV: UTF-8 with BOM and ";" — opens correctly in Excel with the Ukrainian or German locale */
 export function journalCsv(series: readonly SeriesRecord[]): string {
   const col = (key: string) => t(`therapist.journal.${key}`)
@@ -216,6 +259,12 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     col('detection'),
     col('fps'),
     col('quality'),
+    col('fillError'),
+    col('assisted'),
+    col('playingHand'),
+    col('endReason'),
+    col('helperShare'),
+    ...SIDES.flatMap((side) => SIDE_COLUMNS.map((c) => `${col(`sides.${side}`)}: ${col(`sides.${c}`)}`)),
   ]
   const rows = series.map((s) => [
     new Date(s.startedAt).toLocaleString('sv'),
@@ -237,6 +286,12 @@ export function journalCsv(series: readonly SeriesRecord[]): string {
     s.detectionRatePct,
     s.meanFps,
     t(lowQuality(s) ? 'therapist.quality.low' : 'therapist.quality.ok'),
+    s.meanFillError ?? null,
+    s.assistedCount ?? null,
+    s.playingHand ? t(`therapist.journal.hands.${s.playingHand}`) : null,
+    s.endReason ? t(`therapist.journal.ends.${s.endReason}`) : null,
+    s.helperShare ?? null,
+    ...SIDES.flatMap((side) => SIDE_COLUMNS.map((c) => s.sides?.[side][c] ?? null)),
   ])
   return '﻿' + [header, ...rows].map((r) => r.map(cell).join(';')).join('\r\n') + '\r\n'
 }

@@ -9,6 +9,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import ua.edu.zsea.sosna.stroke.model.therapist.PatientAlert;
 import ua.edu.zsea.sosna.stroke.model.therapist.PatientAlert.Type;
 import ua.edu.zsea.sosna.stroke.model.therapist.PlanItem;
@@ -74,6 +76,29 @@ class PatientMonitorTest {
 				.isEmpty();
 		assertThat(alerts(now, none, List.of(series("pinch", now, 5, 0)), List.of(series("pinch", before, 20, 20))))
 				.isEmpty();
+	}
+
+	@Test
+	void rotationIsUnavailableWhenEveryCalibratedHandIsTooWeak() {
+		final JsonMapper mapper = JsonMapper.builder().build();
+		final String settings = "{\"dxMin\":{\"distance\":0.15,\"roll\":0.35}}";
+		// 20° is enough although it is a little less than 0.35 rad
+		for (final Object[] c : new Object[][] { { "{}", false },
+				{ "{\"R_left_inward\":{\"xr\":0.1,\"xg\":0.3,\"unavailable\":false}}", true },
+				{ "{\"R_left_inward\":{\"xr\":0,\"xg\":0.349,\"unavailable\":true}}", false },
+				{ "{\"R_left_inward\":{\"xr\":0,\"xg\":0.2,\"unavailable\":true},"
+						+ "\"R_right_inward\":{\"xr\":0,\"xg\":0.9,\"unavailable\":false}}", false } }) {
+			final JsonNode calibration = PatientMonitor.applyMinRanges(mapper.readTree("{\"ranges\":" + c[0] + "}"),
+					mapper.readTree(settings));
+			final List<PatientAlert> alerts = PatientMonitor.alerts(OffsetDateTime.parse("2026-12-02T10:00:00Z"), null,
+					new Completion(0, 0), List.of(), List.of(), calibration, null, TODAY, KYIV);
+			assertThat(alerts).as("%s", c[0]).hasSize((boolean) c[1] ? 1 : 0);
+		}
+		// settings saved before the rotation appeared keep the flag of the calibration
+		final JsonNode old = PatientMonitor.applyMinRanges(
+				mapper.readTree("{\"ranges\":{\"R_left_inward\":{\"xr\":0,\"xg\":0.2,\"unavailable\":true}}}"),
+				mapper.readTree("{\"dxMin\":{\"distance\":0.15}}"));
+		assertThat(old.path("ranges").path("R_left_inward").path("unavailable").asBoolean()).isTrue();
 	}
 
 }

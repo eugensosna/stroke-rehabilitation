@@ -11,12 +11,17 @@ import { useExerciseStore } from '@/store/exercise_store'
 import type { ExerciseId } from '@/types/exercise'
 import type { Finger } from '@/model/config'
 import BalloonFlight from './BalloonFlight.vue'
+import BalloonPopExercise from './BalloonPopExercise.vue'
 import CodeLock from './CodeLock.vue'
 import ArkanoidExercise from './ArkanoidExercise.vue'
 import Arkade2Exercise from './Arkade2Exercise.vue'
 import OppositionSafe from './OppositionSafe.vue'
 import PinchGarden from './PinchGarden.vue'
 import PianoExercise from './PianoExercise.vue'
+import TennisExercise from './TennisExercise.vue'
+import HandPicker from '@/components/exercise/HandPicker.vue'
+import FruitsExercise from './FruitsExercise.vue'
+import WaterExercise from './WaterExercise.vue'
 import MelodyPicker from '@/components/exercise/MelodyPicker.vue'
 
 const route = useRoute()
@@ -27,6 +32,8 @@ const ready = ref(false)
 const id = computed(() => route.params.id as ExerciseId)
 const definition = computed(() => EXERCISES[id.value])
 const settings = computed(() => settingsFor(store.settings!, id.value))
+/** These games play a sound of their own for every repetition */
+const ownSounds = computed(() => isPiano.value || ['tennis', 'fruits', 'balloonPop'].includes(id.value))
 const isPiano = computed(() => id.value === 'isolatedFinger')
 
 /** Fingers with a sufficient calibration range */
@@ -41,6 +48,8 @@ const availableFingers = computed<Finger[]>(() => {
 const available = computed(() => {
   const def = definition.value
   if (!def) return false
+  // the shell checks the range of the chosen hand
+  if (def.kind === 'roll') return true
   if (def.targets) return availableFingers.value.length > 0
   const r = store.ranges[def.metric(null)]
   return !!r && !r.unavailable
@@ -83,13 +92,19 @@ onMounted(async () => {
       :settings="settings"
       :start-level="store.startLevel(definition.id)"
       :initial-target="availableFingers[0] ?? definition.defaultTarget"
-      :success-sound="!isPiano"
+      :success-sound="!ownSounds"
       :goal-sound="!isPiano"
     >
       <template v-if="isPiano" #intro="{ audio }">
         <MelodyPicker :audio="audio" />
       </template>
-      <template #default="{ exercise, audio, active }">
+      <template v-else-if="definition.playingHand" #intro="{ playing }">
+        <HandPicker v-if="playing" :playing="playing" />
+      </template>
+      <template v-if="definition.playingHand" #result="{ playing }">
+        <HandPicker v-if="playing" :playing="playing" />
+      </template>
+      <template #default="{ exercise, audio, active, hand }">
         <PinchGarden v-if="definition.id === 'pinch'" :exercise="exercise" />
         <OppositionSafe
           v-else-if="definition.id === 'opposition'"
@@ -104,6 +119,16 @@ onMounted(async () => {
         />
         <ArkanoidExercise v-else-if="definition.id === 'arkanoid'" :exercise="exercise" />
         <Arkade2Exercise v-else-if="definition.id === 'arkade2'" :exercise="exercise" :sound="audio.enabled.value" />
+        <TennisExercise v-else-if="definition.id === 'tennis'" :exercise="exercise" :audio="audio" :hand="hand" />
+        <FruitsExercise v-else-if="definition.id === 'fruits'" :exercise="exercise" :audio="audio" />
+        <BalloonPopExercise v-else-if="definition.id === 'balloonPop'" :exercise="exercise" :audio="audio" />
+        <WaterExercise
+          v-else-if="definition.id === 'water'"
+          :exercise="exercise"
+          :audio="audio"
+          :hand="hand"
+          :direction="settings.rollDirection ?? 'inward'"
+        />
         <PianoExercise
           v-else-if="isPiano"
           :exercise="exercise"

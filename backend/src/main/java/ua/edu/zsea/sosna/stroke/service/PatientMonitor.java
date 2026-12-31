@@ -35,6 +35,7 @@ final class PatientMonitor {
 		METRICS.put("opposition", List.of("d2", "d3", "d4", "d5"));
 		METRICS.put("openClose", List.of("O"));
 		METRICS.put("isolatedFinger", List.of("Phi1", "Phi2", "Phi3", "Phi4", "Phi5"));
+		METRICS.put("water", ExercisePayloads.ROLL_RANGES);
 	}
 
 	private PatientMonitor() {
@@ -85,8 +86,7 @@ final class PatientMonitor {
 		final List<PatientAlert> alerts = new ArrayList<>();
 		final List<String> unavailable = METRICS.entrySet().stream()
 				.filter(e -> calibration != null && (exercises == null || exercises.contains(e.getKey()))
-						&& e.getValue().stream()
-								.allMatch(m -> calibration.path("ranges").path(m).path("unavailable").asBoolean(false)))
+						&& unavailable(e.getValue(), calibration.path("ranges")))
 				.map(Map.Entry::getKey).toList();
 		if (!unavailable.isEmpty()) {
 			alerts.add(new PatientAlert(PatientAlert.Type.EXERCISE_UNAVAILABLE, unavailable, null));
@@ -107,6 +107,14 @@ final class PatientMonitor {
 		return alerts;
 	}
 
+	/** All ranges of the exercise are too small; the hands and directions of the rotation need not all be calibrated */
+	private static boolean unavailable(final List<String> metrics, final JsonNode ranges) {
+		final List<String> needed = metrics == ExercisePayloads.ROLL_RANGES ? metrics.stream().filter(ranges::has).toList()
+				: metrics;
+		return !needed.isEmpty()
+				&& needed.stream().allMatch(m -> ranges.path(m).path("unavailable").asBoolean(false));
+	}
+
 	/**
 	 * The availability flags for the current Δx_min: the specialist may have changed it after the calibration.
 	 *
@@ -118,13 +126,17 @@ final class PatientMonitor {
 		}
 		final JsonNode ranges = calibration.path("ranges");
 		for (final String metric : ranges.propertyNames()) {
-			final String kind = metric.startsWith("d") ? "distance" : metric.equals("O") ? "openness" : "flexion";
-			final JsonNode own = settings.path("dxMinByMetric").path(metric);
+			final boolean roll = ExercisePayloads.ROLL_RANGES.contains(metric);
+			final String kind = roll ? "roll" : metric.startsWith("d") ? "distance" : metric.equals("O") ? "openness" : "flexion";
+			final JsonNode own = settings.path("dxMinByMetric").path(roll ? "R" : metric);
 			final JsonNode min = own.isNumber() ? own : settings.path("dxMin").path(kind);
 			if (METRICS.values().stream().anyMatch(m -> m.contains(metric)) && min.isNumber()) {
 				final ObjectNode range = (ObjectNode) ranges.get(metric);
-				range.put("unavailable",
-						Math.abs(range.get("xg").asDouble() - range.get("xr").asDouble()) < min.asDouble());
+				final double span = Math.abs(range.get("xg").asDouble() - range.get("xr").asDouble());
+				// the rotation is compared in whole degrees, the same as in the client (calibration.ts)
+				range.put("unavailable", roll
+						? Math.round(Math.toDegrees(span)) < Math.round(Math.toDegrees(min.asDouble()))
+						: span < min.asDouble());
 			}
 		}
 		return calibration;

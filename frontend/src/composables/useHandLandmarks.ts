@@ -5,18 +5,28 @@
  * The server-side (fallback) mode is temporarily disabled.
  * The model receives the unmirrored frame; only the on-screen image is mirrored (CSS).
  */
-import { getCurrentInstance, onUnmounted, readonly, ref, shallowRef, type Ref } from 'vue'
+import { getCurrentInstance, onUnmounted, readonly, ref, shallowRef, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 import { FilesetResolver, HandLandmarker, type HandLandmarkerResult } from '@mediapipe/tasks-vision'
 import { DEFAULT_TRACKING_CONFIG, type TrackingConfig } from '@/config/tracking'
 import type { HandFrame, Handedness, Landmark, TrackingMode } from '@/types/landmarks'
+import { HandPairTracker, HandSelector, withoutDuplicates, type DetectedHand } from '@/utils/handSelector'
 import { FrameStats } from '@/utils/frameStats'
-import { demoHandedness, demoLandmarks, isDemoMode } from '@/dev/demoHand'
+import { demoHandedness, demoHands, demoLandmarks, isDemoMode } from '@/dev/demoHand'
 import { t } from '@/i18n'
 
 export interface HandLandmarksOptions {
   config?: Partial<TrackingConfig>
   /** Request the webcam if the <video> has no stream yet (default true) */
   autoCamera?: boolean
+  /**
+   * The patient's hand to follow. When the option is set, two hands are searched for and only the given one gets into
+   * the frame; null — not chosen yet: any hand, `visibleHands` tells which ones are visible.
+   */
+  hand?: MaybeRefOrGetter<Handedness | null>
+  /** 'both' — the game is played with two hands: the frame has the points of each of them (`hands`) */
+  hands?: 'one' | 'both'
+  /** Frames in a row before the label of a followed hand changes */
+  handSwitchFrames?: number
 }
 
 type FrameListener = (frame: HandFrame) => void
@@ -50,6 +60,15 @@ function loadLandmarker(cfg: TrackingConfig): Promise<HandLandmarker> {
   return landmarkerPromise
 }
 
+/** numHands of the shared model; one hand unless the current page needs two */
+let modelHands = 1
+
+async function setModelHands(landmarker: HandLandmarker, n: number): Promise<void> {
+  if (modelHands === n) return
+  modelHands = n
+  await landmarker.setOptions({ numHands: n })
+}
+
 function fixHandedness(label: string | undefined, invert: boolean): Handedness | null {
   if (label !== 'Left' && label !== 'Right') return null
   if (!invert) return label
@@ -78,6 +97,11 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
   const frameListeners = new Set<FrameListener>()
   const stats = new FrameStats(cfg.fpsWindowS * 1000, cfg.minFps)
 
+  const both = options.hands === 'both'
+  const numHands = both || options.hand !== undefined ? 2 : 1
+  const selector = new HandSelector(options.handSwitchFrames ?? 5)
+  const pair = new HandPairTracker(options.handSwitchFrames ?? 5)
+
   let landmarker: HandLandmarker | null = null
   let ownStream: MediaStream | null = null
   let pumpId: number | null = null
@@ -100,14 +124,40 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
   }
 
   function frameFromLocal(result: HandLandmarkerResult, video: HTMLVideoElement, t: number): HandFrame {
-    const pts = result.landmarks[0]
+    const hands = result.landmarks.map((pts, i) => ({
+      landmarks: pts.map((p): Landmark => ({ x: p.x, y: p.y, z: p.z })),
+      handedness: fixHandedness(result.handedness[i]?.[0]?.categoryName, cfg.invertHandedness),
+    }))
+    return frameOf(hands, video.videoWidth, video.videoHeight, t)
+  }
+
+  /** Frame with the only hand, with both or, if the hand is set, with that one */
+  function frameOf(detected: DetectedHand[], width: number, height: number, timestamp: number): HandFrame {
+    const frame = { width, height, timestamp, source: 'local' as const }
+    if (both) {
+      const aspect = width / height || 1
+      const hands = withoutDuplicates(detected, aspect)
+      const { left, right } = pair.update(hands, aspect)
+      return {
+        landmarks: hands[0]?.landmarks ?? null,
+        handedness: hands[0]?.handedness ?? null,
+        ...frame,
+        hands: { left: left?.landmarks ?? null, right: right?.landmarks ?? null },
+      }
+    }
+    if (options.hand === undefined) {
+      return { landmarks: detected[0]?.landmarks ?? null, handedness: detected[0]?.handedness ?? null, ...frame }
+    }
+    const aspect = width / height || 1
+    const hands = withoutDuplicates(detected, aspect)
+    const wanted = toValue(options.hand)
+    const hand = wanted === null ? hands[0] : selector.select(hands, wanted, aspect)
     return {
-      landmarks: pts ? pts.map((p): Landmark => ({ x: p.x, y: p.y, z: p.z })) : null,
-      handedness: pts ? fixHandedness(result.handedness[0]?.[0]?.categoryName, cfg.invertHandedness) : null,
-      width: video.videoWidth,
-      height: video.videoHeight,
-      timestamp: t,
-      source: 'local',
+      landmarks: hand?.landmarks ?? null,
+      // a momentary wrong label of the followed hand is not passed on
+      handedness: hand ? (wanted ?? hand.handedness) : null,
+      ...frame,
+      visibleHands: hands.map((h) => h.handedness),
     }
   }
 
@@ -147,6 +197,9 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     if (!landmarker) return
     isSending = true
     try {
+      await setModelHands(landmarker, numHands)
+      // the page may have been left in the meantime
+      if (!running.value) return
       const result = landmarker.detectForVideo(video, t)
       emit(frameFromLocal(result, video, t))
     } catch (err) {
@@ -163,14 +216,9 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
       const t0 = performance.now()
       demoTimer = setInterval(() => {
         const t = performance.now()
-        emit({
-          landmarks: demoLandmarks((t - t0) / 1000, 1280, 720),
-          handedness: demoHandedness(),
-          width: 1280,
-          height: 720,
-          timestamp: t,
-          source: 'local',
-        })
+        const s = (t - t0) / 1000
+        const hands = both ? demoHands(s, 1280, 720) : [{ landmarks: demoLandmarks(s, 1280, 720), handedness: demoHandedness() }]
+        emit(frameOf(hands, 1280, 720, t))
       }, 33)
       running.value = true
       return true
@@ -189,6 +237,8 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
         return false
       }
       stats.reset()
+      selector.reset()
+      pair.reset()
       lastVideoTime = -1
       running.value = true
       void pump()
@@ -205,6 +255,8 @@ export function useHandLandmarks(videoRef: Readonly<Ref<HTMLVideoElement | null>
     pumpId = null
     running.value = false
     isSending = false
+    // the other pages look for one hand
+    if (landmarker) void setModelHands(landmarker, 1).catch((err) => console.error(err))
     if (ownStream) {
       ownStream.getTracks().forEach((t) => t.stop())
       if (videoRef.value?.srcObject === ownStream) videoRef.value.srcObject = null

@@ -4,9 +4,10 @@
  */
 import { calibrateRange, extendRange } from '@/model/calibration'
 import type { CalibrationParams } from '@/model/config'
-import type { FrameMetrics } from '@/model/metrics'
-import type { CalibrationRanges, ControlMetric, ExerciseId, StoredRange } from '@/types/exercise'
-import { EXERCISE_LIST, EXERCISES, exerciseMetrics, metricInfo, metricValue } from './definitions'
+import { toDegrees, type FrameMetrics } from '@/model/metrics'
+import { percentile } from '@/model/percentile'
+import type { CalibrationRanges, ControlMetric, ExerciseId, PlayingHand, RangeKey, RollDirection, RollKey, StoredRange } from '@/types/exercise'
+import { EXERCISE_LIST, EXERCISES, exerciseMetrics, metricInfo, metricValue, type ExerciseDefinition } from './definitions'
 import { t } from '@/i18n'
 
 export type CalibrationStepId =
@@ -21,8 +22,9 @@ export type CalibrationStepId =
   | 'flex3'
   | 'flex4'
   | 'flex5'
+  | 'rotate'
 
-export type CalibrationImage = 'rest' | 'openClose' | 'pinch' | 'touch' | 'flex'
+export type CalibrationImage = 'rest' | 'openClose' | 'pinch' | 'touch' | 'flex' | 'rotate'
 
 export interface CalibrationStep {
   id: CalibrationStepId
@@ -35,15 +37,24 @@ export interface CalibrationStep {
   finger?: number
   /** Metrics whose range is determined by the step */
   metrics: ControlMetric[]
+  /** Own duration of the recording, s */
+  recordS?: number
 }
 
 /** Step with title and instruction in the UI language (getters are evaluated on access) */
-function step(s: Omit<CalibrationStep, 'title' | 'instruction'>): CalibrationStep {
+function step(s: Omit<CalibrationStep, 'title' | 'instruction'>, instruction = 'instruction'): CalibrationStep {
   return Object.defineProperties(s as CalibrationStep, {
     title: { get: () => t(`calibration.steps.${s.id}.title`), enumerable: true },
-    instruction: { get: () => t(`calibration.steps.${s.id}.instruction`), enumerable: true },
+    instruction: { get: () => t(`calibration.steps.${s.id}.${instruction}`), enumerable: true },
   })
 }
+
+/** Recording of the rotation, s: at first the hand is still in its starting position, then it is turned */
+export const ROTATE_REST_S = 1.5
+const ROTATE_RECORD_S = 8
+
+const rotateStep = (direction: RollDirection) =>
+  step({ id: 'rotate', image: 'rotate', metrics: ['R'], recordS: ROTATE_RECORD_S }, direction)
 
 export const CALIBRATION_STEPS: CalibrationStep[] = [
   step({ id: 'rest', image: 'rest', metrics: [] }),
@@ -51,9 +62,10 @@ export const CALIBRATION_STEPS: CalibrationStep[] = [
   step({ id: 'pinch', image: 'pinch', finger: 2, metrics: ['d2'] }),
   ...([3, 4, 5] as const).map((k) => step({ id: `touch${k}`, image: 'touch', finger: k, metrics: [`d${k}`] })),
   ...([1, 2, 3, 4, 5] as const).map((k) => step({ id: `flex${k}`, image: 'flex', finger: k, metrics: [`Phi${k}`] })),
+  rotateStep('inward'),
 ]
 
-/** Calibration step for a metric (Z and X are not calibrated) */
+/** Calibration step for a metric (Z, X and Y are not calibrated) */
 const STEP_BY_METRIC: Partial<Record<ControlMetric, CalibrationStepId>> = {
   O: 'openClose',
   d2: 'pinch',
@@ -65,13 +77,34 @@ const STEP_BY_METRIC: Partial<Record<ControlMetric, CalibrationStepId>> = {
   Phi3: 'flex3',
   Phi4: 'flex4',
   Phi5: 'flex5',
+  R: 'rotate',
 }
+
+export const ROLL_KEYS: readonly RollKey[] = ['R_right_inward', 'R_left_inward', 'R_right_outward', 'R_left_outward']
+export const rollKey = (hand: PlayingHand, direction: RollDirection): RollKey => `R_${hand}_${direction}`
+
+/** The metric to which a calibration range belongs */
+const metricOf = (key: RangeKey): ControlMetric => (key.startsWith('R') ? 'R' : (key as ControlMetric))
+
+/**
+ * Sign of the angle in the unmirrored frame (model/roll.ts) that makes the chosen direction positive: the right hand
+ * turns towards the left one clockwise, on the mirrored screen — to the left.
+ */
+export const rollSign = (hand: PlayingHand, direction: RollDirection): 1 | -1 =>
+  (hand === 'right') === (direction === 'inward') ? 1 : -1
+
+/** Ranges that a calibration may have for the exercise */
+export const rangeKeys = (def: ExerciseDefinition): readonly RangeKey[] => (def.kind === 'roll' ? ROLL_KEYS : exerciseMetrics(def))
 
 /**
  * Calibration steps: full — all steps; short — starting position and maximum movement
- * for the selected exercises.
+ * for the selected exercises. The rotation has a starting position of its own, so on its own it is a single step.
  */
-export function calibrationSteps(kind: 'full' | 'short', exercises: ExerciseId[] = []): CalibrationStep[] {
+export function calibrationSteps(
+  kind: 'full' | 'short',
+  exercises: ExerciseId[] = [],
+  direction: RollDirection = 'inward',
+): CalibrationStep[] {
   // full — for all exercises of the app
   const ids = kind === 'full' ? EXERCISE_LIST.map((e) => e.id) : exercises
   const needed = new Set<CalibrationStepId>(['rest'])
@@ -81,12 +114,19 @@ export function calibrationSteps(kind: 'full' | 'short', exercises: ExerciseId[]
       if (step) needed.add(step)
     }
   }
-  return CALIBRATION_STEPS.filter((s) => needed.has(s.id))
+  if (needed.size === 2 && needed.has('rotate')) needed.delete('rest')
+  return CALIBRATION_STEPS.filter((s) => needed.has(s.id)).map((s) => (s.id === 'rotate' ? rotateStep(direction) : s))
 }
 
 /** Δx_min of the metric: its own value or the value of its kind */
-export function dxMinOf(metric: ControlMetric, params: Pick<CalibrationParams, 'dxMin' | 'dxMinByMetric'>): number {
-  return params.dxMinByMetric?.[metric] ?? params.dxMin[metricInfo(metric).kind]
+export function dxMinOf(key: RangeKey, params: Pick<CalibrationParams, 'dxMin' | 'dxMinByMetric'>): number {
+  return params.dxMinByMetric?.[metricOf(key)] ?? params.dxMin[metricInfo(key).kind]
+}
+
+/** The rotation is compared in whole degrees, as it is shown: 0.35 rad is 20°, and a hand that turns by 20° may play */
+function tooSmall(key: RangeKey, r: Pick<StoredRange, 'xr' | 'xg'>, dxMin: number): boolean {
+  const span = Math.abs(r.xg - r.xr)
+  return metricInfo(key).kind === 'roll' ? Math.round(toDegrees(span)) < Math.round(toDegrees(dxMin)) : span < dxMin
 }
 
 /** Availability for the current Δx_min: the specialist may have changed it after the calibration */
@@ -95,8 +135,8 @@ export function withCurrentDxMin(
   params: Pick<CalibrationParams, 'dxMin' | 'dxMinByMetric'>,
 ): CalibrationRanges {
   const out: CalibrationRanges = {}
-  for (const [m, r] of Object.entries(ranges) as [ControlMetric, StoredRange][]) {
-    out[m] = STEP_BY_METRIC[m] ? { ...r, unavailable: Math.abs(r.xg - r.xr) < dxMinOf(m, params) } : r
+  for (const [m, r] of Object.entries(ranges) as [RangeKey, StoredRange][]) {
+    out[m] = STEP_BY_METRIC[metricOf(m)] ? { ...r, unavailable: tooSmall(m, r, dxMinOf(m, params)) } : r
   }
   return out
 }
@@ -123,6 +163,40 @@ export function stepRange(
   return calibrateRange(values, direction, dxMinOf(metric, params), params.pLow, params.pHigh)
 }
 
+/** One frame of the rotation recording: time since its start, s, and the continuous angle R in the frame, rad */
+export interface RollSample {
+  t: number
+  angle: number
+}
+
+/**
+ * Range of the rotation: x_r is the median of the still part, x_g the largest comfortable turn in the given direction
+ * (95th percentile, so it has to be kept only for a moment).
+ */
+export function rotateRange(
+  samples: readonly RollSample[],
+  hand: PlayingHand,
+  direction: RollDirection,
+  params: CalibrationParams,
+): StoredRange | null {
+  const sign = rollSign(hand, direction)
+  const xr = percentile(samples.filter((s) => s.t <= ROTATE_REST_S).map((s) => sign * s.angle), 0.5)
+  const xg = percentile(samples.map((s) => sign * s.angle), params.pHigh)
+  if (xr === null || xg === null) return null
+  const range = { xr, xg: Math.max(xr, xg) }
+  return { ...range, unavailable: tooSmall('R', range, dxMinOf('R', params)) }
+}
+
+/** Range of the rotation for a hand and direction; the default one until they are calibrated */
+export const rollRange = (ranges: CalibrationRanges, hand: PlayingHand, direction: RollDirection): StoredRange =>
+  ranges[rollKey(hand, direction)] ?? DEFAULT_CALIBRATION_RANGES.R
+
+/** A full calibration records the rotation of one hand: the other ranges of R are kept */
+export function keepRollRanges(fresh: CalibrationRanges, previous: CalibrationRanges | null): CalibrationRanges {
+  const kept = ROLL_KEYS.flatMap((k) => (previous?.[k] ? [[k, previous[k]] as const] : []))
+  return { ...Object.fromEntries(kept), ...fresh }
+}
+
 /**
  * Short calibration ranges: new ranges are extended to the largest amplitudes
  * of the previous session; metrics that were not calibrated are taken from the previous calibration.
@@ -134,17 +208,25 @@ export function mergeShortCalibration(
   params: CalibrationParams,
 ): CalibrationRanges {
   const out: CalibrationRanges = { ...(previous ?? {}) }
-  for (const [metric, range] of Object.entries(fresh) as [ControlMetric, StoredRange][]) {
-    out[metric] = extendRange(range, previousAmplitudes[metric], dxMinOf(metric, params))
+  for (const [metric, range] of Object.entries(fresh) as [RangeKey, StoredRange][]) {
+    out[metric] = metricOf(metric) === 'R' ? range : extendRange(range, previousAmplitudes[metric as ControlMetric], dxMinOf(metric, params))
   }
   return out
 }
 
-/** Exercises available after calibration (at least one control metric has a sufficient range) */
+/** At least one control metric has a sufficient range */
+export function exerciseAvailable(def: ExerciseDefinition, ranges: CalibrationRanges): boolean {
+  if (def.kind === 'roll') {
+    // the default range is used for a hand without a calibration
+    const own = ROLL_KEYS.flatMap((k) => ranges[k] ?? [])
+    return own.length === 0 || own.some((r) => !r.unavailable)
+  }
+  return exerciseMetrics(def).some((m) => !STEP_BY_METRIC[m] || (ranges[m] && !ranges[m]!.unavailable))
+}
+
+/** Exercises available after calibration */
 export function availableExercises(ranges: CalibrationRanges): ExerciseId[] {
-  return (Object.keys(EXERCISES) as ExerciseId[]).filter((id) =>
-    exerciseMetrics(EXERCISES[id]).some((m) => !STEP_BY_METRIC[m] || (ranges[m] && !ranges[m]!.unavailable)),
-  )
+  return (Object.keys(EXERCISES) as ExerciseId[]).filter((id) => exerciseAvailable(EXERCISES[id], ranges))
 }
 
 /**
@@ -174,6 +256,10 @@ export const DEFAULT_CALIBRATION_RANGES: Readonly<Record<ControlMetric, StoredRa
   Z: { xr: 0, xg: 0.2, unavailable: false },
   // paddle: the palm centre from 25 % to 75 % of the frame width covers the whole field
   X: { xr: 0.25, xg: 0.75, unavailable: false },
+  // the same for the frame height
+  Y: { xr: 0.25, xg: 0.75, unavailable: false },
+  // from the thumb up, a turn by 40°
+  R: { xr: 0, xg: 0.7, unavailable: false },
 }
 
 /** Ranges for an exercise: the patient's own calibration, and default values for metrics without one */

@@ -39,6 +39,9 @@ with.
 | Code Lock | Pointing with a straight finger | fingertip position, press by holding on a digit |
 | Hot-Air Balloon | Opening and closing the hand | hand openness |
 | Arkanoid / Arkanoid with bonuses | Moving the hand left and right | palm position |
+| Tennis | Moving the hand up and down | palm height |
+| Fruit and Sabre | Wide hand movements in all directions | palm position |
+| Balloon Pop | Exact touch with both hands | index fingertips of both hands; each side of the field has its own hand, and the hands may help each other |
 | Piano | Isolated finger movements | bending only the finger of the glowing key; every key plays its note, and simple public-domain melodies (Ode to Joy, Frère Jacques, Jingle Bells …) show which key comes next |
 
 | Calibration | Garden | Series result |

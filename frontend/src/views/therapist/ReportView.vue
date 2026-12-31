@@ -3,11 +3,12 @@
 import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ExerciseCharts from '@/components/therapist/ExerciseCharts.vue'
-import { EXERCISES, exerciseMetrics } from '@/exercises/definitions'
+import { rangeKeys } from '@/exercises/calibration'
+import { EXERCISES } from '@/exercises/definitions'
 import { localeTag } from '@/i18n'
 import { apiErrorMessage } from '@/services/profile_service'
 import { MAX_SERIES, TherapistService } from '@/services/therapist_service'
-import { downloadCsv, exerciseTitle, formatAmplitude, lowQuality, MIN_DETECTION_PCT, MIN_FPS, num, trends, type ExerciseTrend } from '@/utils/journal'
+import { assistedText, downloadCsv, exerciseTitle, formatAmplitude, lowQuality, MIN_DETECTION_PCT, MIN_FPS, num, trends, type ExerciseTrend } from '@/utils/journal'
 import { formatDate, localDay } from '@/utils/profileFormat'
 import type { CalibrationRecord, ExerciseId, SeriesRecord } from '@/types/exercise'
 import type { PatientSummary } from '@/types/therapist'
@@ -147,7 +148,10 @@ const print = () => window.print()
                 <tr v-for="s in series" :key="s.id" class="break-inside-avoid border-b border-gray-200">
                   <td class="py-1 pr-2 whitespace-nowrap">{{ dateTime(s.startedAt) }}<b v-if="lowQuality(s)"> ⚠</b></td>
                   <td class="py-1 pr-2">{{ exerciseTitle(s.exerciseId) }}</td>
-                  <td class="py-1 pr-2">{{ s.successes }} / {{ s.attempts }} ({{ pct(s.successRatePct) }})</td>
+                  <td class="py-1 pr-2">{{ s.successes }} / {{ s.attempts }} ({{ pct(s.successRatePct) }})
+                    <span v-if="assistedText(s)" class="block">{{ assistedText(s) }}</span>
+                    <span v-if="s.playingHand" class="block">{{ t('therapist.journal.playingHand') }}: {{ t(`therapist.journal.hands.${s.playingHand}`) }}</span>
+                  </td>
                   <td class="py-1 pr-2">{{ formatAmplitude(s.meanAmplitude, s.amplitudeUnit) }} / {{ formatAmplitude(s.maxAmplitude, s.amplitudeUnit) }}</td>
                   <td class="py-1 pr-2">{{ num(s.frequencyHz, 2) }}</td>
                   <td class="py-1 pr-2">{{ num(s.rhythmCvPct) }}</td>
@@ -167,7 +171,7 @@ const print = () => window.print()
 
           <section v-for="r in rows" :key="r.exercise" class="break-before-page">
             <h2 class="mb-2 text-lg font-semibold">{{ exerciseTitle(r.exercise) }}</h2>
-            <ExerciseCharts paper :rows="ofExercise(r.exercise)" :calibrations="calibrations" :metrics="exerciseMetrics(EXERCISES[r.exercise])" />
+            <ExerciseCharts paper :rows="ofExercise(r.exercise)" :calibrations="calibrations" :metrics="rangeKeys(EXERCISES[r.exercise])" />
           </section>
           <p v-if="lowCount" class="text-xs text-gray-600">■ {{ t('therapist.quality.legend') }}</p>
         </template>

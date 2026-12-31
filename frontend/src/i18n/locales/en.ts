@@ -160,6 +160,28 @@ const en: Messages = {
       instruction:
         'Move your hand left and right — the paddle follows your palm. Break all bricks and catch bonuses: a big ball and multiple balls.',
     },
+    tennis: {
+      title: 'Moving the hand up and down',
+      gameTitle: 'Tennis',
+      instruction: 'Raise and lower your hand — the paddle follows it. Return the ball while the computer plays on the other side.',
+    },
+    fruits: {
+      title: 'Wide hand movements',
+      gameTitle: 'Fruit and Sabre',
+      instruction: 'Move your hand fast and wide — the sabre cuts the fruits. When a bomb flies up, hold back: it must not be touched.',
+    },
+    balloonPop: {
+      title: 'Exact touch with both hands',
+      gameTitle: 'Balloon Pop',
+      instruction:
+        'Each hand holds a needle at the tip of the index finger. Pop the blue balloons on the left with your left hand and the orange ones on the right with your right hand. The hands may help each other. Pop the balloons before they touch the cactus.',
+    },
+    water: {
+      title: 'Hand rotation',
+      gameTitle: 'Fill the Glass',
+      instruction:
+        'Point your forearm at the camera as if you were holding a jug by its handle, thumb up. Turn your hand to pour water up to the mark, then turn it back.',
+    },
     isolatedFinger: {
       title: 'Isolated finger movements',
       gameTitle: 'Piano',
@@ -173,6 +195,9 @@ const en: Messages = {
     unavailable: 'The movement is too small for this exercise. Repeat the calibration',
     rest: 'Looks like you are tired. Take a minute to rest',
     straightFinger: 'Straighten one finger — the index or another one',
+    turnHand: 'Turn your hand towards the camera',
+    showRight: 'Show your right hand',
+    showLeft: 'Show your left hand',
   },
   placement: {
     noHand: 'Hand not visible. Place your hand in front of the camera',
@@ -206,6 +231,10 @@ const en: Messages = {
     webcam: 'Webcam',
     yourHand: 'Your hand in the webcam',
     cameraVisibility: 'Camera visibility',
+    cameraTransparency: 'Camera transparency over the game',
+    cameraCollapse: 'Collapse the camera',
+    cameraExpand: 'Expand the camera',
+    cameraResize: 'Resize the camera window',
     repetitions: 'Repetitions',
     points: 'Points',
     level: 'Level',
@@ -223,8 +252,22 @@ const en: Messages = {
     toList: 'Back to exercises',
     tooSmall:
       'According to the calibration, the movement is too small for this exercise. Repeat the calibration or choose another exercise.',
+    rollMissing:
+      'The rotation of this hand has not been measured yet, so average values are being used. The calibration is one short step that adapts the game to your hand.',
+    rollSmall:
+      'According to the calibration, the rotation of this hand is still too small for the game. Repeat the calibration or choose the other hand.',
     recalibrate: 'Repeat calibration',
     loadError: 'Could not load exercise data.',
+    hand: {
+      question: 'Which hand do you play with?',
+      auto: 'Automatic',
+      right: 'Right',
+      left: 'Left',
+      rightPlaying: 'You play with your right hand',
+      leftPlaying: 'You play with your left hand',
+      show: 'Show the hand you will play with',
+      both: 'Both hands are visible. Leave one in view or press a button',
+    },
     auto: {
       startHand: 'Hold your hand up to start',
       startIn: 'The game starts in',
@@ -236,6 +279,7 @@ const en: Messages = {
     },
     result: {
       cleared: 'Field cleared!',
+      bomb: 'Oh, that was a bomb! Fruits cut: {n}. Shall we try again?',
       title: 'Series complete!',
       successful: 'Successful repetitions',
       pace: 'Pace',
@@ -283,6 +327,10 @@ const en: Messages = {
       ok: 'Done!',
       noHand: 'Your hand was hard to see. Place your hand in front of the camera and try again.',
       small: 'The movement is too small. Try again or skip this step.',
+    },
+    rotate: {
+      still: 'Keep your hand still',
+      turn: 'Turn your hand',
     },
     log: {
       title: 'Log',
@@ -347,6 +395,13 @@ const en: Messages = {
         instruction:
           'Bend only your little finger as far as you can, then straighten it. Repeat until the recording ends.',
       },
+      rotate: {
+        title: 'Hand rotation',
+        inward:
+          'Point your forearm at the camera as if you were holding a jug by its handle, thumb up. First keep your hand still, then slowly turn it towards the other hand as far as is comfortable, hold it for a moment and turn it back.',
+        outward:
+          'Point your forearm at the camera as if you were holding a jug by its handle, thumb up. First keep your hand still, then slowly turn it outwards, away from the other hand, as far as is comfortable, hold it for a moment and turn it back.',
+      },
     },
   },
   games: {
@@ -358,6 +413,10 @@ const en: Messages = {
       safe: 'Game “Safe”: thumb opposition',
       arkanoid: 'Game “Arkanoid”: moving the hand left and right',
       arkade2: 'Game “Arkanoid with bonuses”',
+      tennis: 'Game “Tennis”: moving the hand up and down',
+      fruits: 'Game “Fruit and Sabre”: wide hand movements',
+      balloonPop: 'Game “Balloon Pop”: exact touch with both hands',
+      water: 'Game “Fill the Glass”: hand rotation',
       balloon: 'Game “Hot-Air Balloon”: opening and closing the hand',
       keypad: 'Game “Code Lock”: pointing with a straight finger',
       garden: 'Game “Garden”: pinch grip',
@@ -413,6 +472,38 @@ const en: Messages = {
       stats: 'Bricks broken: {n} of {total}',
       placeHand: 'Place your hand in front of the camera',
       getReady: 'Get ready — the ball is about to fly',
+    },
+    tennis: {
+      start: 'Raise and lower your hand — the paddle follows it',
+      you: 'You',
+      computer: 'Computer',
+      getReady: 'Get ready — the ball is about to fly',
+      hit: 'Nice hit!',
+      missed: 'Ball missed. Reach for the ball with your hand',
+      point: 'Your point!',
+    },
+    fruits: {
+      helper: 'Helper: the fruits fall more slowly',
+    },
+    balloonPop: {
+      helped: 'The other hand helped!',
+      score: 'Points: {n}',
+      left: 'Left: {n}',
+      right: 'Right: {n}',
+      letter: {
+        left: 'L',
+        right: 'R',
+      },
+    },
+    water: {
+      rest: 'Turn your hand back to the starting position',
+      pour: 'Turn your hand to pour water up to the mark',
+      more: 'Add water up to the mark',
+      back: 'Enough! Turn your hand back',
+      hold: 'Good! Keep the jug upright',
+      filled: 'Filled correctly!',
+      overfilled: 'A little too much. Here is a new glass',
+      help: 'Help: the water flows more slowly near the mark',
     },
     balloon: {
       idle: 'Open and close your hand',
@@ -937,6 +1028,45 @@ const en: Messages = {
     journal: {
       all: 'All exercises',
       export: 'Download CSV',
+      assisted: 'With help of the game',
+      assistedOf: 'Returned: {x} of {y}, with help: {n}',
+      filledOf: 'Filled correctly: {x} of {y}, with help: {n}. Rotation: {a} on average',
+      fillError: 'Mean deviation from the mark, fraction of the glass',
+      fillErrorMean: 'Deviation from the mark: {n} % of the glass on average',
+      fillOfRep: 'level {e} % from the mark, water started: {n}',
+      directions: {
+        inward: 'towards the other hand',
+        outward: 'away from the other hand',
+      },
+      okAssisted: 'successful, with help',
+      cutOf: 'Cut: {x} of {y}, with the helper: {n}',
+      endReason: 'Ended',
+      helperShare: 'Time with the helper, %',
+      amplitudeXY: 'Horizontal and vertical range, fraction of the frame',
+      ends: {
+        completed: 'all fruits',
+        bomb: 'bomb',
+        stopped: 'stopped early',
+      },
+      playingHand: 'Hand',
+      trunkNote: 'Vertical range of the palm centre, fraction of the frame height. It also contains the movement of the trunk',
+      cactus: 'burst against the cactus',
+      sides: {
+        left: 'Left',
+        right: 'Right',
+        help: 'help: {n}',
+        means: '{side}: {time} s, straightness {path}',
+        note: 'Mean time from the appearance of a balloon until it was popped with its own hand; straightness is the shortest distance divided by the way travelled',
+        attempts: 'balloons',
+        own: 'own hand',
+        assisted: 'with help',
+        meanReachTimeS: 'mean time, s',
+        meanPathEfficiency: 'straightness',
+      },
+      hands: {
+        right: 'right',
+        left: 'left',
+      },
       details: 'Series details',
       noRepetitions: 'No repetitions',
       date: 'Date and time',
@@ -1008,6 +1138,12 @@ const en: Messages = {
       reset: 'Restore defaults',
       isDefault: 'The settings have not been set yet — the patient trains with the default values.',
       preview: 'Level {level}: goal {pct} % of the range, hold {s} s, time per attempt {time} s',
+      direction: {
+        title: 'Direction of the hand rotation',
+        help: 'The calibration is stored for each direction and hand: after a change the patient is offered one calibration step.',
+        inward: 'towards the other hand',
+        outward: 'outwards, away from the other hand',
+      },
       groups: {
         exercises: 'Assigned exercises',
         series: 'Series',
@@ -1038,6 +1174,7 @@ const en: Messages = {
         dTMax: 'Time decrease per level',
         tMaxMin: 'Shortest time per attempt',
         distance: 'distance from the thumb to the fingertip: {name}',
+        rotation: 'hand rotation',
         openness: 'hand opening',
         flexion: 'total flexion of the finger: {name}',
       },

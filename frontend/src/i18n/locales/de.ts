@@ -168,6 +168,28 @@ const de = {
       instruction:
         'Bewegen Sie die Hand nach links und rechts — der Schläger folgt Ihrer Handfläche. Zerstören Sie alle Steine und sammeln Sie Boni: einen großen Ball und mehrere Bälle.',
     },
+    tennis: {
+      title: 'Handbewegung nach oben und unten',
+      gameTitle: 'Tennis',
+      instruction: 'Heben und senken Sie die Hand — der Schläger folgt ihr. Schlagen Sie den Ball zurück, auf der anderen Seite spielt der Computer.',
+    },
+    fruits: {
+      title: 'Weite Handbewegungen',
+      gameTitle: 'Früchte und Säbel',
+      instruction: 'Bewegen Sie die Hand schnell und weit — der Säbel schneidet die Früchte. Fliegt eine Bombe hoch, halten Sie inne: Sie darf nicht berührt werden.',
+    },
+    balloonPop: {
+      title: 'Genaues Berühren mit beiden Händen',
+      gameTitle: 'Luftballons',
+      instruction:
+        'Jede Hand hält eine Nadel an der Spitze des Zeigefingers. Die blauen Ballons links stechen Sie mit der linken Hand auf, die orangefarbenen rechts mit der rechten. Die Hände dürfen einander helfen. Stechen Sie die Ballons auf, bevor sie den Kaktus berühren.',
+    },
+    water: {
+      title: 'Drehen der Hand',
+      gameTitle: 'Glas füllen',
+      instruction:
+        'Richten Sie den Unterarm zur Kamera, als hielten Sie einen Krug am Henkel, Daumen nach oben. Drehen Sie die Hand, um Wasser bis zur Markierung einzugießen, und drehen Sie sie dann zurück.',
+    },
     isolatedFinger: {
       title: 'Isolierte Fingerbewegungen',
       gameTitle: 'Klavier',
@@ -181,6 +203,9 @@ const de = {
     unavailable: 'Die Bewegung ist für diese Übung zu klein. Wiederholen Sie die Kalibrierung',
     rest: 'Sie scheinen müde zu sein. Gönnen Sie sich eine Minute Pause',
     straightFinger: 'Strecken Sie einen Finger — den Zeigefinger oder einen anderen',
+    turnHand: 'Drehen Sie die Hand zur Kamera',
+    showRight: 'Zeigen Sie die rechte Hand',
+    showLeft: 'Zeigen Sie die linke Hand',
   },
   placement: {
     noHand: 'Hand nicht sichtbar. Halten Sie die Hand vor die Kamera',
@@ -214,6 +239,10 @@ const de = {
     webcam: 'Webcam',
     yourHand: 'Ihre Hand in der Webcam',
     cameraVisibility: 'Sichtbarkeit der Kamera',
+    cameraTransparency: 'Transparenz der Kamera über dem Spiel',
+    cameraCollapse: 'Kamera einklappen',
+    cameraExpand: 'Kamera ausklappen',
+    cameraResize: 'Größe des Kamerafensters ändern',
     repetitions: 'Wiederholungen',
     points: 'Punkte',
     level: 'Stufe',
@@ -231,8 +260,22 @@ const de = {
     toList: 'Zur Übungsliste',
     tooSmall:
       'Laut Kalibrierung ist die Bewegung für diese Übung zu klein. Wiederholen Sie die Kalibrierung oder wählen Sie eine andere Übung.',
+    rollMissing:
+      'Die Drehung dieser Hand wurde noch nicht gemessen, daher werden Durchschnittswerte verwendet. Die Kalibrierung ist ein kurzer Schritt und passt das Spiel an Ihre Hand an.',
+    rollSmall:
+      'Laut Kalibrierung ist die Drehung dieser Hand für das Spiel noch zu klein. Wiederholen Sie die Kalibrierung oder wählen Sie die andere Hand.',
     recalibrate: 'Kalibrierung wiederholen',
     loadError: 'Die Übungsdaten konnten nicht geladen werden.',
+    hand: {
+      question: 'Mit welcher Hand spielen Sie?',
+      auto: 'Automatisch',
+      right: 'Rechts',
+      left: 'Links',
+      rightPlaying: 'Sie spielen mit der rechten Hand',
+      leftPlaying: 'Sie spielen mit der linken Hand',
+      show: 'Zeigen Sie die Hand, mit der Sie spielen',
+      both: 'Beide Hände sind zu sehen. Lassen Sie nur eine im Bild oder drücken Sie eine Taste',
+    },
     auto: {
       startHand: 'Halten Sie die Hand hoch, um zu starten',
       startIn: 'Das Spiel startet in',
@@ -244,6 +287,7 @@ const de = {
     },
     result: {
       cleared: 'Feld abgeräumt!',
+      bomb: 'Oh, das war eine Bombe! Geschnittene Früchte: {n}. Versuchen wir es noch einmal?',
       title: 'Serie abgeschlossen!',
       successful: 'Erfolgreiche Wiederholungen',
       pace: 'Tempo',
@@ -295,6 +339,10 @@ const de = {
         'Die Hand war schlecht zu sehen. Halten Sie die Hand vor die Kamera und versuchen Sie es erneut.',
       small:
         'Die Bewegung ist zu klein. Versuchen Sie es erneut oder überspringen Sie diesen Schritt.',
+    },
+    rotate: {
+      still: 'Halten Sie die Hand still',
+      turn: 'Drehen Sie die Hand',
     },
     log: {
       title: 'Protokoll',
@@ -360,6 +408,13 @@ const de = {
         instruction:
           'Beugen Sie nur den kleinen Finger so weit wie möglich und strecken Sie ihn dann. Wiederholen Sie dies bis zum Ende der Aufnahme.',
       },
+      rotate: {
+        title: 'Drehen der Hand',
+        inward:
+          'Richten Sie den Unterarm zur Kamera, als hielten Sie einen Krug am Henkel, Daumen nach oben. Halten Sie die Hand zuerst still, drehen Sie sie dann langsam so weit wie angenehm zur anderen Hand, halten Sie kurz inne und drehen Sie sie zurück.',
+        outward:
+          'Richten Sie den Unterarm zur Kamera, als hielten Sie einen Krug am Henkel, Daumen nach oben. Halten Sie die Hand zuerst still, drehen Sie sie dann langsam so weit wie angenehm nach außen, weg von der anderen Hand, halten Sie kurz inne und drehen Sie sie zurück.',
+      },
     },
   },
   games: {
@@ -371,6 +426,10 @@ const de = {
       safe: 'Spiel „Tresor“: Daumenopposition',
       arkanoid: 'Spiel „Arkanoid“: Handbewegung nach links und rechts',
       arkade2: 'Spiel „Arkanoid mit Boni“',
+      tennis: 'Spiel „Tennis“: Handbewegung nach oben und unten',
+      fruits: 'Spiel „Früchte und Säbel“: weite Handbewegungen',
+      balloonPop: 'Spiel „Luftballons“: genaues Berühren mit beiden Händen',
+      water: 'Spiel „Glas füllen“: Drehen der Hand',
       balloon: 'Spiel „Heißluftballon“: Öffnen und Schließen der Hand',
       keypad: 'Spiel „Zahlenschloss“: Zeigen mit gestrecktem Finger',
       garden: 'Spiel „Garten“: Pinzettengriff',
@@ -426,6 +485,38 @@ const de = {
       stats: 'Steine zerstört: {n} von {total}',
       placeHand: 'Halten Sie die Hand vor die Kamera',
       getReady: 'Bereit machen — der Ball fliegt gleich los',
+    },
+    tennis: {
+      start: 'Heben und senken Sie die Hand — der Schläger folgt ihr',
+      you: 'Sie',
+      computer: 'Computer',
+      getReady: 'Bereit machen — der Ball fliegt gleich los',
+      hit: 'Getroffen!',
+      missed: 'Ball verpasst. Strecken Sie die Hand zum Ball',
+      point: 'Punkt für Sie!',
+    },
+    fruits: {
+      helper: 'Helfer: Die Früchte fallen langsamer',
+    },
+    balloonPop: {
+      helped: 'Die andere Hand hat geholfen!',
+      score: 'Punkte: {n}',
+      left: 'Links: {n}',
+      right: 'Rechts: {n}',
+      letter: {
+        left: 'L',
+        right: 'R',
+      },
+    },
+    water: {
+      rest: 'Drehen Sie die Hand in die Ausgangsposition zurück',
+      pour: 'Gießen Sie Wasser bis zur Markierung ein',
+      more: 'Gießen Sie bis zur Markierung nach',
+      back: 'Genug! Drehen Sie die Hand zurück',
+      hold: 'Gut! Halten Sie den Krug gerade',
+      filled: 'Richtig gefüllt!',
+      overfilled: 'Etwas zu viel. Hier ist ein neues Glas',
+      help: 'Hilfe: Nahe der Markierung fließt das Wasser langsamer',
     },
     balloon: {
       idle: 'Öffnen und schließen Sie die Hand',
@@ -955,6 +1046,45 @@ const de = {
     journal: {
       all: 'Alle Übungen',
       export: 'CSV herunterladen',
+      assisted: 'Mit Hilfe des Spiels',
+      assistedOf: 'Zurückgeschlagen: {x} von {y}, davon mit Hilfe: {n}',
+      filledOf: 'Richtig gefüllt: {x} von {y}, davon mit Hilfe: {n}. Drehung: im Mittel {a}',
+      fillError: 'Mittlere Abweichung von der Markierung, Anteil des Glases',
+      fillErrorMean: 'Abweichung von der Markierung: im Mittel {n} % des Glases',
+      fillOfRep: 'Füllstand {e} % von der Markierung, Wasser gestartet: {n}',
+      directions: {
+        inward: 'zur anderen Hand',
+        outward: 'von der anderen Hand weg',
+      },
+      okAssisted: 'erfolgreich, mit Hilfe',
+      cutOf: 'Geschnitten: {x} von {y}, davon mit Helfer: {n}',
+      endReason: 'Beendet',
+      helperShare: 'Zeit mit Helfer, %',
+      amplitudeXY: 'Horizontaler und vertikaler Bewegungsumfang, Anteil des Bildes',
+      ends: {
+        completed: 'alle Früchte',
+        bomb: 'Bombe',
+        stopped: 'vorzeitig',
+      },
+      playingHand: 'Hand',
+      trunkNote: 'Vertikaler Bewegungsumfang der Handmitte, Anteil der Bildhöhe. Enthält auch die Bewegung des Rumpfes',
+      cactus: 'am Kaktus geplatzt',
+      sides: {
+        left: 'Links',
+        right: 'Rechts',
+        help: 'Hilfe: {n}',
+        means: '{side}: {time} s, Geradlinigkeit {path}',
+        note: 'Mittlere Zeit vom Erscheinen eines Ballons bis zum Aufstechen mit der eigenen Hand; Geradlinigkeit ist die kürzeste Strecke geteilt durch den zurückgelegten Weg',
+        attempts: 'Ballons',
+        own: 'eigene Hand',
+        assisted: 'mit Hilfe',
+        meanReachTimeS: 'mittlere Zeit, s',
+        meanPathEfficiency: 'Geradlinigkeit',
+      },
+      hands: {
+        right: 'rechts',
+        left: 'links',
+      },
       details: 'Details der Serie',
       noRepetitions: 'Keine Wiederholungen',
       date: 'Datum und Uhrzeit',
@@ -1026,6 +1156,12 @@ const de = {
       reset: 'Standardwerte wiederherstellen',
       isDefault: 'Es wurden noch keine Einstellungen festgelegt — es gelten die Standardwerte.',
       preview: 'Stufe {level}: Ziel {pct} % des Bereichs, Halten {s} s, Zeit pro Versuch {time} s',
+      direction: {
+        title: 'Richtung der Handdrehung',
+        help: 'Die Kalibrierung wird für jede Richtung und Hand getrennt gespeichert: Nach einer Änderung wird ein Kalibrierungsschritt angeboten.',
+        inward: 'zur anderen Hand',
+        outward: 'nach außen, von der anderen Hand weg',
+      },
       groups: {
         exercises: 'Zugewiesene Übungen',
         series: 'Serie',
@@ -1056,6 +1192,7 @@ const de = {
         dTMax: 'Zeitverkürzung pro Stufe',
         tMaxMin: 'Kürzeste Zeit pro Versuch',
         distance: 'Abstand des Daumens zur Fingerspitze: {name}',
+        rotation: 'Drehen der Hand',
         openness: 'Öffnung der Hand',
         flexion: 'Gesamtbeugung des Fingers: {name}',
       },

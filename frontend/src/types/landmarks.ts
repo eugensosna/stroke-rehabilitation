@@ -10,6 +10,12 @@ export type TrackingMode = 'local' | 'remote'
 
 export type Handedness = 'Left' | 'Right'
 
+/** Something for each hand of the patient */
+export interface BothHands<T> {
+  left: T
+  right: T
+}
+
 /**
  * One processed frame. The same for local and server-side recognition,
  * so further processing does not know where the data came from.
@@ -25,6 +31,16 @@ export interface HandFrame {
   /** performance.now() at the moment the frame was captured, ms */
   timestamp: number
   source: TrackingMode
+  /**
+   * Games played with a set hand: labels of all hands in the frame. `landmarks` then belong only to the set hand,
+   * null — it is not in the frame even if the other one is.
+   */
+  visibleHands?: (Handedness | null)[]
+  /**
+   * Games played with both hands: the points of each hand, null — this hand is not in the frame. `landmarks` are then
+   * the points of any visible hand.
+   */
+  hands?: BothHands<Landmark[] | null>
 }
 
 /** Session recording for experiments (landmarks only, no images) */

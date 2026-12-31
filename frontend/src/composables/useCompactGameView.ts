@@ -21,8 +21,8 @@ function load(): number {
 }
 
 /**
- * Full-screen exercise view for small screens: the camera image is behind the semi-transparent game.
- * `cameraVisibility` is how much of the camera shows through the game; it is remembered on the device.
+ * Full-screen view for small screens. In the calibration the camera image is behind the semi-transparent instructions:
+ * `cameraVisibility` is how much of the camera shows through them; it is remembered on the device.
  */
 export function useCompactGameView() {
   const media = window.matchMedia(COMPACT_QUERY)

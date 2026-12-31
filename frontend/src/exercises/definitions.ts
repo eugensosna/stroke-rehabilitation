@@ -4,7 +4,9 @@
 import { DEFAULT_MODEL_CONFIG, type DeepPartial, type Finger, type MetricKind, type ModelConfig, type OpposedFinger } from '@/model/config'
 import type { MetricDirection } from '@/model/calibration'
 import type { FrameMetrics } from '@/model/metrics'
-import type { ControlMetric, ExerciseId, ExerciseSettings } from '@/types/exercise'
+import type { ControlMetric, ExerciseId, ExerciseSettings, RangeKey } from '@/types/exercise'
+import type { PlayingHandOptions } from '@/composables/usePlayingHand'
+import { TENNIS_CONFIG } from '@/games/tennis'
 import { t } from '@/i18n'
 
 export interface ExerciseDefinition {
@@ -25,11 +27,22 @@ export interface ExerciseDefinition {
   metric(target: Finger | null): ControlMetric
   /**
    * Control mode: 'pointer' — pointing with a straight finger and pressing by approaching the camera;
-   * 'position' — palm position, and the game counts the repetition (ball hit / missed)
+   * 'position' — palm position, and the game counts the repetition (ball hit / missed);
+   * 'game' — a calibrated metric, but the game counts the repetition
    */
-  control?: 'pointer' | 'position'
+  control?: 'pointer' | 'position' | 'game'
   /** The series lasts until the game field is cleared, not for a set number of repetitions */
   untilCleared?: boolean
+  /** The game is played with a set hand: the patient chooses it or it is recognised before the series */
+  playingHand?: PlayingHandOptions
+  /** 'both' — two hands are followed at the same time, each on its own; 'one' by default */
+  hands?: 'one' | 'both'
+  /** Repetitions per series until the specialist sets an own value for this exercise */
+  defaultRepetitions?: number
+  /** The hand moves in all directions: the report also has the vertical amplitude */
+  allDirections?: boolean
+  /** A helper may be switched on during the series: the report has its share of the time and the reason of the end */
+  helper?: boolean
   /** Model parameters that differ for this exercise (take priority over the settings) */
   config?: DeepPartial<ModelConfig>
 }
@@ -41,7 +54,10 @@ export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
       return m.O
     case 'Z':
     case 'X':
-      // Z depends on the base distance s₀ (engine state), X on the frame size; computed by the engine
+    case 'Y':
+    case 'R':
+      // Z depends on the base distance s₀ and R on the previous angle (engine state), X and Y on the frame size;
+      // computed by the engine
       return 0
     case 'd2':
     case 'd3':
@@ -54,10 +70,11 @@ export function metricValue(m: FrameMetrics, metric: ControlMetric): number {
 }
 
 /** Kind and direction of the metric */
-export function metricInfo(metric: ControlMetric): { kind: MetricKind; direction: MetricDirection } {
+export function metricInfo(metric: RangeKey): { kind: MetricKind; direction: MetricDirection } {
+  if (metric.startsWith('R')) return { kind: 'roll', direction: 'increasing' }
   if (metric === 'O') return { kind: 'openness', direction: 'increasing' }
   if (metric === 'Z') return { kind: 'depth', direction: 'increasing' }
-  if (metric === 'X') return { kind: 'position', direction: 'increasing' }
+  if (metric === 'X' || metric === 'Y') return { kind: 'position', direction: 'increasing' }
   if (metric.startsWith('d')) return { kind: 'distance', direction: 'decreasing' }
   return { kind: 'flexion', direction: 'increasing' }
 }
@@ -79,6 +96,11 @@ export const FINGER_NAMES: Record<Finger, string> = {
   get 5() {
     return t('fingers.5')
   },
+}
+
+const HAND_FRAMES: PlayingHandOptions = {
+  detectFrames: TENNIS_CONFIG.handDetectFrames,
+  switchFrames: TENNIS_CONFIG.handSwitchFrames,
 }
 
 export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
@@ -196,6 +218,88 @@ export const EXERCISES: Record<ExerciseId, ExerciseDefinition> = {
     control: 'position',
     untilCleared: true,
   },
+  tennis: {
+    id: 'tennis',
+    get title() {
+      return t('exerciseDefs.tennis.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.tennis.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.tennis.instruction')
+    },
+    kind: 'position',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'Y',
+    control: 'position',
+    playingHand: HAND_FRAMES,
+  },
+  fruits: {
+    id: 'fruits',
+    get title() {
+      return t('exerciseDefs.fruits.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.fruits.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.fruits.instruction')
+    },
+    kind: 'position',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'X',
+    control: 'position',
+    playingHand: HAND_FRAMES,
+    // ten fruits pass too quickly
+    defaultRepetitions: 30,
+    allDirections: true,
+    helper: true,
+  },
+  balloonPop: {
+    id: 'balloonPop',
+    get title() {
+      return t('exerciseDefs.balloonPop.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.balloonPop.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.balloonPop.instruction')
+    },
+    kind: 'position',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'X',
+    control: 'position',
+    hands: 'both',
+    defaultRepetitions: 30,
+    allDirections: true,
+  },
+  water: {
+    id: 'water',
+    get title() {
+      return t('exerciseDefs.water.title')
+    },
+    get gameTitle() {
+      return t('exerciseDefs.water.gameTitle')
+    },
+    get instruction() {
+      return t('exerciseDefs.water.instruction')
+    },
+    kind: 'roll',
+    direction: 'increasing',
+    targets: null,
+    defaultTarget: null,
+    metric: () => 'R',
+    control: 'game',
+    playingHand: HAND_FRAMES,
+  },
   isolatedFinger: {
     id: 'isolatedFinger',
     get title() {
@@ -224,6 +328,10 @@ export const EXERCISE_LIST: ExerciseDefinition[] = [
   EXERCISES.keypad,
   EXERCISES.arkanoid,
   EXERCISES.arkade2,
+  EXERCISES.tennis,
+  EXERCISES.fruits,
+  EXERCISES.balloonPop,
+  EXERCISES.water,
 ]
 
 /** Control metrics of the exercise (for all possible fingers) */

@@ -14,7 +14,7 @@ export const FINGERS: readonly Finger[] = [1, 2, 3, 4, 5]
 export const OPPOSED_FINGERS: readonly OpposedFinger[] = [2, 3, 4, 5]
 
 /** Kind of the control metric — determines the units and the default Δx_min */
-export type MetricKind = 'distance' | 'openness' | 'flexion' | 'depth' | 'position'
+export type MetricKind = 'distance' | 'openness' | 'flexion' | 'depth' | 'position' | 'roll'
 
 /** 1€ filter parameters ("Coordinate filtering" formulas) */
 export interface OneEuroParams {
@@ -149,7 +149,7 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   calibration: {
     pLow: 0.05,
     pHigh: 0.95,
-    dxMin: { distance: 0.15, openness: 0.15, flexion: 0.35, depth: 0.03, position: 0.1 },
+    dxMin: { distance: 0.15, openness: 0.15, flexion: 0.35, depth: 0.03, position: 0.1, roll: 0.35 },
     prepS: 3,
     recordS: 5,
   },
